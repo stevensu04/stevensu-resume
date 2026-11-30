@@ -31,8 +31,10 @@ status:
   tone: green
 
 # Repo is private to the course org (Studio3Build-2026s2) and has six authors — no public link.
-# The EC2 deployment (3.25.135.82) is the team's, on plain HTTP, and can go away at any time, so
-# it isn't linked as `demo` either. The film below stands in for both.
+# `demo` is the team's lightweight public deployment (live 30 Nov 2026, HTTPS, own domain; it
+# replaced the old plain-HTTP EC2 address). It keeps as many features as the team could, but it is
+# the team's, so it can go away: re-check with `npm run check:links`. The film is the fallback.
+demo: https://3dstore.tech/storefront
 
 meta:
   - label: My Role
@@ -50,6 +52,9 @@ meta:
   - label: Architecture
     value: React · Three.js · FastAPI · PostgreSQL · AWS (EC2, RDS, S3) · Meshy
     mono: true
+    wide: true
+  - label: Live Demo
+    value: Walk through the store at 3dstore.tech/storefront, a lightweight deployment that keeps as many features as the team could
     wide: true
   - label: Source
     value: Private course repository · code walkthrough on request
