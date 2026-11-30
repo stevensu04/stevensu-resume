@@ -128,6 +128,13 @@ world:
     people. We didn't place, but dozens joined the queue at once. The game is live; a slow first
     load is the free hosting.
 
+# The film (30 Nov 2026) is cut from one recorded round of the team's build: the projector and one phone,
+# captured from the game's own canvases. The other players are bots and there was no API key, so Gus
+# speaks his scripted fallback lines. The caption says both, so it never claims the lines came from Claude.
+video:
+  src: /projects/club-velvet/film.mp4
+  caption: A 52-second film from one recorded round, with the big screen and one phone side by side. Hold to sneak, let go when Gus turns, mash out of a stare-down, then the owner's chaos rule, the coup vote and the mugshots. The other players are bots, and Gus speaks his scripted lines.
+
 gallery:
   - src: /projects/club-velvet/stare-down.jpg
     alt: The projector view in pixel art. Players' avatars crowd a street under a CLUB VELVET sign while a STARE-DOWN card shows a caught player with a BRIBE! meter, and Gus says NIGHT OWL. I SAW THAT. PAY UP.
@@ -139,5 +146,5 @@ gallery:
     alt: The host page listing each player's state (outside, caught or lounge), score and progress bar, with a KICK button on every row.
     caption: The host page on the deployed build. It starts rounds and tracks every player's state, and the host can kick anyone.
 
-mediaCredit: Screens from the team's build of Club Velvet (Tanda AI Hackathon 2026, with Wesley and Jonathan Hii). Pixel art by Wesley, drawn in code. The cover and stare-down frames are rendered from the game's own scene code.
+mediaCredit: Screens from the team's build of Club Velvet (Tanda AI Hackathon 2026, with Wesley and Jonathan Hii). Pixel art by Wesley, drawn in code. The cover and stare-down frames are rendered from the game's own scene code, and the film is recorded from the game's own canvases.
 ---
