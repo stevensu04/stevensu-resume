@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProjectImage from "@/components/project/ProjectImage";
+import { ProjectGuideSection } from "@/components/project/Guide";
 import {
     CaseStudyNarrative,
     ProjectLinks,
@@ -116,10 +117,20 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
 
                     <ProjectMetaGrid meta={project.meta} className="mt-6" />
                     <ProjectLinks project={project} variant="buttons" className="mt-6" />
+                    {project.guide && (
+                        <a
+                            href="#guide"
+                            className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-blue-600 transition-colors hover:text-blue-800"
+                        >
+                            {project.guide.heading} <span aria-hidden="true">↓</span>
+                        </a>
+                    )}
                 </div>
 
                 <CaseStudyNarrative project={project} />
             </div>
+
+            {project.guide && <ProjectGuideSection guide={project.guide} />}
 
             {(project.gallery?.length || project.mediaCredit) && (
                 <ProjectGallery gallery={project.gallery ?? []} credit={project.mediaCredit} />

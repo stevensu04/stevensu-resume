@@ -74,6 +74,57 @@ export interface ProjectGalleryItem {
     caption?: string;
 }
 
+/** One numbered step in a how-to guide. */
+export interface GuideStep {
+    title: string;
+    body: string;
+    /** Shell commands to run, one block with a copy button. */
+    command?: string;
+    /** Something to type to the agent, in a block with a copy button. */
+    prompt?: string;
+}
+
+/** A screenshot of what the tool produces. */
+export interface GuideScreen {
+    /** Path under public/. */
+    src: string;
+    alt: string;
+    title: string;
+    caption: string;
+}
+
+/**
+ * A "how to use it" section on the case study page, for a project that other people can run
+ * themselves (a Claude Code skill, a CLI, a library). Numbered steps with copyable commands and
+ * prompts, then what comes out, then the limits.
+ */
+export interface GuideCompareColumn {
+    title: string;
+    /** What this version is, as short phrases. */
+    points: string[];
+}
+
+export interface ProjectGuide {
+    /** Small label above the heading, e.g. "Part 2 · The Claude Code skill". Defaults to "How to use it". */
+    eyebrow?: string;
+    heading: string;
+    intro: string;
+    /**
+     * Two columns, for when the thing you can run is a different form of what the case study
+     * described above (an app, then a skill). Tells a first-time reader what changed and why.
+     */
+    compare?: { heading: string; intro: string; left: GuideCompareColumn; right: GuideCompareColumn };
+    /** One line: what you need before step 1. */
+    requires?: string;
+    /** A finished example to look at before installing anything. */
+    example?: { label: string; url: string };
+    steps: GuideStep[];
+    /** What comes out, as screenshots. */
+    result?: { heading: string; intro?: string; screens: GuideScreen[] };
+    /** "Good to know": limits and honesty notes, one short sentence each. */
+    notes?: string[];
+}
+
 export interface Project {
     slug: string;
     title: string;
@@ -112,6 +163,8 @@ export interface Project {
     gallery?: ProjectGalleryItem[];
     /** Attribution for the video and gallery — third-party assets, team-made screens. */
     mediaCredit?: string;
+    /** Optional: step-by-step instructions for using the project yourself. */
+    guide?: ProjectGuide;
     /** Optional: the project's card in /world. */
     world?: ProjectWorldCard;
 }

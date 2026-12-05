@@ -66,6 +66,7 @@ solution: |
 | `video` | block | A film in the cover image's slot on the case study — see [`video` and `gallery`](#video-and-gallery) |
 | `gallery` | list | Screenshots under the case study, each with `src`, `alt` and an optional `caption` |
 | `mediaCredit` | text | Attribution line under the gallery |
+| `guide` | block | Step-by-step "how to use it" section on the case study — see [`guide`](#guide) |
 
 ### Multi-line text
 
@@ -158,6 +159,55 @@ Every path must exist under `public/` or the build stops. Keep the film small: 7
 ```bash
 ffmpeg -i film.mp4 -vf scale=1280:-2 -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart public/projects/my-project/film.mp4
 ```
+
+### `guide`
+
+For a project other people can run themselves (a Claude Code skill, a CLI, a library). Renders under
+the case study as numbered steps, each with an optional copy-able command or prompt, then
+screenshots of what comes out, then a "Good to know" list. The case study also gets a link to it
+under the Live Demo / View Source buttons. JourneyMate is the worked example.
+
+```yaml
+guide:
+  eyebrow: Part 2 · The Claude Code skill      # optional, default "How to use it"
+  heading: Use the JourneyMate skill
+  intro: |
+    One or two sentences: what you give it, what you get back.
+  compare:                                      # optional: when this is a different form of what
+    heading: How this differs from the app above  # the case study describes above
+    intro: One or two sentences.
+    left:  { title: Part 1 · The app, points: [ "..." ] }
+    right: { title: Part 2 · The skill, points: [ "..." ] }
+  requires: What you need before step 1.        # optional
+  example:                                      # optional: a finished result to look at first
+    label: See a finished trip first
+    url: https://example.com/example
+  steps:                                        # required
+    - title: Install the skill (once)
+      body: |
+        What to do, in plain words.
+      command: |                                # optional, shown as Terminal with a Copy button
+        git clone ...
+      prompt: |                                 # optional, shown as "Say this to Claude"
+        Plan a 3-day trip ...
+  result:                                       # optional: phone-sized screenshots
+    heading: What you get
+    intro: One sentence.
+    screens:
+      - src: /projects/my-project/screen.webp   # must exist under public/
+        alt: What is on the screen.
+        title: Plan
+        caption: What it shows.
+  notes:                                        # optional, one short sentence each
+    - A limit, or how an estimate is labelled.
+```
+
+If the thing you can run is a different form of what the case study describes (an app, then a
+skill built from it), say so: use `compare`, a `world`-style honest label, and a `callouts` entry in
+the solution, so a first-time visitor is never surprised by a change of subject.
+
+Write steps in the order someone does them, one action per step. Keep every claim true of the
+project today (see [Honesty](#honesty)): the build fails if a screenshot path is missing.
 
 ---
 

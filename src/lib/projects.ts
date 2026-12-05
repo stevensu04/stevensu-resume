@@ -17,6 +17,8 @@ import {
     WORLD_LINKS,
     WORLD_ZONES,
     type Project,
+    type GuideStep,
+    type ProjectGuide,
     type ProjectWorldCard,
     type WorldLinkKind,
     type WorldZone,
@@ -141,6 +143,94 @@ function parseGallery(file: string, value: unknown): ProjectGalleryItem[] | unde
     });
 }
 
+function parseGuide(file: string, value: unknown): ProjectGuide | undefined {
+    if (value === undefined) return undefined;
+    const g = value as Raw;
+    const text = (v: unknown, where: string): string => {
+        if (typeof v !== "string" || !v.trim()) throw new ContentError(file, `${where} is required and must be text`);
+        return v.trim();
+    };
+    if (!Array.isArray(g.steps) || g.steps.length === 0) {
+        throw new ContentError(file, `guide.steps is required and must be a non-empty list`);
+    }
+    const steps: GuideStep[] = g.steps.map((row, i) => {
+        const r = row as Raw;
+        return {
+            title: text(r?.title, `guide.steps[${i}].title`),
+            body: text(r?.body, `guide.steps[${i}].body`),
+            command: typeof r.command === "string" ? r.command.trim() : undefined,
+            // A prompt is a sentence, not a script: the file wraps it for readability, so join the lines.
+            prompt: typeof r.prompt === "string" ? r.prompt.trim().replace(/\s+/g, " ") : undefined,
+        };
+    });
+
+    let example: ProjectGuide["example"];
+    if (g.example !== undefined) {
+        const e = g.example as Raw;
+        example = { label: text(e?.label, `guide.example.label`), url: text(e?.url, `guide.example.url`) };
+    }
+
+    let compare: ProjectGuide["compare"];
+    if (g.compare !== undefined) {
+        const c = g.compare as Raw;
+        const column = (v: unknown, where: string) => {
+            const col = v as Raw;
+            if (!Array.isArray(col?.points) || col.points.length === 0 || col.points.some((x) => typeof x !== "string")) {
+                throw new ContentError(file, `${where}.points must be a non-empty list of strings`);
+            }
+            return { title: text(col.title, `${where}.title`), points: col.points as string[] };
+        };
+        compare = {
+            heading: text(c?.heading, `guide.compare.heading`),
+            intro: text(c?.intro, `guide.compare.intro`),
+            left: column(c?.left, `guide.compare.left`),
+            right: column(c?.right, `guide.compare.right`),
+        };
+    }
+
+    let result: ProjectGuide["result"];
+    if (g.result !== undefined) {
+        const r = g.result as Raw;
+        if (!Array.isArray(r.screens) || r.screens.length === 0) {
+            throw new ContentError(file, `guide.result.screens must be a non-empty list`);
+        }
+        result = {
+            heading: text(r.heading, `guide.result.heading`),
+            intro: typeof r.intro === "string" ? r.intro.trim() : undefined,
+            screens: r.screens.map((row, i) => {
+                const s = row as Raw;
+                const where = `guide.result.screens[${i}]`;
+                return {
+                    src: requirePublicFile(file, s?.src, `${where}.src`),
+                    alt: text(s?.alt, `${where}.alt`),
+                    title: text(s?.title, `${where}.title`),
+                    caption: text(s?.caption, `${where}.caption`),
+                };
+            }),
+        };
+    }
+
+    let notes: string[] | undefined;
+    if (g.notes !== undefined) {
+        if (!Array.isArray(g.notes) || g.notes.some((n) => typeof n !== "string")) {
+            throw new ContentError(file, `guide.notes must be a list of strings`);
+        }
+        notes = g.notes as string[];
+    }
+
+    return {
+        eyebrow: typeof g.eyebrow === "string" ? g.eyebrow.trim() : undefined,
+        heading: text(g.heading, `guide.heading`),
+        intro: text(g.intro, `guide.intro`),
+        compare,
+        requires: typeof g.requires === "string" ? g.requires.trim() : undefined,
+        example,
+        steps,
+        result,
+        notes,
+    };
+}
+
 function parseWorld(file: string, value: unknown, data: Raw): ProjectWorldCard | undefined {
     if (value === undefined) return undefined;
     const w = value as Raw;
@@ -205,6 +295,7 @@ function parseProject(file: string, data: Raw): Project {
         video: parseVideo(file, data.video),
         gallery: parseGallery(file, data.gallery),
         mediaCredit: optionalString(file, data, "mediaCredit"),
+        guide: parseGuide(file, data.guide),
         world: parseWorld(file, data.world, data),
     };
 }
