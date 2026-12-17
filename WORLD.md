@@ -1495,3 +1495,12 @@ Three things Steven found walking the new world:
   change (`spin`), which `mix` uses instead of the shortest way round, so a run of presses never
   turns back the other way.
 - **A held Q or E turns once:** key repeat is ignored in Global view.
+
+### Shift no longer leaves Global view (18 Dec 2026)
+
+- **⇧⌘3 / ⇧⌘4 (a Mac screenshot) switched to Explore.** Shift is the run key, and in Global view every
+  movement key took the controls, so pressing Shift first, before ⌘, dropped the visitor into
+  Steven's eyes. Shift alone now neither switches to Explore nor ends the tour; W A S D and the
+  arrows still do, and Shift still runs once walking.
+- A key let go while ⌘, Ctrl or Alt is down is now still let go (only key presses with a modifier are
+  ignored), so a Shift released mid-shortcut doesn't leave him running.

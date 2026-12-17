@@ -249,14 +249,17 @@ export default function Scene({
     // Explore. Explore: WASD and ↑↓ walk, ← → turn, Shift runs, E opens what he's facing, V swaps first
     // and third person (L, mouse lock, is ExploreControls'). Escape closes the panel. Held keys are a
     // set, so releasing one of two keys bound to the same move (W and ↑) doesn't stop him. Taking the
-    // controls ends the tour.
+    // controls ends the tour. Shift alone takes nothing: it is also how shortcuts start (⇧⌘4, a
+    // screenshot), so in Global view it neither switches to Explore nor ends the tour.
     useEffect(() => {
         const pressed = new Set<string>();
         const turning = new Set<string>();
         const typing = (e: KeyboardEvent) =>
             e.target instanceof HTMLElement && !!e.target.closest("input, textarea, select, [contenteditable='true']");
         const onKey = (e: KeyboardEvent) => {
-            if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+            if (typing(e)) return;
+            // A shortcut's keys do nothing here, but a key let go while ⌘ is down still lets go (no stuck run).
+            if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
             const exploring = actions.current.mode === "explore";
             if (exploring && (e.code === "ArrowLeft" || e.code === "ArrowRight")) {
                 e.preventDefault();
@@ -270,8 +273,10 @@ export default function Scene({
                 e.preventDefault(); // arrows would scroll the page
                 if (e.type === "keydown") {
                     pressed.add(e.code);
-                    actions.current.endTour();
-                    if (actions.current.mode === "global") actions.current.switchMode("explore");
+                    if (control !== "run") {
+                        actions.current.endTour();
+                        if (actions.current.mode === "global") actions.current.switchMode("explore");
+                    }
                 } else pressed.delete(e.code);
                 input.current[control] = [...pressed].some((code) => KEY_MAP[code] === control);
                 return;
