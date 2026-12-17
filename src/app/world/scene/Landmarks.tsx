@@ -26,6 +26,8 @@ import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 import { PALETTE } from "./Props";
 import { OLIE_PERCH } from "./SkyveilMuseum";
+import GalleryInterior, { galleryShell } from "./Gallery";
+import { GALLERY_OPEN } from "../gallery";
 
 /**
  * The things that say whose building it is (WORLD.md §3, §4), added at Steven's request:
@@ -45,7 +47,8 @@ import { OLIE_PERCH } from "./SkyveilMuseum";
  *   reads as a court, not a building site.
  * - **Skyveil:** Olie the owl on the cornice over the museum's door, turning her head now and then.
  * - **The Gallery:** a white gallery with a glass front, sawtooth skylights, banners and a sculpture,
- *   in place of the Kenney office block it was.
+ *   in place of the Kenney office block it was. Its shell and the room inside are Gallery.tsx's
+ *   (WORLD2.md §13); the shell merges in here.
  *
  * Static parts merge into one mesh under the shared world shader; the emblems are textured planes;
  * only Olie's head, the flags and the jacarandas move, and all of them stop under reduced motion.
@@ -66,7 +69,6 @@ const PARKEASE = { x: -25, z: 24.5 };
 const JOURNEYMATE = { x: -20, z: 24.5 };
 export const TENNIS_FENCE = { x: 15.6, minZ: -17, maxZ: -7, returnTo: 19, h: 2.6 };
 const SKYVEIL_ROOF = OLIE_PERCH;
-export const GALLERY = { x: 0, z: 23.5, w: 12, d: 7.6, h: 6.2 };
 export const SCULPTURE = { x: -4.6, z: 29.1 };
 
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) =>
@@ -236,42 +238,6 @@ function fallenBlossom(): BufferGeometry[] {
     return JACARANDAS.map(({ x, z, s }) => flat(new CircleGeometry(3 * s, 12).rotateX(-Math.PI / 2).translate(x + 0.2, 0.03, z + 0.3), "#c3b0ea"));
 }
 
-function gallery(): BufferGeometry[] {
-    const { x, z, w, d, h } = GALLERY;
-    const front = z + d / 2;
-    const parts = [
-        box(w, h, d, x, h / 2, z, PALETTE.white),
-        // A plinth line along the base, as galleries have.
-        box(w + 0.3, 0.35, d + 0.3, x, 0.175, z, "#cfcac0"),
-        // The glass front: dark, full height of the ground floor, with mullions.
-        box(7.4, 3.6, 0.12, x, 2.15, front + 0.04, "#2a3446"),
-        ...[-2.47, 0, 2.47].map((dx) => box(0.12, 3.6, 0.16, x + dx, 2.15, front + 0.06, PALETTE.white)),
-        // A thin cantilevered canopy over the door.
-        box(8.6, 0.22, 1.8, x, 4.2, front + 0.9, PALETTE.white),
-        // Two tall banners either side of the glass.
-        box(0.9, 3.4, 0.06, x - 4.9, 3.6, front + 0.05, PALETTE.accent),
-        box(0.9, 3.4, 0.06, x + 4.9, 3.6, front + 0.05, "#e2b33c"),
-    ];
-    // Sawtooth skylights on the roof, glazed faces towards the south (the cooler light here is north,
-    // but these face the camera so the roofline reads as a gallery).
-    for (const dz of [-2.4, 0, 2.4]) {
-        const tooth = extrude(
-            [
-                [0, 0],
-                [1.8, 0],
-                [0, 1.2],
-            ],
-            w - 1.2,
-            PALETTE.white,
-        );
-        // Build in the XY plane, then turn it so the triangle runs along z and the length along x.
-        tooth.rotateY(Math.PI / 2).translate(x - (w - 1.2) / 2, h, z + dz + 0.9);
-        parts.push(tooth);
-        parts.push(box(w - 1.2, 1.0, 0.06, x, h + 0.55, z + dz + 0.92, "#8fb3e8"));
-    }
-    return parts;
-}
-
 function sculpture(): BufferGeometry[] {
     const { x, z } = SCULPTURE;
     return [
@@ -293,7 +259,7 @@ export default function Landmarks({ still }: { still: boolean }) {
                 ...fallenBlossom(),
                 ...parkEase(),
                 ...journeyMate(),
-                ...gallery(),
+                ...galleryShell(GALLERY_OPEN),
                 ...sculpture(),
             ]),
         [],
@@ -313,6 +279,7 @@ export default function Landmarks({ still }: { still: boolean }) {
             <Flag still={still} pole={FLAGPOLES.aboriginal} kind="aboriginal" />
             <Olie still={still} />
             <MapPin still={still} />
+            {GALLERY_OPEN && <GalleryInterior />}
         </>
     );
 }

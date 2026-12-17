@@ -1003,3 +1003,303 @@ tooltip).
 - **Still open:** real-device checks (Safari, iOS, Android); the optional items in Phase 5's list
   (sound, night tuning, the iCloud-synced folder).
 
+
+---
+
+## 13. The Gallery you can walk into (proposal, 18 Dec 2026)
+
+**Status:** proposal, nothing built yet. **Steven approved G1–G3 as recommended on 18 Dec 2026**:
+the Gallery opens from the start, stays off the tour, and holds the seven photos and the three
+project films. The spike (phase 1) waits for his go-ahead.
+
+### Why one building, not eleven
+
+On 18 Dec 2026 Steven asked whether the middle building should stay the photo-and-film gallery,
+or whether every building should get an interior that Steven's avatar can walk into. The
+recommendation was to make **one building walk-in first, the Gallery, and keep the click panels
+everywhere**. Steven took it the same day.
+
+- Most visitors (recruiters, many on phones) stay in Global view and click. An interior only
+  serves Explore.
+- Most stops are a paragraph and a link. A room around that text adds space, not information.
+  Photos and films are the one thing worth walking among.
+- Every interior costs modelling, walk-grid work, a door, lighting and a chase camera in a small
+  room. Doing it eleven times is out of proportion. The Gallery proves each part once. One or two
+  more interiors (Club Velvet, the control centre) can follow if it earns its place.
+
+### What exists
+
+- **The building:** `gallery()` in `Landmarks.tsx`. It is a closed white box, 12 × 7.6 × 6.2 m at
+  (0, 23.5), with a plinth, an opaque dark glass front with mullions, a canopy, two banners and
+  three sawtooth skylights. The sculpture stands at (−4.6, 29.1) and the lamp at (4.6, 29.4).
+- **The walk grid:** one solid rect over the whole footprint (`placements.ts`).
+- **The content:** `GALLERY_PHOTOS` in `src/lib/world.ts` has seven slots. Every `src` is null, and
+  five have draft captions.
+  - `GALLERY_READY` is false, so the building is only scenery: no card, no tap target, no tour stop.
+  - The panel's gallery card already draws a photo grid.
+- **Films already in the repo:** Club Velvet (4.7 MB), Formosa Bauhaus (4.4 MB) and Eco Router
+  (11 MB), in `public/projects/*/film.mp4`. Each plays on its own case study.
+- **The budget, measured on the dev server on 18 Dec 2026 (default view):** **99 draw calls** against
+  §7's desktop budget of ≤ 100, and 82k triangles. The buildings added since release used up the
+  headroom, so the interior has to be nearly free in draw calls.
+
+### The proposal
+
+**Where:** in place, inside the existing shell. D3 still holds: one world, one camera, nothing
+remounts. There is no separate interior scene and no loading screen.
+
+**The shell:**
+
+- **The glass front** becomes real glazing, with a 2 m door opening in the middle bay. The walk grid
+  grows blocked cells by 0.5 m for his body, so the gap must be wider than 1.5 m.
+- **The walls:** the one solid rect becomes four wall rects with that gap.
+- **The roof stays**, so Global view looks the same from above.
+- **Through the glass:** the lit room shows from outside at eye level. At night it glows through the
+  glass, using the world shader's self-lit path that the lamps use.
+
+**The room** (about 11.5 × 7.1 m inside; revised in the spike, see below):
+
+| Where | What |
+| --- | --- |
+| Back wall, facing the door | The headshot ("This is me. Hello.") in the middle, the first thing you see, between two photos |
+| West wall | Two photos |
+| Inside each front pier, either side of the glazing | One photo |
+| East wall | The films' screen, about 3.2 × 1.8 m, with the bench facing it |
+
+Each frame has a plaque under it with its caption. The plaques are part of the atlas texture, not
+DOM text placed in 3D. The DOM panel stays the accessible copy.
+
+**Interaction:**
+
+- **Global view:** unchanged. Clicking the Gallery opens its panel, and its card becomes "photos and
+  films".
+- **Explore:** walk in through the door.
+  - E facing a frame opens the panel at that photo.
+  - E facing the screen opens the panel with that film in a real `<video controls>`, which starts
+    muted.
+  - The 3D screen only cycles each film's poster frame, never a video texture, so no film downloads
+    until someone asks for one.
+- **Third person:** the chase camera already pulls in rather than go through a wall (`explorePose`
+  walks the line behind him on the walk grid). The spike checks this in a 7 m room. If the camera
+  fights the walls, walking in switches to first person and walking out switches back.
+- **Proximity:** each frame and the screen are objects in `objects.ts`, so the usual 4 m reach and
+  55° cone apply.
+
+**Media:**
+
+- **Photos:** one atlas texture holds the seven photos, the seven plaques and one poster frame per
+  film. It is 2048 × 2048 WebP (an estimated 300–500 kB), built by a script from originals Steven
+  supplies. Every frame is then one draw call in all.
+- **Loading:** the atlas loads only when Explore comes within about 25 m of the Gallery or its panel
+  opens. It never loads for the poster or the first paint.
+- **The panel's data:** `GALLERY_PHOTOS` becomes `GALLERY_MEDIA`, with `kind: "photo" | "film"`.
+  Films point at the existing files and link to their case studies.
+
+**The budget:**
+
+| Part | Draw calls |
+| --- | --- |
+| Walls, frames, bench and plaque backs, merged into the Landmarks static mesh | +0 |
+| The atlas plane | +1 |
+| The night glow, on the same mesh | +0 |
+
+- **To stay ≤ 100 in the default view**, a few draw calls have to be won back first. The bus
+  shadows are already one instanced mesh (Phase 5), so that saving is spent. The spike counts draw
+  calls per mesh and merges where it's cheap. A candidate: each bus car is still its own mesh
+  (`Transit.tsx`).
+- **Other costs:** about +2k triangles and +3–6 kB of JS.
+
+### Phases
+
+Each phase ends with a report and Steven's approval.
+
+1. **Spike · 4–6 h.**
+   - Count draw calls per mesh and win back a few, to leave room under the budget.
+   - Build the shell: the door, the walls on the walk grid, grey placeholder frames.
+   - Check:
+     - walking in and out, in first and third person;
+     - the room's light by day and night;
+     - the view through the glass;
+     - Global view from above, unchanged.
+   - Report with screenshots and the draw-call count.
+2. **Media · 6–8 h.**
+   - The atlas script, the frames and plaques, and an object for each so E works.
+   - The panel's `GALLERY_MEDIA`, with the film player.
+   - Lazy loading.
+   - It works locally with placeholder photos. It ships only once the real ones exist: "finished, or
+     not shipped" still applies.
+3. **Polish and release · 3–5 h.**
+   - The night glow and the bench.
+   - Reduced motion: poster frames stay still and don't cycle.
+   - Measure, re-render the poster, update the docs and add a line to the case study.
+
+### Decisions (approved as recommended, 18 Dec 2026)
+
+| # | Question | Options | Recommendation |
+| --- | --- | --- | --- |
+| **G1** | When does the Gallery open? | (a) from the start · (b) as today: the door opens once every stop is explored or the tour ends | **(a).** WORLD.md §0 says photos are the reward, never the gate. The 7-of-7 unlock was set when there were 7 stops. With 11, few recruiters would ever see the photos. The explorer counter still marks the visit complete. |
+| **G2** | Is it a tour stop? | (a) no: it has a label and a click in Global view, and Explore walks in · (b) a stop between 11 and the exit | **(a).** As a stop it would bring back the long flight out of the corner that was just removed (11 → the middle → back to the exit). The exit card can point to the Gallery instead. |
+| **G3** | What goes in? | (a) the 7 photos and the 3 project films · (b) photos only · (c) personal videos too | **(a).** The films are finished and already public. Personal videos can be added later as more `film` entries. |
+
+### What Steven supplies
+
+- **Photos:** originals for the seven slots (five named; two still open), at least 1600 px on the
+  long side.
+- **Captions:** the final wording for each.
+- **Consent:** for the group photos (the track team, the committee), the OK of the people in them.
+  The site is public and shown to recruiters.
+
+### Spike (18 Dec 2026)
+
+Built and checked on the dev server. Nothing is committed yet, and production is unchanged until the
+photos exist.
+
+**Changed:**
+
+- **The queue at Club Velvet is one mesh** (`ClubVelvet.tsx`). The five queuers are merged, and each
+  frame moves only the x of each one's own vertices, about 900 in all, and only while the queue
+  moves. The motion is unchanged: each creeps at its own speed, freezes, and goes back to the start.
+  This saves 4 draw calls.
+- **`src/app/world/gallery.ts`** holds the Gallery as data: the shell, the 3 m door, the room, where
+  the frames hang, the bench, and the walk grid's solids. `placements.ts` takes the solids from it.
+- **`scene/Gallery.tsx`** builds the shell, shut or open, and the room:
+  - **The shell** merges into Landmarks.tsx's static mesh as before. The shut shell is the old
+    geometry, unchanged.
+  - **The room** is one unlit mesh, its light baked into the vertex colours by which way each face
+    looks.
+  - **The glass** is one transparent mesh drawn in a single pass (`forceSinglePass`; a transparent
+    double-sided material otherwise costs two draw calls).
+- **`GALLERY_OPEN`** is `GALLERY_READY`, or `/world?gallery` in development only. Production keeps the
+  shut shell until the photos exist.
+- **The `?debug` hook** also exposes R3F's state as `window.__r3f`, in development only, for
+  per-mesh draw-call counts.
+
+**The layout changed from the proposal.** A free-standing headshot panel facing the door would show
+its back to anyone walking in, or stand between them and the screen. So the headshot hangs in the
+middle of the back wall instead: the first thing you see inside, and visible through the doorway
+from the street. The screen moved to the east wall, with the bench facing it.
+
+**Measured** (dev server, default view):
+
+| | Before | Gallery shut (production) | Gallery open |
+| --- | --- | --- | --- |
+| Draw calls | 99 | **95** | **97** |
+| Triangles | 82k | 82k | 82k |
+| Frame rate (headless) | 60 | 60 | 60 |
+
+Phase 2's atlas adds one draw call, which makes 98, within §7's desktop budget of 100.
+
+**Checked** (headless Chrome, screenshots in the spike report):
+
+- **Walking in:** tap-to-move walks him in through the doorway and out again. The pathfinder goes
+  straight through the door.
+- **The walk grid:** `canStandAt` is true in the doorway and in the room, and false in the back,
+  west and east walls, the front piers, the glazing and the bench.
+- **First person:** each wall reads as a gallery, with frames, plaques, the screen and the bench.
+  Looking out, you see the street through the glass and the doorway.
+- **Third person:** the chase camera stays inside the room and keeps him and the frames in view. No
+  switch to first person is needed.
+- **Night:** the room stays lit, and from the street and from Global view it glows through the
+  glass.
+- **Global view:** from above it looks as it did; the roof hides the room.
+- **Page errors:** none.
+
+**Open:**
+
+1. **Steven is lit by the scene; the room isn't.** Inside, he stands in the roof's shadow, a little
+   darker than the room by day and clearly darker at night. A fix for phase 3: brighten the avatar
+   while he is inside, with no new light, so nothing recompiles.
+2. **Not checked:** real devices and the low quality tier.
+3. **Little draw-call headroom is left.** If more is needed later, the next win is an atlas for the
+   textured signs (about 30 single-texture planes, one draw call each).
+
+### Phase 2: media (18 Dec 2026)
+
+Built and checked on the dev server, with seven stand-in photos (project screenshots) set for the
+test and removed after. Nothing is committed yet, and production is unchanged until the real photos
+exist.
+
+**Changed:**
+
+- **The data** (`src/lib/world.ts`):
+  - `GALLERY_CARD` is the Gallery's card, with new copy for Steven's approval: "Photos from outside
+    the CV, and the films of three projects."
+  - `GALLERY_PHOTOS` keeps the seven slots, in the frames' order.
+  - `galleryFilms()` resolves the three films (Club Velvet, Formosa Bauhaus, Eco Router) from each
+    project's own `video:` front matter. The /world page calls it on the server and passes the
+    films down, so a film's file and caption are written once.
+- **G1, open from the start:**
+  - The card no longer has a locked state.
+  - The counter no longer says the Gallery opens.
+  - The `galleryOpen` prop is gone.
+- **G2, not a tour stop:** `TOUR` ends 11 → exit. In the panel, the Gallery comes after the exit
+  ("← Exit noticeboard").
+- **Posters:**
+  - `public/world/gallery/club-velvet-poster.webp` is the film's opening frame, the CLUB VELVET /
+    MEMBERS ONLY sign.
+  - `public/world/gallery/formosa-bauhaus-poster.webp` is its closing title card.
+  - Both are 960 × 540 and about 20 kB.
+  - Eco Router keeps its own poster.
+- **`GalleryMedia.tsx`:** the photos with their captions, then the films. Each film is a
+  `<video controls preload="none">` with its caption and a link to its case study. The panel and the
+  list both show it.
+  - While the list is hidden (it stays in the DOM for screen readers), it leaves the posters off,
+    because a browser fetches a `<video>`'s poster even when it is hidden.
+- **The pictures in 3D** (`GalleryPictures` in `scene/Gallery.tsx`):
+  - **One atlas**, drawn in the browser on a 2048² canvas. It holds:
+    - the seven photos, cover-cropped to their frames;
+    - the three posters;
+    - a cream caption plaque under each photo.
+  - **The same files as the panel**, so nothing downloads twice, and the captions are written once.
+  - **One mesh**, unlit and not tone-mapped, so the photos keep their colours. That is one draw call.
+  - **When it loads:** only when the Gallery's panel opens, or when Explore brings Steven within
+    25 m of it.
+  - **The screen** shows each poster for 6 s, by swapping the screen quad's UVs in place. Under
+    reduced motion it shows the first one only.
+- **E inside:**
+  - Each frame and the screen is something Explore can face (`GALLERY_FRAME_OBJECTS`, ids
+    `gallery/<frame>`), but only while Steven stands in the room. `Proximity` now takes a `within`
+    rectangle, because it ignores walls.
+  - The prompt reads "Open the photo" or "Play the film" (new copy, for approval).
+  - E opens the Gallery's card at that photo, or at the film on the screen, which starts playing
+    muted unless the visitor prefers reduced motion.
+- **The label:** the Gallery's badge in Global view is a small picture icon, where the exit has an
+  arrow.
+- **`scripts/gallery-photos.mjs`:** Steven's originals (1.* to 7.*) become
+  `public/world/gallery/photo-N.webp`:
+  - turned upright from their EXIF orientation;
+  - metadata (GPS included) stripped;
+  - 1600 px on the long side.
+
+**Checked** (headless Chrome, with the stand-in photos):
+
+- **First load:** opening /world, and entering the scene, requests no Gallery or project images or
+  films.
+- **Global view:**
+  - The Gallery's label shows.
+  - Its panel lists 7 photos and 3 films, and offers "← Exit noticeboard".
+  - Opening it loads the photos.
+- **Inside, facing the back wall:**
+  - The photos are on the walls, cropped to their frames, with their plaques.
+  - The prompt reads "Open the photo".
+  - E opens the card with the headshot marked.
+- **Facing the screen:**
+  - The prompt reads "Play the film".
+  - E opens the card at the film the screen showed (Eco Router at that moment), playing and muted.
+  - The screen moved on to the next poster.
+- **From outside the west wall,** facing a photo that hangs just inside it, nothing is offered.
+- **The list:** 7 photos and 3 films.
+- **Production as it is** (no photos): the Gallery is shut and has no label.
+- **`/world?gallery` (development):** the room shows "Photo to come" placeholders with their plaques.
+- **Draw calls, default view:** 97 before the pictures load and 98 after, within §7's budget of 100.
+  Compared with this morning, the queue is 1 mesh instead of 5, and the room, the glass and the
+  pictures add one each.
+- **Errors:** no page errors; tsc and lint are clean.
+
+**Open, for phase 3:**
+
+1. **Steven darker than the room** (from the spike): brighten him while he is inside.
+2. **The copy:** the card's body and the two prompts await Steven's approval.
+3. **Optional:** the exit card could point to the Gallery, since it is off the tour (G2).
+4. **Release:** a production build, the poster re-render, the case study line and real devices.
+   The Gallery ships only with the real photos.

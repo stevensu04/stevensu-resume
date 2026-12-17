@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { Location } from "./scene/locations";
 import type { Mode, RigApi, View } from "./scene/CameraRig";
-import { EXIT_FOOTNOTE, GALLERY_PHOTOS, GALLERY_READY, type WorldCard } from "@/lib/world";
+import { EXIT_FOOTNOTE, type GalleryFilm, type WorldCard } from "@/lib/world";
+import GalleryMedia from "./GalleryMedia";
 import { site } from "@/lib/site";
 import type { MovementInput } from "./scene/input";
 
@@ -26,7 +27,8 @@ export function LocationPanel({
     location,
     cards,
     focusId,
-    galleryOpen,
+    films,
+    focusMedia,
     prev,
     next,
     onGo,
@@ -35,8 +37,10 @@ export function LocationPanel({
     location: Location;
     cards: WorldCard[];
     focusId: string | null;
-    /** Every zone explored: the Gallery card shows the photos instead of its locked door. */
-    galleryOpen: boolean;
+    /** The Gallery's films (WORLD2.md §13), resolved by the page from the projects. */
+    films: GalleryFilm[];
+    /** In the Gallery's card, the photo or film E was pressed at (`photo-n`, `film:<slug>`). */
+    focusMedia: string | null;
     prev: Location | null;
     next: Location | null;
     onGo: (l: Location) => void;
@@ -54,7 +58,7 @@ export function LocationPanel({
     }, [focusId]);
     const trap = (e: React.KeyboardEvent<HTMLDivElement>) => {
         if (e.key !== "Tab") return;
-        const items = [...e.currentTarget.querySelectorAll<HTMLElement>("a[href], button")];
+        const items = [...e.currentTarget.querySelectorAll<HTMLElement>("a[href], button, video[controls]")];
         if (!items.length) return;
         const first = items[0];
         const last = items[items.length - 1];
@@ -87,7 +91,7 @@ export function LocationPanel({
             </div>
             <div ref={list} className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
                 {cards.map((card) => (
-                    <CardSection key={card.id} card={card} focused={card.id === focusId} galleryOpen={galleryOpen} />
+                    <CardSection key={card.id} card={card} focused={card.id === focusId} films={films} focusMedia={focusMedia} />
                 ))}
             </div>
             {(prev || next) && (
@@ -110,31 +114,19 @@ export function LocationPanel({
     );
 }
 
-/** One card: WORLD.md §7's anatomy, unchanged. */
-function CardSection({ card, focused, galleryOpen }: { card: WorldCard; focused: boolean; galleryOpen: boolean }) {
-    const gallery = card.id === "gallery" && galleryOpen;
+/** One card: WORLD.md §7's anatomy, unchanged. The Gallery's adds its photos and films (WORLD2.md §13). */
+function CardSection({ card, focused, films, focusMedia }: { card: WorldCard; focused: boolean; films: GalleryFilm[]; focusMedia: string | null }) {
     return (
         <section data-card={card.id} data-testid="world-card" className={`rounded-xl px-2 py-2 ${focused ? "bg-blue-50/70 ring-1 ring-blue-600/20" : ""}`}>
             <h3 className="text-sm leading-snug text-gray-900">
                 <span className="font-bold">{card.title}</span>
                 {card.subtitle && <span className="text-gray-500"> · {card.subtitle}</span>}
             </h3>
-            {gallery ? (
-                <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {GALLERY_PHOTOS.map((photo, i) => (
-                        <li key={i} className="text-[11px] leading-snug text-gray-600">
-                            {photo.src ? (
-                                // eslint-disable-next-line @next/next/no-img-element -- tiny, local, already sized
-                                <img src={photo.src} alt={photo.alt} className="aspect-square w-full rounded-lg object-cover" />
-                            ) : (
-                                <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-gray-100 text-[10px] text-gray-400">Photo to come</div>
-                            )}
-                            <p className="mt-1">{photo.caption}</p>
-                        </li>
-                    ))}
-                </ul>
-            ) : (
-                <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{card.body}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{card.body}</p>
+            {card.id === "gallery" && (
+                <div className="mt-3">
+                    <GalleryMedia films={films} focus={focusMedia} dense />
+                </div>
             )}
             {card.id === "exit" && EXIT_FOOTNOTE && <p className="mt-2 text-xs font-semibold text-gray-500">{EXIT_FOOTNOTE}</p>}
             {card.links.length > 0 && (
@@ -351,7 +343,7 @@ export function KeysHelp({ keys }: { keys: [string, string][] }) {
 export function Counter({ explored, total }: { explored: number; total: number }) {
     return (
         <p className={chip} aria-live="polite">
-            {explored} of {total} explored{explored === total ? (GALLERY_READY ? " · the Gallery is open" : " · you've seen it all") : ""}
+            {explored} of {total} explored{explored === total ? " · you've seen it all" : ""}
         </p>
     );
 }

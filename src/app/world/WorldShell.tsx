@@ -3,7 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import type { WorldCard } from "@/lib/world";
+import type { GalleryFilm, WorldCard } from "@/lib/world";
 import poster from "./poster.webp";
 import WorldList from "./WorldList";
 
@@ -26,7 +26,7 @@ const Scene = dynamic(() => import("./Scene"), {
 
 type Phase = { kind: "poster" } | { kind: "scene"; start: "tour" | "enter" } | { kind: "list"; reason?: "no-webgl" | "slow" | "chosen" };
 
-export default function WorldShell({ cards }: { cards: WorldCard[] }) {
+export default function WorldShell({ cards, films }: { cards: WorldCard[]; films: GalleryFilm[] }) {
     const [phase, setPhase] = useState<Phase>({ kind: "poster" });
 
     const enter = (start: "tour" | "enter") => {
@@ -37,12 +37,13 @@ export default function WorldShell({ cards }: { cards: WorldCard[] }) {
     return (
         <>
             {phase.kind === "scene" ? (
-                <Scene cards={cards} start={phase.start} onFallback={() => setPhase({ kind: "list", reason: "slow" })} />
+                <Scene cards={cards} films={films} start={phase.start} onFallback={() => setPhase({ kind: "list", reason: "slow" })} />
             ) : (
                 <Poster onTour={() => enter("tour")} onEnter={() => enter("enter")} onList={() => setPhase({ kind: "list", reason: "chosen" })} />
             )}
             <WorldList
                 cards={cards}
+                films={films}
                 visible={phase.kind === "list"}
                 reason={phase.kind === "list" ? phase.reason : undefined}
                 onRetry={phase.kind === "list" && phase.reason === "slow" ? () => setPhase({ kind: "scene", start: "enter" }) : undefined}

@@ -4,7 +4,8 @@ import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "
 import Image from "next/image";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PCFShadowMap, Vector3 } from "three";
-import type { WorldCard } from "@/lib/world";
+import { GALLERY_CARD, type GalleryFilm, type WorldCard } from "@/lib/world";
+import { GALLERY_FRAME_OBJECTS, GALLERY_OPEN } from "./gallery";
 import { ZONES } from "./zones";
 import { OBJECTS, TOUR, objectStandPoint } from "./objects";
 import { LOOK } from "./scene/look";
@@ -26,6 +27,7 @@ import { Counter, EXPLORE_KEYS, ExploreControls, GLOBAL_KEYS, KeysHelp, Location
 import { NO_RIDE, type RideInfo, type RideState } from "./scene/ride";
 import FocusAnchor from "./scene/FocusAnchor";
 import PlayerAnchor from "./scene/PlayerAnchor";
+import { GalleryPictures } from "./scene/Gallery";
 import poster from "./poster.webp";
 
 /** During the tour Steven walks at 1.4× his normal pace, so he keeps up with the camera. */
@@ -36,6 +38,12 @@ const TOUR_STOP_MS = 6000;
 const DRAG_PX = 6;
 
 const OBJECT_BY_ID = new Map(OBJECTS.map((o) => [o.id, o]));
+
+/**
+ * What Explore can face (Proximity.tsx): every object, but inside an open Gallery its frames and
+ * screen rather than the building as a whole (WORLD2.md §13).
+ */
+const EXPLORE_OBJECTS = GALLERY_OPEN ? [...OBJECTS.filter((o) => o.id !== "gallery"), ...GALLERY_FRAME_OBJECTS] : OBJECTS;
 
 // Shadows are drawn only when the block asks (useStaticShadows in Lighting.tsx): it's static.
 const SHADOWS = { enabled: true, type: PCFShadowMap, autoUpdate: false };
@@ -48,16 +56,21 @@ const SHADOWS = { enabled: true, type: PCFShadowMap, autoUpdate: false };
  * camera, in perspective, until Phase 3's first person). Switching is a camera flight, never a reload.
  */
 export default function Scene({
-    cards,
+    cards: pageCards,
+    films,
     start: startMode,
     onFallback,
 }: {
     cards: WorldCard[];
+    /** The Gallery's films (WORLD2.md §13), resolved by the page from the projects. */
+    films: GalleryFilm[];
     /** Which poster button brought the visitor in (§2): the overview, or the quick tour. */
     start: "tour" | "enter";
     /** The device can't keep up: WorldShell swaps the scene for the list (§10). */
     onFallback: () => void;
 }) {
+    // The page sends the Gallery's card once its photos exist; `/world?gallery` (development) opens it early.
+    const cards = useMemo(() => (GALLERY_OPEN && !pageCards.some((c) => c.id === "gallery") ? [...pageCards, GALLERY_CARD] : pageCards), [pageCards]);
     const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
     const locations = useMemo(() => buildLocations(cards), [cards]);
     const locationOf = useMemo(() => new Map(locations.flatMap((l) => l.cards.map((id) => [id, l] as const))), [locations]);
@@ -94,6 +107,10 @@ export default function Scene({
     // The open location (its panel) and the card in it that was clicked or toured.
     const [selected, setSelected] = useState<string | null>(null);
     const [focusCard, setFocusCard] = useState<string | null>(null);
+    // Inside the Gallery, the photo or film E was pressed at (`photo-n`, `film:<slug>`); the screen's
+    // current film is written by GalleryPictures.
+    const [focusMedia, setFocusMedia] = useState<string | null>(null);
+    const screenFilm = useRef(0);
     const [hover, setHover] = useState<string | null>(null);
     const [explored, setExplored] = useState<string[]>(() => (posterMode ? EXPLORE_ZONE_IDS : []));
     const [tour, setTour] = useState<{ index: number } | null>(null);
@@ -141,6 +158,7 @@ export default function Scene({
     const openLocation = (l: Location, cardId: string | null, fly: boolean) => {
         setSelected(l.id);
         setFocusCard(cardId ?? l.cards[0]);
+        setFocusMedia(null);
         explore(l.id);
         // In Global view Steven walks over (ambient); in Explore the visitor is driving, so he stays put.
         const object = OBJECT_BY_ID.get(cardId ?? l.cards[0]);
@@ -156,6 +174,7 @@ export default function Scene({
     const closePanel = () => {
         setSelected(null);
         setFocusCard(null);
+        setFocusMedia(null);
     };
 
     const endTour = () => {
@@ -181,7 +200,8 @@ export default function Scene({
 
     const goToStop = (index: number) => {
         if (index >= TOUR.length) {
-            // Finishing the tour counts every zone as explored (§2), which opens the Gallery once it has photos.
+            // Finishing the tour counts every zone as explored (§2). (It no longer opens the Gallery: that is
+            // open from the start, WORLD2.md §13, decision G1.)
             endTour();
             setExplored(EXPLORE_ZONE_IDS);
             return;
@@ -229,7 +249,12 @@ export default function Scene({
     // only ever in reach while it stands at its stop, so it can't shadow a building for long.
     const interact = () => {
         if (rideInfo) ride.current.command = rideInfo.kind === "riding" ? "alight" : "board";
-        else if (facing) openCard(facing, false);
+        else if (facing?.startsWith("gallery/")) {
+            // A frame in the Gallery: its card, at that photo, or at the film the screen shows.
+            const frame = facing.slice("gallery/".length);
+            openCard("gallery", false);
+            setFocusMedia(frame === "screen" ? `film:${films[screenFilm.current]?.slug}` : frame);
+        } else if (facing) openCard(facing, false);
     };
     const toggleView = () => setView((v) => (v === "first" ? "third" : "first"));
 
@@ -390,12 +415,13 @@ export default function Scene({
             ? { label: rideInfo.here ? "Get off here" : rideInfo.requested ? "Cancel stop request" : "Request stop" }
             : rideInfo?.kind === "offer"
               ? { label: "Board the Brisbane Metro" }
-              : facing && cardById.get(facing)
-                ? { label: `Open ${cardById.get(facing)!.title}` }
-                : null;
+              : facing?.startsWith("gallery/")
+                ? { label: facing === "gallery/screen" ? "Play the film" : "Open the photo" }
+                : facing && cardById.get(facing)
+                  ? { label: `Open ${cardById.get(facing)!.title}` }
+                  : null;
 
     const hoverLocation = hover ? locations.find((l) => l.id === hover) : undefined;
-    const galleryOpen = explored.length === EXPLORE_ZONE_IDS.length;
     const routeIndex = selectedLocation ? locations.indexOf(selectedLocation) : -1;
     const ui = !posterMode;
 
@@ -426,6 +452,11 @@ export default function Scene({
                 gl={{ preserveDrawingBuffer: posterMode }}
                 camera={{ fov: FOV, near: 1.5, far: 1500, position: [200, 240, 200] }}
                 aria-hidden
+                onCreated={(state) => {
+                    // `?debug` (development only): the renderer and scene, for per-mesh draw-call counts.
+                    if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).has("debug"))
+                        (window as unknown as { __r3f?: unknown }).__r3f = state;
+                }}
                 onPointerMissed={(e) => {
                     const p = pressAt.current;
                     if (!p || Math.hypot(e.clientX - p[0], e.clientY - p[1]) < DRAG_PX) closePanel();
@@ -491,7 +522,10 @@ export default function Scene({
                     rideRef={ride}
                     onRacquet={setCheer}
                 />
-                {mode === "explore" && <Proximity player={position} viewAzimuthRef={viewAzimuth} view={view} objects={OBJECTS} paused={riding} onTarget={setFacing} />}
+                {mode === "explore" && <Proximity player={position} viewAzimuthRef={viewAzimuth} view={view} objects={EXPLORE_OBJECTS} paused={riding} onTarget={setFacing} />}
+                {GALLERY_OPEN && !posterMode && (
+                    <GalleryPictures player={position} exploring={mode === "explore"} wanted={selected === "gallery"} films={films} still={still} screenFilmRef={screenFilm} />
+                )}
                 <PlayerAnchor position={position} el={emote} />
                 <Transit
                     still={still}
@@ -551,7 +585,7 @@ export default function Scene({
                                         }`}
                                     >
                                         <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1 ${selected === l.id || hover === l.id ? "bg-white/20" : "bg-blue-600 text-white"}`}>
-                                            {l.number ?? "→"}
+                                            {l.number ?? (l.id === "gallery" ? <PictureIcon /> : "→")}
                                         </span>
                                         <span className="hidden sm:inline">{l.name}</span>
                                     </button>
@@ -711,7 +745,8 @@ export default function Scene({
                             location={selectedLocation}
                             cards={selectedLocation.cards.map((id) => cardById.get(id)!).filter(Boolean)}
                             focusId={focusCard}
-                            galleryOpen={galleryOpen}
+                            films={films}
+                            focusMedia={focusMedia}
                             prev={routeIndex > 0 ? locations[routeIndex - 1] : null}
                             next={routeIndex >= 0 && routeIndex < locations.length - 1 ? locations[routeIndex + 1] : null}
                             onGo={(l) => {
@@ -814,4 +849,14 @@ function Watchdog({ onSlow }: { onSlow: () => void }) {
         } else s.done = true;
     });
     return null;
+}
+
+/** The Gallery's label badge: a framed picture, where the exit has an arrow and the stops a number. */
+function PictureIcon() {
+    return (
+        <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden>
+            <rect x="1" y="2" width="10" height="8" rx="1" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M2.6 8.6 5 5.8l1.6 1.7L8 6.3l1.4 2.3z" fill="currentColor" />
+        </svg>
+    );
 }

@@ -6,7 +6,7 @@
  * Plain data, no three.js, so the server page can check that every card has an object and every
  * object has a card before the route builds.
  */
-import { GALLERY_READY } from "@/lib/world";
+import { GALLERY_OPEN } from "./gallery";
 
 export type WorldObject = {
     /** The card id: a project slug, or a key in `src/lib/world.ts`. */
@@ -53,8 +53,8 @@ const ALL_OBJECTS: WorldObject[] = [
     { id: "exit", x: 31, z: 42.5, w: 4.6, d: 1, h: 3.2 },
 ];
 
-/** The Gallery's hit area exists only once its photos do (GALLERY_READY in src/lib/world.ts). */
-export const OBJECTS: WorldObject[] = ALL_OBJECTS.filter((o) => o.id !== "gallery" || GALLERY_READY);
+/** The Gallery's hit area exists only while it's open (`GALLERY_OPEN`: once its photos do). */
+export const OBJECTS: WorldObject[] = ALL_OBJECTS.filter((o) => o.id !== "gallery" || GALLERY_OPEN);
 
 /**
  * The guided tour (§2): one card per zone, in route order. Steven walks it himself and each card
@@ -73,9 +73,10 @@ export const TOUR: string[] = [
     "seoul-garden",
     "dw-steakhouse",
     "brispulse",
-    "gallery",
+    // Not the Gallery (WORLD2.md §13, decision G2): from 11 it would fly to the middle and back to the
+    // exit. It has its label in Global view, and Explore walks in.
     "exit",
-].filter((id) => id !== "gallery" || GALLERY_READY);
+];
 
 /** Just south of an object (towards the default camera), clear of its footprint. */
 export function objectStandPoint(o: WorldObject): [number, number] {

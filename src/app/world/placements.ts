@@ -1,3 +1,5 @@
+import { GALLERY_SOLIDS } from "./gallery";
+
 /**
  * What stands on the block: every Kenney model placement and every hand-made obstacle, in metres
  * (WORLD.md §3, §6). Zones and their hit areas live in `zones.ts`; this file is only scenery.
@@ -212,7 +214,8 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 41, z: -21.9, w: 4.6, d: 2.2 }, // the Story Bridge's Brisbane abutment
     { x: 42.6, z: -13.8, w: 10.1, d: 7 }, // The Star's round podium, as a cross rather than a square,
     { x: 42.6, z: -13.8, w: 7, d: 10.1 }, // so its corners don't block the way down to the bridge
-    { x: 0, z: 23.5, w: 12.4, d: 8 }, // the gallery (Landmarks.tsx)
+    // The gallery: one block while it's shut, its walls and bench once it opens (gallery.ts).
+    ...GALLERY_SOLIDS,
     { x: -4.6, z: 29.1, w: 1.7, d: 1.7 }, // its sculpture
     { x: 10.4, z: -10.7, w: 0.8, d: 0.8 }, // UQ flagpoles: Aboriginal
     { x: 7.4, z: -10.7, w: 0.8, d: 0.8 }, // and Australian
