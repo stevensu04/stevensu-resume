@@ -1482,3 +1482,16 @@ Three things Steven found walking the new world:
   along a quadratic curve.
 - **The Wheel's ticket booth** has a lit window on its plaza side and its south side, with a counter
   under each and a blue band over it.
+
+### Quick quarter turns no longer lose the island (18 Dec 2026)
+
+- **Pressing turn twice quickly sent the island off screen.** A request mid-flight read the camera's
+  pose as aimed one metre ahead of the lens (`currentPose`), so the second quarter turn spun the
+  camera on the spot instead of round the island, and when that flight landed the orbit's target was
+  left a metre in front of a camera 250 m out. From there every drag or turn swung the island away.
+  A flight now keeps the pose it last drew (`Flight.pose`), and a request mid-flight starts from that.
+- **Quick presses add up.** A turn pressed mid-flight turns on from where the running flight lands,
+  so two quick presses make a half turn and four come home. A turn flight carries its exact azimuth
+  change (`spin`), which `mix` uses instead of the shortest way round, so a run of presses never
+  turns back the other way.
+- **A held Q or E turns once:** key repeat is ignored in Global view.

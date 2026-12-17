@@ -63,6 +63,12 @@ const AIM_BOUNDS = { minX: -56, maxX: 56, minZ: -56, maxZ: 88, maxY: 12 };
 const FOG_COLOUR = "#e4ebf0";
 
 type Pose = { target: Vector3; r: number; polar: number; az: number; fov: number };
+/**
+ * A flight under way. `pose` is the last one drawn, so a request mid-flight starts from what is on
+ * screen. `spin`, on a quarter turn, is the exact azimuth change: quick presses add up past half a
+ * turn, which the usual shortest way round would undo.
+ */
+type Flight = { from: Pose; to: () => Pose; t: number; pose?: Pose; spin?: number };
 
 const scratch = { offset: new Vector3(), sph: new Spherical(), v: new Vector3(), right: new Vector3(), up: new Vector3(), dir: new Vector3() };
 
@@ -116,7 +122,7 @@ export default function CameraRig({
     const gl = useThree((s) => s.gl);
     const get = useThree((s) => s.get);
     const controls = useRef<OrbitControls | null>(null);
-    const flight = useRef<{ from: Pose; to: () => Pose; t: number } | null>(null);
+    const flight = useRef<Flight | null>(null);
     const skyline = useRef(true);
     // The mode the last frame was drawn in: a flight starts from what was on screen, even when the
     // mode prop has already moved on (switching mode sets both in one render).
@@ -194,10 +200,19 @@ export default function CameraRig({
         };
     }, [apiRef, camera, zoomRef]);
 
-    /** The camera's pose right now, aimed one metre along its view (any mode). */
+    /**
+     * The camera's pose right now. Mid-flight, the pose last drawn: its aim is still on the island, so
+     * a quarter turn pressed mid-flight turns round the island, not round the lens. Otherwise Global
+     * view aims at the orbit's target, and Explore one metre along its view.
+     */
     const currentPose = (): Pose => {
+        const f = flight.current;
+        if (f) {
+            const p = f.pose ?? f.from;
+            return { ...p, target: p.target.clone() };
+        }
         const cam = camera as PerspectiveCamera;
-        const aim = drawnMode.current === "global" && controls.current && !flight.current ? controls.current.target : cam.getWorldDirection(scratch.dir).add(cam.position);
+        const aim = drawnMode.current === "global" && controls.current ? controls.current.target : cam.getWorldDirection(scratch.dir).add(cam.position);
         scratch.sph.setFromVector3(scratch.offset.copy(cam.position).sub(aim));
         return { target: aim.clone(), r: scratch.sph.radius, polar: scratch.sph.phi, az: scratch.sph.theta, fov: cam.fov };
     };
@@ -251,6 +266,7 @@ export default function CameraRig({
         if (!request) return;
         const from = currentPose();
         let to: () => Pose;
+        let spin: number | undefined;
         if (request.kind === "home") to = () => homePose();
         else if (request.kind === "turn") {
             if (live.current.mode === "explore") {
@@ -258,7 +274,12 @@ export default function CameraRig({
                 look.current.pending += -(request.quarter ?? 1) * (Math.PI / 2);
                 return;
             }
-            const goal = { ...from, target: from.target.clone(), az: from.az + (request.quarter ?? 1) * (Math.PI / 2) };
+            // Mid-flight, turn on from where that flight lands, so each press adds a quarter.
+            const f = flight.current;
+            const dest = f ? f.to() : from;
+            const left = f ? (f.spin !== undefined ? dest.az - from.az : wrap(dest.az - from.az)) : 0;
+            spin = left + (request.quarter ?? 1) * (Math.PI / 2);
+            const goal = { ...dest, target: dest.target.clone(), az: from.az + spin };
             to = () => goal;
         } else if (request.kind === "explore") {
             // Step into his eyes facing the way the overview looked, level.
@@ -273,7 +294,7 @@ export default function CameraRig({
             const goal = request.location ? focusPose(request.location, from) : homePose(from.az);
             to = () => goal;
         }
-        flight.current = { from, to, t: 0 };
+        flight.current = { from, to, t: 0, spin };
         if (controls.current) controls.current.enabled = false;
         // currentPose and the pose builders read refs only; the request is what starts a flight.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -299,7 +320,7 @@ export default function CameraRig({
             if (c) c.enabled = false;
         }
         if (ride.bus >= 0 && rode.current.bus >= 0) {
-            look.current.yaw += ((((ride.heading - rode.current.heading) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+            look.current.yaw += wrap(ride.heading - rode.current.heading);
         }
         rode.current = { bus: ride.bus, heading: ride.heading };
 
@@ -319,7 +340,8 @@ export default function CameraRig({
             const f = flight.current;
             f.t += dt;
             const k = s ? 1 : ease(Math.min(f.t / FLIGHT_SECONDS, 1));
-            const pose = mix(f.from, f.to(), k);
+            const pose = mix(f.from, f.to(), k, f.spin);
+            f.pose = pose;
             apply(cam, pose);
             if (k >= 1) {
                 flight.current = null;
@@ -437,8 +459,14 @@ function basis(pose: Pose) {
     scratch.up.crossVectors(scratch.right, fwd).normalize();
 }
 
-function mix(a: Pose, b: Pose, k: number): Pose {
-    const dAz = ((((b.az - a.az) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+/** An angle brought into [−π, π): the short way round. */
+function wrap(a: number): number {
+    return (((a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+}
+
+/** Between two poses; the azimuth goes the short way round unless `spin` gives the exact change. */
+function mix(a: Pose, b: Pose, k: number, spin?: number): Pose {
+    const dAz = spin ?? wrap(b.az - a.az);
     return {
         target: a.target.clone().lerp(b.target, k),
         r: a.r + (b.r - a.r) * k,

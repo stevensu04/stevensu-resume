@@ -279,8 +279,10 @@ export default function Scene({
             if (e.type !== "keydown") return;
             if (exploring && e.code === "KeyE") actions.current.interact();
             else if (exploring && e.code === "KeyV") actions.current.toggleView();
-            else if (!exploring && e.code === "KeyQ") actions.current.turn(-1);
-            else if (!exploring && e.code === "KeyE") actions.current.turn(1);
+            // A held Q or E turns once: key repeat would queue a quarter turn every few frames.
+            else if (!exploring && (e.code === "KeyQ" || e.code === "KeyE")) {
+                if (!e.repeat) actions.current.turn(e.code === "KeyQ" ? -1 : 1);
+            }
             else if (e.key === "+" || e.key === "=") rig.current?.dolly(1.25);
             else if (e.key === "-" || e.key === "_") rig.current?.dolly(1 / 1.25);
             else if (e.key === "Escape") actions.current.closePanel();
