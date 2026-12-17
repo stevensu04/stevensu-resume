@@ -202,7 +202,7 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: -2.1, z: 13.3, w: 1.2, d: 1 },
     { x: -25, z: 24.5, w: 2, d: 2 }, // ParkEase plinth
     { x: -20, z: 24.5, w: 2, d: 2 }, // JourneyMate plinth
-    { x: -36, z: 43, w: 4.4, d: 0.6 }, // exit noticeboard, on the block's south-west corner
+    { x: 31, z: 42.5, w: 4.4, d: 0.6 }, // exit noticeboard, in front of the transit control centre
     // South Bank and the riverside (27 Nov 2026; SouthBank.tsx, Riverside.tsx). The sand is walkable; the lagoon isn't.
     { x: -6, z: 68.5, w: 22.4, d: 10.4 }, // Streets Beach's lagoon
     { x: 25.3, z: 75, w: 19, d: 1 }, // the BRISBANE letters

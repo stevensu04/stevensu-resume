@@ -4,8 +4,8 @@
  * the street, then 7 at the back, and 8 on the night street beyond them (added 26 Nov 2026,
  * which took the slab from 80 × 64 m to 80 × 88 m, +37.5%). The slab later grew again, to 96 m wide
  * for the ring road's connectors and 104 m deep for a wider river and the south shelters. The exit
- * noticeboard moved from the back row to the block's south-west corner on 27 Nov 2026, apart from
- * every building, by the road off the island.
+ * noticeboard moved from the back row to the block's south-west corner on 27 Nov 2026, then on
+ * 18 Dec 2026 to the lawn in front of the transit control centre (11), next to the tour's last stop.
  *
  * A zone is a footprint: walking into it explores it (§5), and it greys out until then. What stands
  * in it lives in `placements.ts`; what you can tap lives in `objects.ts`; the copy lives in content.
@@ -25,7 +25,8 @@ export type Zone = {
 
 export const ZONES: Zone[] = [
     { id: "ferry", number: 1, name: "Ferry landing", x: -26, z: -19, w: 20, d: 14, h: 10 },
-    { id: "uq", number: 2, name: "UQ corner", x: 0, z: -16, w: 24, d: 13, h: 15 },
+    // The Forgan Smith Building on the Great Court (GreatCourt.tsx); named "UQ corner" until 18 Dec 2026.
+    { id: "uq", number: 2, name: "UQ Library", x: 0, z: -16, w: 24, d: 13, h: 15 },
     { id: "gov", number: 3, name: "Government tower", x: 27, z: -16, w: 13, d: 13, h: 33 },
     // Still id "site" (content files point at it); the building site became a finished storefront.
     { id: "site", number: 4, name: "3D Storefront", x: 26, z: 8, w: 17, d: 12, h: 9 },
@@ -41,8 +42,9 @@ export const ZONES: Zone[] = [
     // Numbered last so the tour reads 1 to 11 in order: the night street's row first, then the east side.
     { id: "transit", number: 11, name: "Transit control centre", x: 34, z: 31.2, w: 11.4, d: 9.6, h: 10.5 },
     { id: "gallery", number: null, name: "Gallery", x: 0, z: 24, w: 14, d: 9, h: 9 },
-    // The block's south-west corner, by the ring road: the way off the island (moved 27 Nov 2026).
-    { id: "exit", number: null, name: "Exit noticeboard", x: -36, z: 44, w: 8, d: 4, h: 4 },
+    // In front of the transit control centre, so the tour's last step from 11 is a short one (moved
+    // 18 Dec 2026; it stood on the block's south-west corner, across the island, from 27 Nov).
+    { id: "exit", number: null, name: "Exit noticeboard", x: 31, z: 43.5, w: 8, d: 4, h: 4 },
 ];
 
 /** The slab is the whole block, river strip included (§0: about 80 × 60 m). */

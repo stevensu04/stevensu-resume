@@ -1504,3 +1504,16 @@ Three things Steven found walking the new world:
   arrows still do, and Shift still runs once walking.
 - A key let go while ⌘, Ctrl or Alt is down is now still let go (only key presses with a modifier are
   ignored), so a Shift released mid-shortcut doesn't leave him running.
+
+### UQ Library; the exit board moves beside the last stop (18 Dec 2026)
+
+- **"UQ corner" is now "UQ Library"** (`zones.ts`): every other stop is named for a kind of place in
+  a city (a landing, a tower, a museum, a steakhouse), and "corner" didn't say what stands there.
+  The building is still the Forgan Smith Building on the Great Court (`GreatCourt.tsx`); only the
+  name changed, so the panel reads "2 · UQ Library".
+- **The exit noticeboard** moved from the block's south-west corner (−36, 43) to the lawn in front of
+  the transit control centre (31, 42.5), still facing the night street, with the street lamp at
+  (34, 46.8) beside it. The tour ends 11 → exit, and from the corner that last step crossed the
+  whole island; now it is a few metres. Its zone, object, walk-grid obstacle and model moved
+  together (`zones.ts`, `objects.ts`, `placements.ts`, `Props.tsx`). The vegetation keeps clear of
+  zones and objects by itself, so the old corner grows trees again and the new spot is clear.
