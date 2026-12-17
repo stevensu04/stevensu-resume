@@ -92,3 +92,6 @@ export const GALLERY_SOLIDS: { x: number; z: number; w: number; d: number }[] = 
           GALLERY_BENCH,
       ]
     : [{ x, z, w: w + 0.4, d: d + 0.4 }];
+
+/** Rooms that are indoors, for the avatar's light (Avatar.tsx): the Gallery's, while it's open. */
+export const GALLERY_INDOORS = GALLERY_OPEN ? [GALLERY_ROOM] : [];

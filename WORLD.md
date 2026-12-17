@@ -825,6 +825,10 @@ Still open. All of it is content, not code:
        colour, nothing moving, no UI, `preserveDrawingBuffer` on.
     2. Size the window to about 1280 × 880.
     3. Composite the canvas onto `#eef1f5` and save it as WebP over the old poster.
+  - *Since 18 Dec 2026 one command does all of it:* `scripts/world-poster.mjs` writes the poster, its
+    copy `public/projects/World.webp`, and the link preview's `og-background.jpg`. Since /world 2.0
+    the sky is a CSS gradient behind a transparent canvas, so the script screenshots the canvas's
+    area, with Next's dev badge hidden, rather than compositing onto a flat colour.
 - **WebGL2 probe (§10).** It runs on the button press. If it fails, the visitor stays on the poster and
   gets the list.
 - **The list (§10).** `WorldList.tsx` is always in the DOM: an ordered list of the 9 zones and all 16

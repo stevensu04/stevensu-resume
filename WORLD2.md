@@ -1303,3 +1303,73 @@ exist.
 3. **Optional:** the exit card could point to the Gallery, since it is off the tour (G2).
 4. **Release:** a production build, the poster re-render, the case study line and real devices.
    The Gallery ships only with the real photos.
+
+### Phase 3: polish and release prep (18 Dec 2026)
+
+**Changed:**
+
+- **Steven indoors** (`Avatar.tsx`). He takes the scene's light, so in the unlit room he stood in
+  the roof's shadow, darker than the walls, and clearly darker at night. His material now carries
+  his own texture as an emissive map, set from the start at no strength. While he stands in an
+  indoor room (`GALLERY_INDOORS` in `gallery.ts`) it eases up to 0.45, and at the door it eases
+  back. Only a uniform changes, so nothing recompiles. He now reads like the room by day and keeps
+  his colours at night.
+- **The poster, the World project image and the link preview** were re-rendered. They still showed
+  the exit board in its old corner, and the beach before it darkened at night.
+- **`scripts/world-poster.mjs`** makes all three in one command. Since 2.0 the sky is a CSS gradient
+  behind a transparent canvas, so it screenshots the canvas's area, with Next's dev badge hidden.
+  It matches a manual render to 0.003% of pixels.
+
+**Checked:**
+
+- **Phone** (iPhone 13 size, touch):
+  - the Gallery's picture badge shows among the numbered labels;
+  - its panel is a bottom sheet with the photos and films;
+  - in Explore, facing the screen offers a "Play the film" button.
+- **Earlier fixes still hold:** the quick-turn checks (10/10) and the Shift checks (4/4).
+- **Production build:** it passes, and /world is still static.
+- **Measured on the production build** (headless Chrome, default view, gzip as served):
+
+| | main (7ebb122) | This branch |
+| --- | --- | --- |
+| /world JS before a button is pressed | 193.6 kB | 195.2 kB (+1.6, the list's Gallery media) |
+| /world JS with the scene | 533.9 kB | 538.8 kB (+4.9) |
+| Draw calls (Gallery shut) | 99 | 95 |
+| Draw calls (Gallery open, pictures loaded) | — | 98 |
+| Triangles | 82k | 82k |
+| Frame rate | 60 | 60 |
+
+- **The case study is out of date.** "The whole island draws in about 80 calls" stopped being true
+  as buildings were added after release: main draws 99. Its copy is Steven's, so it is left as it
+  is; suggested fix: "in under 100 calls".
+
+### When the photos arrive: the Gallery's release
+
+1. **Photos:**
+   - Export any HEIC as JPEG.
+   - Name the seven 1.* to 7.* in `GALLERY_PHOTOS` order. 1 is the headshot, in the middle of the
+     back wall.
+   - Get the OK of the people in the group photos.
+2. **Make the files:** `node scripts/gallery-photos.mjs <folder>`. Then set each `src` in
+   `GALLERY_PHOTOS`, and finish each caption and `alt`. With all seven set, `GALLERY_READY` is true:
+   the Gallery opens everywhere, and its card joins the page's and the list's.
+3. **Copy for Steven's approval:**
+   - the card's body: "Photos from outside the CV, and the films of three projects."
+   - the prompts: "Open the photo" and "Play the film."
+   - optionally, an exit card line pointing to the Gallery (it is off the tour).
+4. **Look at it** in `npm run dev`:
+   - walk in, open a photo, play a film, by day and at night;
+   - Global view's label and panel;
+   - the list.
+5. **Re-render the poster** (`scripts/world-poster.mjs`): the open glass front shows from above.
+6. **The case study:** suggested addition to `solution`, for Steven's approval: "One building you can
+   walk into: a small gallery, its photos and three project films on the walls, drawn into a single
+   texture in the browser, so the room adds three draw calls and loads nothing until you come near."
+7. **Build, measure, ship:**
+   - `npm run build`;
+   - `scripts/world-measure.mjs` against `next start`;
+   - commit, merge to main, push.
+8. **On a real phone** (Safari, iOS):
+   - enter;
+   - walk in with the joystick;
+   - tap "Play the film".
