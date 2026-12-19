@@ -33,6 +33,10 @@ meta:
     value: Claude Code skill · SKILL.md + Python renderer, no network
     mono: true
     wide: true
+  - label: Design
+    value: One editorial style for both forms · system fonts, light and dark
+    mono: true
+    wide: true
 
 problem: |
   Travel planning is fragmented across 5+ platforms, leading to an estimated 80% increase in
@@ -65,9 +69,19 @@ callouts:
     body: |
       The app's suggestion cards (weather backups, rush-hour timing, budget, local picks) were the
       useful part, but a prototype with demo data cannot plan a trip you would really take. So the
-      skill takes those rules, lets an AI agent apply them to your dates and budget, and keeps the
-      app's mobile layout as the result. It does not include the token economy. Instructions for
-      the skill are further down the page.
+      skill takes those rules, lets an AI agent apply them to your dates and budget, and turns the
+      result into a phone page in the same style as the app. It does not include the token economy.
+      Instructions for the skill are further down the page.
+  - section: solution
+    tone: amber
+    icon: "✒️"
+    title: "Redesign: one look for both forms"
+    body: |
+      The first version used the usual rounded cards, gradients and emoji, so it looked like many
+      other AI-built apps. I redesigned the app and the trip page together in an editorial style:
+      serif headings, thin rules instead of cards, one terracotta accent and a dark mode. It uses
+      the phone's own fonts, so the trip page still needs no network. The trip page also gained a
+      strip of days and an "Up next" card that shows the next stop on the day you are travelling.
 
 # Step-by-step instructions, shown on the case study page under "Use the JourneyMate skill".
 guide:
@@ -76,7 +90,8 @@ guide:
   intro: |
     Tell Claude where you are going, on which dates, and what you can spend. It plans every day and
     gives you one web page for your phone: stops to tick off, a rain plan, a budget tracker, local
-    tips and a packing list. The page works offline.
+    tips and a packing list. During the trip it opens on today and shows your next stop first. The
+    page works offline.
   compare:
     heading: How this differs from the app above
     intro: |
@@ -140,16 +155,16 @@ guide:
     heading: What you get
     intro: |
       One page with four tabs: Plan, Budget, Tips and Pack. These are screenshots of the Brisbane
-      example, taken at phone size.
+      example at phone size, taken on the morning of its first day with two expenses logged.
     screens:
       - src: /projects/journeymate/skill-plan.webp
-        alt: The Plan tab of the Brisbane long weekend itinerary on a phone, showing Day 1 with the first stops and tick circles.
+        alt: The Plan tab of the Brisbane long weekend on its first day. A dark header reads Arrive and the South Bank galleries, a strip of days has Friday 18 selected, an Up next card shows Arrive at Brisbane Airport in 40 minutes with a Mark done button, and the day's stops follow with tick boxes.
         title: Plan
-        caption: One tab per day, with times, durations, estimated prices and a tick circle for each stop. Most stops have a map button, and each day has a rain plan.
+        caption: Pick a day from the strip. During the trip it opens on today, with an Up next card for the next stop. Each stop has a time, duration, estimated price and a tick box, most have a map link, and each day has a rain plan.
       - src: /projects/journeymate/skill-budget.webp
-        alt: The Budget tab showing the budget, the planned total and an empty expense form.
+        alt: The Budget tab showing a $510 budget, $443.50 planned and $466 left, spending bars for food and transport, the expense form, and two logged expenses, Lunch at South Bank $24 and Airtrain $20.
         title: Budget
-        caption: Planned cost against your budget, plus a log where you add what you actually spend.
+        caption: Planned cost against your budget. Log what you actually spend, and it is totalled by category.
       - src: /projects/journeymate/skill-tips.webp
         alt: The Tips tab showing short local tips for the trip.
         title: Tips
@@ -162,6 +177,11 @@ guide:
     - Brisbane, the Gold Coast, the Sunshine Coast (including Noosa) and Cairns come with 38 hand-picked places. Other destinations work too, from Claude's own knowledge, and from web search if your Claude Code has it.
     - Do not put passport numbers or booking references in your request. The page is a plain file that is easy to share.
     - If the page is not produced, run the renderer yourself to see what is wrong with the plan file, replacing brisbane-weekend.json with your own file name. The command is python3 ~/.claude/skills/journeymate/render.py brisbane-weekend.json.
+
+gallery:
+  - src: /projects/journeymate/app-screens.jpg
+    alt: Three phone screens from the JourneyMate app. Trips lists four upcoming trips with a countdown for each. The Brisbane trip page shows $120 per day, a $360 budget and $260 spent, then its stops. The Ask sheet shows a local suggestion with 22 tokens and an Apply for 1 token button.
+    caption: Part 1, the app, with demo data. Trips, a trip's page, and Ask, where a suggestion costs a token to apply.
 
 # The project's card in /world (WORLD.md §7, §8). Title, status and URLs come from the fields above.
 world:
