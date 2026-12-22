@@ -17,6 +17,9 @@ import Roads from "./Roads";
 import CrossingSignals from "./CrossingSignals";
 import SouthBank from "./SouthBank";
 import StandIns from "./StandIns";
+import StoryBridge from "./StoryBridge";
+import FerryTerminal from "./FerryTerminal";
+import { Shelters } from "./Transit";
 import Island from "./Island";
 import Ground from "./Ground";
 import Vegetation, { blockVegetation, scatterVegetation } from "./Vegetation";
@@ -101,6 +104,9 @@ export default function Stage({
             <Formosa still={still} />
             <ClubVelvet still={still} />
             <Roads />
+            <StoryBridge night={night} still={still} />
+            <FerryTerminal />
+            <Shelters />
             <CrossingSignals still={still} />
             <SouthBank still={still} />
             <StandIns />

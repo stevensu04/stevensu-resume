@@ -27,6 +27,13 @@ function markGlow(geo: BufferGeometry) {
     geo.setAttribute("uv", new BufferAttribute(uv, 2));
 }
 
+/** An extruded shape's uv is its outline in metres, so past z 50 it would pass for the lamps' marker. */
+function readsAsGlow(geo: BufferGeometry): boolean {
+    const uv = geo.attributes.uv;
+    for (let i = 0; uv && i < uv.count; i++) if (uv.getY(i) < GLOW_UV / 2) return true;
+    return false;
+}
+
 /** A box with a white vertex-colour attribute, so `vertexColors` materials can tint it. */
 export function shadedBox(w: number, h: number, d: number): BoxGeometry {
     const geo = new BoxGeometry(w, h, d);
@@ -78,6 +85,7 @@ export function paint(geometry: BufferGeometry, color: string): BufferGeometry {
     for (let i = 0; i < n; i++) colors.set([tint.r, tint.g, tint.b], i * 3);
     geo.setAttribute("color", new BufferAttribute(colors, 3));
     if (LAMPS.has(color.toLowerCase())) markGlow(geo);
+    else if (readsAsGlow(geo)) geo.setAttribute("uv", new BufferAttribute(new Float32Array(n * 2), 2));
     return geo;
 }
 

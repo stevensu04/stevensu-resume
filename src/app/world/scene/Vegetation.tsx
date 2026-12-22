@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { BufferGeometry, Color, CylinderGeometry, IcosahedronGeometry, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { onAirfield } from "../airport";
-import { BEACH, BRIDGE, BRISBANE, FERRY, FOOTPATH, LETTERS, LOOP, ROAD_HALF, SOUTH_ISLAND, STAR, TAIPEI, WALK, WATER_LEVEL, WHEEL, placeOf, type Outline } from "../land";
+import { BEACH, BRIDGE, BRISBANE, FERRY, FOOTPATH, LETTERS, LOOP_ISLAND, LOOP_ROAD, SOUTH_ISLAND, STAR, TAIPEI, WALK, WATER_LEVEL, WHEEL, placeOf, type GroundRect, type Outline } from "../land";
 import { OBJECTS } from "../objects";
 import { PLACEMENTS, SKYLINE, TAIPEI_101 } from "../placements";
 import { RING, ZONES } from "../zones";
@@ -56,13 +56,12 @@ function sdRoundBox(x: number, z: number, o: Outline): number {
 
 /** On the ring road, or on the loop past the bridge (the ground inside the loop is free), give or take m. */
 const onRoad = (x: number, z: number, m: number) => {
-    const side = ROAD_HALF + FOOTPATH + m;
-    const inside = (x0: number, x1: number, z0: number, z1: number) => x > x0 && x < x1 && z > z0 && z < z1;
+    const within = (r: GroundRect, d: number) => x > r.minX - d && x < r.maxX + d && z > r.minZ - d && z < r.maxZ + d;
     return (
         (Math.abs(z - RING.north) < 4 + m && Math.abs(x) < RING.east + 4 + m) ||
         (Math.abs(z - RING.south) < 4 + m && Math.abs(x) < RING.east + 4 + m) ||
         ((Math.abs(x - RING.west) < 4 + m || Math.abs(x - RING.east) < 4 + m) && z > RING.north - 4 - m && z < RING.south + 4 + m) ||
-        (inside(BRIDGE.x - side, LOOP.x2 + side, LOOP.z1 - side, LOOP.z2 + side) && !inside(BRIDGE.x + side, LOOP.x2 - side, LOOP.z1 + side, LOOP.z2 - side))
+        (within(LOOP_ROAD, FOOTPATH + m) && !within(LOOP_ISLAND, -m))
     );
 };
 
@@ -71,13 +70,14 @@ const inZone = (x: number, z: number, m: number) =>
     ZONES.some((r) => x > r.x - r.w / 2 - m && x < r.x + r.w / 2 + m + 1.5 && z > r.z - r.d / 2 - m && z < r.z + r.d / 2 + m + 3) ||
     OBJECTS.some((o) => Math.abs(x - o.x) < o.w / 2 + m + 1 && Math.abs(z - o.z) < o.d / 2 + m + 1);
 
-/** The landmarks without a zone keep clear too: South Bank's three, the bridge's landings, The Star's lot, Taipei's skyline. */
+/** The landmarks without a zone keep clear too: South Bank's three, the bridge's landings, the ferry stairs, The Star's lot, Taipei's skyline. */
 const inLandmark = (x: number, z: number) =>
     Math.hypot(x - WHEEL.x, z - WHEEL.z) < 11 ||
     (Math.abs(x - BEACH.x) < BEACH.w / 2 + 1 && Math.abs(z - BEACH.z) < BEACH.d / 2 + 1) ||
     (x > LETTERS.x0 - 2 && x < LETTERS.x0 + 23 && Math.abs(z - LETTERS.z) < 3) ||
     (Math.abs(x - BRIDGE.x) < 7.5 && z > BRIDGE.z0 - 4 && z < BRIDGE.z1 + 3.5) ||
     (Math.abs(x - STAR.x) < 14 && z < STAR.z + 10) ||
+    (Math.abs(x - FERRY.stairs) < 3 && z > 56.5 && z < BRISBANE.cz + BRISBANE.hd) ||
     Math.hypot(x - TAIPEI_101.x, z - TAIPEI_101.z) < 8.5 ||
     SKYLINE.some((p) => Math.hypot(x - p.x, z - p.z) < 6);
 

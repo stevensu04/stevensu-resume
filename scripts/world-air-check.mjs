@@ -38,14 +38,14 @@ for (let t = 1 / FPS; t <= L.AIR_CYCLE + 1 / FPS; t += 1 / FPS) {
 
 /* Gaps: points along the fuselage and the wings against boxes. */
 const box = (name, x, z, w, d, h) => ({ name, x, z, w, d, h });
-const { TERMINAL: terminal, TOWER: tower, STOPS, LOOP, BRIDGE, ESUN, STARLENS, STAR, WHEEL, LETTERS } = L;
+const { TERMINAL: terminal, TOWER: tower, STOPS, LOOP_ROAD: ROAD, BRIDGE, ESUN, STARLENS, STAR, WHEEL, LETTERS } = L;
 const areas = Object.values(L.WALK).flatMap((w) => w.areas);
 const solids = [
     box("terminal", terminal.x, terminal.z, terminal.w + 2, terminal.d + 2, terminal.h + 0.4),
     box("tower", tower.x, tower.z, 5.4, 5.4, tower.h),
-    box("airport bus stop", STOPS.airport.x, STOPS.airport.z, 1.2, 3.2, 2.6),
+    box("airport bus stop", STOPS.airport.x, STOPS.airport.z, 3.2, 1.2, 2.6),
     box("South Bank bus stop", STOPS.southBank.x, STOPS.southBank.z, 1.2, 3.2, 2.6),
-    box("bus loop", (BRIDGE.x + LOOP.x2) / 2, (LOOP.z1 + LOOP.z2) / 2, LOOP.x2 - BRIDGE.x + 6.4, LOOP.z2 - LOOP.z1 + 6.4, 3.3),
+    box("bus loop", (ROAD.minX + ROAD.maxX) / 2, (ROAD.minZ + ROAD.maxZ) / 2, ROAD.maxX - ROAD.minX, ROAD.maxZ - ROAD.minZ, 3.3),
     box("bridge", BRIDGE.x, 74, 12, 29, 6.6),
     box("StarLens", STARLENS.x, STARLENS.z, 7.2, 7.8, 10.5),
     box("E.SUN", ESUN.x, ESUN.z, 7.2, 8, 9.4),

@@ -1378,10 +1378,10 @@ exist.
 
 ## 14. A second island, an airport, and Taipei on the west (proposal, 22 Dec 2026)
 
-**Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is built**
-on branch `feat/airport` and waits for Steven's review: see *Phase 1 results* below. **Phase 2 is next**, once
-they approve: see *Handoff: Phase 2*. The first drawings are a massing model at true positions; the ones named
-*spike* and *land* are the real scene.
+**Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is approved**
+and on branch `feat/airport`. **Phase 2, the bridge, the bus and the ferry, is built** and waits for Steven's
+review: see *Phase 2 results*. **Phase 3, The Star, is next**, once they approve: see *Handoff: Phase 3*. The first
+drawings are a massing model at true positions; the ones named *spike*, *land* and *built* are the real scene.
 
 ![Overview, default camera](docs/world-airport/overview.webp)
 ![Plan, to scale](docs/world-airport/plan.webp)
@@ -1467,8 +1467,7 @@ south is the lower left.
 - **What is lost:** the terminal's pontoon and the Riverwalk are places to stand in Explore today. The
   terminal becomes scenery, because the walk grid has one level, and the Riverwalk goes. The path over
   the bridge replaces them.
-- **Paths run outside the trusses.** A bus brakes for anyone within 2 m of its lane, so a path inside
-  would hold every bus.
+- **Paths run outside the trusses.** A bus brakes for anyone in its lane, so a path inside would hold every bus.
 
 **The bridge's shape**, from Steven's photo (second request, 22 Dec 2026). Today's bridge and this plan's
 first drawing both had straight-sided peaks.
@@ -1486,7 +1485,9 @@ first drawing both had straight-sided peaks.
 - **The steel is denser**, with a post and a diagonal in each of 26 panels and cross-bracing between the
   peaks. It is one static mesh, so it adds triangles but no draw call.
 - **The rainbow lamps at night stay**, and follow the new curve.
-- Checked with the 18 m bus on its real path: its side stays at least 0.59 m from the steel.
+- Checked with the 18 m bus on its real path: its side stays 0.33 m from the steel at a truss's very end, and 0.5 m
+  elsewhere. (*Corrected in Phase 2.* The 0.59 m given here before didn't count how far a long bus cuts inside its
+  bends: it went up to 2 m through the steel. `scripts/world-bus-check.mjs` measures it now.)
 
 ### The Star
 
@@ -1507,7 +1508,7 @@ first drawing both had straight-sided peaks.
   needs signals or a give-way rule.
 - Checked: the lanes of the two buses never come closer than 3.4 m between centrelines, the same as today.
   A lap goes from about 50 s to about 80 s, with four stops instead of two.
-- `alightPoint` and the shelters assume a road running east–west. The airport stop is on a north–south
+- `alightPoint` and the shelters assume a road running east–west. South Bank's stop is on a north–south
   leg, so both need a facing direction.
 
 ### The plane
@@ -1848,8 +1849,8 @@ night, all four sides. No page errors. **Not tested:** a real phone, and Safari.
 
 - The plane's wing swept over the new fence and came within 0.1 m of the footpath. The loop moved 1 m north, the
   stand 0.5 m south and the fence with them. The closest things are now the fence at 1.05 m and StarLens at 1.1 m.
-- Steven's first starting spot was within 2 m of the bus's lane, so bus A waited for ever. **Anything
-  that sets Steven down must keep more than 2 m from a lane's centreline.**
+- Steven's first starting spot was within 2 m of the bus's lane, so bus A waited for ever. (Since Phase 2 a bus
+  waits only for someone it would touch: 1.55 m from its line, which is the kerb.)
 - `layout.ts` can't be a file name inside `app/`: Next.js takes it for a page layout. Hence `land.ts`.
 - The shadow bias had to double (−0.0012), because the shadow camera covers more depth. Below that, walls stripe.
 
@@ -1898,6 +1899,8 @@ of driving. Steven chose to move South Bank's (22 Dec 2026):
 | Before, on the loop's south side | 19 m | 5 s | 80 s |
 | **Beside the beach, just before the bridge** (x −9.3, z 93), chosen | 39 m | 8 s | 80 s |
 | One shared stop at the airport | none | none | 73 s |
+
+*Phase 2 moved the airport's stop too, to the loop's north side: the stops are 51 m apart now.*
 
 - Its shelter faces east (`turn: Math.PI / 2`), and `alightPoint` sets him down on whichever side the road is.
 - Tested: a ride from the airport to the new stop, then on foot to the sand, over the bridge and back to the
@@ -1992,6 +1995,91 @@ work with the blocks, so this phase is mostly modelling: don't break them.
 | Pictures | `scripts/world-snap.mjs`. For a phone pass `"size":"390x844"` |
 | Draw calls and JS | `scripts/world-measure.mjs` against `next start`, by day and at night. Compare with the table above |
 | Still builds | Type-check, lint, `next build`, no page errors |
+
+### Phase 2 results (22 Dec 2026)
+
+![The bridge, with the ferry passing under it](docs/world-airport/built-bridge.webp)
+![The bridge at night](docs/world-airport/built-bridge-night.webp)
+![The ferry terminal under the cliff](docs/world-airport/built-terminal.webp)
+![A bus at the airport's stop](docs/world-airport/built-stop.webp)
+![The loop](docs/world-airport/built-loop.webp)
+
+**Built**
+
+| Part | File | What it is |
+| --- | --- | --- |
+| The bridge | `scene/StoryBridge.tsx` | The curve and the 26 panels as planned, plus crossed bracing between the peaks, ties in the tall panels, plates, bearings, footings, abutments and handrails that turn out at the ends |
+| Its lamps | `scene/BridgeLights.tsx` | Its own file, fetched the first time night falls. The light on the water has the same colours as the lamps above it |
+| Junction and loop | `roads.ts`, `scene/Roads.tsx` | Kerbs, gutters and round corners in the kit's measurements. `roads.ts` has the outlines as plain numbers |
+| The bus's route | `busRoute.ts` | Taken out of `Transit.tsx`, with no three.js, so that a script can drive the real bus |
+| Ferry terminal | `scene/FerryTerminal.tsx` | Pontoon, gangway, wing roof and fin after Steven's photo of 26 Nov; new: two flights of stairs down the cliff from a gate by the street. Scenery: the gate is shut |
+
+**Found by running it, and fixed**
+
+- **The bus drove through the bridge.** An 18 m bus cuts inside its bends, and turning left off the bridge its side
+  went up to 2 m through the end of the truss. The loop's north side moved 3 m south, the bends at both ends of the bridge went from
+  6.5 to 4.5 m, and the kerbs were drawn round the path it really takes.
+- **The airport's stop moved** from the loop's east side to its north side (x 13.4, z 91.8). With the tighter
+  bends the bus would have stood there 36° askew. It now stands along the kerb, 51 m of road before South Bank's
+  stop (39 m before), and in sight from Steven's starting place.
+- **The bus stopped too far from the kerb** (Steven, from the shelter). The kerb was 1.9 m
+  from its side. It is now 0.3 m from it, as on the ring, and both shelters are 3.2 m from its line.
+- **The bus got stuck** (Steven, 12:57). It looked for people straight ahead of its nose, so on a bend it stopped for
+  someone standing well off the road, such as Steven at his starting place, and never left while he stood
+  there. Someone waiting right at the kerb stopped it short of its own stop. It now looks along the road it is about to
+  drive (`roomBefore`), and only for someone it would touch.
+- **Extruded shapes past z 50 glowed.** Their texture coordinates are metres, and below −50 that is the mark for a lamp.
+  `paint()` in `shading.ts` clears it.
+- The stop at the library still said "UQ corner"; it says **UQ Library**. The blue panel on the bus overlapped a
+  door and flickered.
+
+| Measured (production build) | Phase 1 follow-up | Phase 2 | Limit |
+| --- | --- | --- | --- |
+| Draw calls, day / night | 93 / 100 | **87 / 95** (96 at most) | 100 |
+| Triangles, day / night | 129,810 / not noted | **135,478 / 138,842** | 150,000 (`WORLD.md` §9) |
+| Scene JS, on top of shared | 357.0 kB | **361.2 kB** | about 350 kB |
+
+- **Draw calls went down** although the lamps cost 3 at night: the two buses share one instanced mesh per car, one
+  for the bellows, one for each of the headlights' parts, and the shelters joined the batched mesh.
+- **JS is 11 kB over the target.** The old bridge code was no help, as the bundle had already dropped it. Decide in
+  Phase 7: accept about 370 kB, or move more into chunks that load after the island.
+
+**Tested by running it** in headless Chrome: a full lap with Steven standing still at the start (four stops, 78 s); rides from
+the airport to South Bank, from South Bank to the library, and from the library to the night street; both footpaths of
+the bridge; a path to every object (*journeymate* is reached to within 0.35 m, as before); the 13-step tour; the trip to Taipei, also
+from inside a bus; reduced motion; a phone-sized window; day and night; the ferry under the bridge. He still doesn't walk by himself.
+`world-bus-check.mjs`: of 167 places to stand beside the road, a bus stops for none. **Not tested:** a real phone, and Safari.
+
+**To settle:** the name on the fin. It says HOWARD SMITH WHARVES, the real pier under the Story Bridge, until
+Steven decides (`NAME` in `FerryTerminal.tsx`).
+
+### Handoff: Phase 3, The Star
+
+**Goal:** The Star after Steven's photo: two towers of different heights and a lower half-ellipse in front, by day and at
+night. **Done when** Steven agrees it looks like the photo.
+
+**Read first:** *The Star* above, with its picture (`docs/world-airport/star.webp`) and the heights.
+
+| File | What it holds |
+| --- | --- |
+| `land.ts` | `STAR`: the lot's middle (x −31, z −18), in Brisbane's north-west corner |
+| `scene/StandIns.tsx` | `theStar()`: the blocks to replace, already at the right sizes. Take it out when the model lands |
+| `scene/Riverside.tsx` | Not mounted. The old Star: `finTexture`, `podiumTexture` (each has a night version), the crown. Take what is useful, then **delete the file** |
+| `placements.ts` | Its solid: 24 × 13 m |
+| `scripts/world-air-check.mjs` | Its boxes, 9 m and 31 m high. The plane passes near on its way back: run it if the towers grow or move |
+
+- **Draw calls:** 87 by day and 95 at night, so 5 to spare at night. Every textured or night-lit surface that needs a
+  material of its own costs one. Fins as painted geometry are free by day: `batch.ts` folds them in.
+- **Triangles:** about 11,000 left at night before the 150,000 limit. A field of real fins on two towers can use that up, so
+  a texture may be the better deal there.
+- **JS** is over its target already: prefer code that replaces code.
+- **Lamp colours** in `shading.ts` glow by day too. For windows that light up only at night, use an emissive map, as
+  `Riverside.tsx` does.
+- It stands at the back of the default view, with only sky behind it. Check it from the bridge too: the towers
+  show between the trusses.
+
+**Checks:** the air check and the bus check (`node --experimental-strip-types scripts/world-bus-check.mjs`),
+`world-measure.mjs` by day and at night, pictures from the default camera, from the street and at night, type-check, lint, build.
 
 ### Decisions
 

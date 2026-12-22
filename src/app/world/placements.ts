@@ -32,11 +32,10 @@ const street: Placement[] = [-36, -28, -20, -12, -4, 4, 12, 20, 28, 36].map((x) 
     solid: false,
 }));
 
-// The night street along the south edge (zone 8). The road to the Story Bridge meets it at x = −4, so
-// there is no tile there (scene/StandIns.tsx draws the junction), and the zebra crossing is by the club,
-// one tile west of it.
-const nightStreet: Placement[] = [-36, -28, -20, -12, 4, 12, 20, 28, 36].map((x) => ({
-    model: x === -12 ? "road-crossing" : "road-straight",
+// The night street along the south edge (zone 8). The road to the Story Bridge meets it at x = −4: the
+// junction, with the zebra crossing by the club, takes the place of three tiles (scene/Roads.tsx).
+const nightStreet: Placement[] = [-36, -28, -20, 12, 20, 28, 36].map((x) => ({
+    model: "road-straight",
     x,
     z: 52,
     solid: false,
@@ -212,7 +211,7 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     // The southern island: the airport, and South Bank (SouthBank.tsx). The sand is walkable; the lagoon isn't.
     TERMINAL,
     TOWER,
-    { ...STOPS.airport, w: 1.2, d: 3.2 },
+    { ...STOPS.airport, w: 3.2, d: 1.2 },
     { ...STOPS.southBank, w: 1.2, d: 3.2 },
     { x: WHEEL.x + 4.6, z: WHEEL.z - 4.6, w: 3.6, d: 3.6 }, // the Wheel's feet, east pair
     { x: WHEEL.x - 4.6, z: WHEEL.z + 4.6, w: 3.6, d: 3.6 }, // and west pair

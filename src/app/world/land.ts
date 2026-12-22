@@ -55,38 +55,53 @@ export function chordAt(z: number): number {
 
 /* ---------------------------------------------------------------- roads, buses, the ferry */
 
-/** The bus loop on the southern island: down the bridge, east, south, back west. Lane centrelines. */
-export const LOOP = { z1: 92, z2: 106, x2: 20 };
-/** Half a road's width, kerb to kerb, and the footpath outside it. */
-export const ROAD_HALF = 3.2;
+/** On a two-way road a bus keeps this far to the left of the middle. */
+export const LANE = 1.7;
+/** The bus's line round the loop on the southern island: down the bridge, east, south, back west. One way. */
+export const LOOP = { z1: 95, z2: 106, x2: 21 };
+/** The bus's line back up to the bridge, on the loop's west side. */
+const BACK = BRIDGE.x - LANE;
+/**
+ * The loop road, kerb to kerb, and the green island in the middle. The outer kerb is 0.3 m from the bus's side, as
+ * on the ring, so that it stops at the kerb and not out in the road; inside there is room for it to cut its bends.
+ */
+export const LOOP_ROAD: GroundRect = { minX: BACK - 1.55, maxX: LOOP.x2 + 1.55, minZ: LOOP.z1 - 1.55, maxZ: LOOP.z2 + 1.55 };
+export const LOOP_ISLAND: GroundRect = { minX: BACK + 3.2, maxX: LOOP.x2 - 3.2, minZ: LOOP.z1 + 3.2, maxZ: LOOP.z2 - 3.2 };
+/** The footpath outside a road's kerb. */
 export const FOOTPATH = 0.8;
 
-/** Bus A's waypoints: the ring, with the bridge and the loop let into its south side. */
-export function busAWay(ring: { west: number; east: number; north: number; south: number }, lane: number): [number, number][] {
+/**
+ * Bus A's waypoints, some with the radius of the bend there: the ring, with the bridge and the loop let into its
+ * south side. An 18 m bus cuts inside its bends, so the two at the bridge's ends are tight and stay clear of the
+ * trusses: with 6.5 m bends its side went 2 m through the steel (scripts/world-bus-check.mjs).
+ */
+export function busAWay(ring: { west: number; east: number; north: number; south: number }): [x: number, z: number, r?: number][] {
     const { x } = BRIDGE;
+    const lane = LANE;
     const { z1, z2, x2 } = LOOP;
     return [
         [ring.west - lane, ring.north - lane],
         [ring.east + lane, ring.north - lane],
         [ring.east + lane, ring.south + lane],
-        [x + lane, ring.south + lane],
-        [x + lane, z1],
-        [x2, z1],
-        [x2, z2],
-        [x - lane, z2],
-        [x - lane, ring.south + lane],
+        [x + lane, ring.south + lane, 4.5],
+        [x + lane, z1, 4.5],
+        [x2, z1, 5.5],
+        [x2, z2, 5.5],
+        [x - lane, z2, 6],
+        [x - lane, ring.south + lane, 4.5],
         [ring.west - lane, ring.south + lane],
     ];
 }
 
 /**
- * The two bus stops past the bridge, both on legs that run north to south: the airport's on the way in, South
- * Bank's beside the beach on the way out. Any closer together and the bus has hardly left one when it is at the other.
+ * The two bus stops past the bridge: the airport's on the loop's north side, where the road is straight and the
+ * bus stands along the kerb, and South Bank's beside the beach on the way out. Any closer together and the bus has
+ * hardly left one when it is at the other. Both shelters are 3.2 m from the bus's line.
  */
-export const STOPS = { airport: { x: 24.3, z: 100 }, southBank: { x: -9.3, z: 93 } };
+export const STOPS = { airport: { x: 13.4, z: LOOP.z1 - 3.2 }, southBank: { x: BACK - 3.2, z: 93 } };
 
-/** The ferry's lane, where its middle stops, and the pontoon it stops at, under Brisbane's cliff. */
-export const FERRY = { lane: 74.3, dockX: 26, pontoon: { minX: 11, maxX: 27, minZ: 66.9, maxZ: 70.9 } };
+/** The ferry's lane, where its middle stops, the pontoon it stops at, under Brisbane's cliff, and the top of the stairs down to it. */
+export const FERRY = { lane: 74.3, dockX: 26, pontoon: { minX: 11, maxX: 27, minZ: 66.9, maxZ: 70.9 }, stairs: 27.8 };
 
 /* ---------------------------------------------------------------- walking */
 

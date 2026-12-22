@@ -14,14 +14,13 @@ import {
     type BufferGeometry,
 } from "three";
 import { APRON, FENCES, GATE, RUNWAY_B, RUNWAY_T, TERMINAL, TOWER, TRACKS } from "../airport";
-import { BRIDGE, FERRY, FOOTPATH, LOOP, ROAD_HALF, STAR, WATER_LEVEL, chordAt } from "../land";
+import { STAR } from "../land";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
- * **Stand-ins (WORLD2.md §14).** Plain blocks for what isn't modelled yet: the Story Bridge and the ferry
- * terminal under the cliff (Phase 2), The Star (Phase 3), and the airport's buildings (Phase 4).
- * Each phase takes its own blocks out of here. The roads past the bridge, the runways, the apron and the
+ * **Stand-ins (WORLD2.md §14).** Plain blocks for what isn't modelled yet: The Star (Phase 3) and the
+ * airport's buildings (Phase 4). Each phase takes its own blocks out of here. The runways, the apron and the
  * fences round them are drawn here too. What moves at the airport is in Airfield.tsx.
  *
  * It all goes into the block's one batched mesh (batch.ts).
@@ -37,89 +36,6 @@ function bar(a: Vector3, b: Vector3, t: number, color: string): BufferGeometry {
     return paint(g.translate(m.x, m.y, m.z), color);
 }
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-
-/* ---------------------------------------------------------------- roads */
-
-const ROAD = { asphalt: "#666b80", gutter: "#515566", footpath: "#b3bbe0", line: "#8e95b3" };
-/** The road surface's height, as the kit's straight tiles have it. */
-const ROAD_Y = 0.08;
-
-function roads(): BufferGeometry[] {
-    const { x } = BRIDGE;
-    const { z1, z2, x2 } = LOOP;
-    const [H, F] = [ROAD_HALF, FOOTPATH];
-    const [w, e, n, s] = [x - 4, x + 4, z1 - H, z2 + H];
-    const E = x2 + H;
-    return [
-        // The junction on the night street, in place of the kit's crossing tile, and the way to the bridge.
-        flat(w, e, 48, 48.8, 0.16, ROAD.footpath),
-        flat(w, e, 48.8, 60.1, ROAD_Y, ROAD.asphalt),
-        // Off the bridge, and round the loop.
-        flat(w, e, 88.4, s, ROAD_Y, ROAD.asphalt),
-        flat(e, E, n, z1 + H, ROAD_Y, ROAD.asphalt),
-        flat(E - 2 * H, E, z1 + H, z2 - H, ROAD_Y, ROAD.asphalt),
-        flat(e, E, z2 - H, s, ROAD_Y, ROAD.asphalt),
-        // Footpaths along the outside.
-        flat(w - F, w, 88.4, s + F, 0.16, ROAD.footpath),
-        flat(w, E + F, s, s + F, 0.16, ROAD.footpath),
-        flat(E, E + F, n - F, s, 0.16, ROAD.footpath),
-        flat(e, E, n - F, n, 0.16, ROAD.footpath),
-        // Centre lines.
-        ...[56.5, 91, 97].map((z) => flat(x - 0.04, x + 0.04, z, z + 3, ROAD_Y + 0.01, ROAD.line)),
-    ];
-}
-
-/* ---------------------------------------------------------------- the Story Bridge */
-
-const STEEL = "#c9d1d8";
-const STEEL_2 = "#b4bec7";
-const GIRDER = "#6f8580";
-const PIER = "#d8d2c4";
-
-function bridge(): BufferGeometry[] {
-    const { x, z0, z1, pierA, pierB, half: h, path: w, peak } = BRIDGE;
-    const len = z1 - z0;
-    const mid = (z0 + z1) / 2;
-    const span = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / n);
-    const panels = [...span(z0, pierA, 5), ...span(pierA, pierB, 16), ...span(pierB, z1, 5), z1];
-    const out: BufferGeometry[] = [box(8, 0.35, len, x, ROAD_Y - 0.175, mid, ROAD.asphalt)];
-    for (let z = z0 + 1; z < z1; z += 2.2) out.push(box(2 * (h + w) + 0.4, 0.3, 0.22, x, -0.5, z, GIRDER));
-    for (const side of [-1, 1]) {
-        const tx = x + side * h;
-        out.push(box(0.35, 0.75, len, tx, -0.42, mid, GIRDER), box(w, 0.18, len, x + side * (h + 0.2 + w / 2), 0, mid, "#c9c4b6"));
-        for (const y of [0.6, 1.05]) out.push(box(0.05, 0.05, len, x + side * (h + w + 0.15), y, mid, STEEL_2));
-        for (let z = z0; z <= z1; z += 1.5) out.push(box(0.06, 1, 0.06, x + side * (h + w + 0.15), 0.55, z, STEEL_2));
-        out.push(box(0.3, 0.3, len, tx, 0.1, mid, STEEL));
-        const top = (z: number) => v(tx, chordAt(z), z);
-        const bottom = (z: number) => v(tx, 0.1, z);
-        for (let i = 0; i < panels.length - 1; i++) {
-            const [a, b] = [panels[i], panels[i + 1]];
-            for (let q = 0; q < 3; q++) out.push(bar(top(a + ((b - a) * q) / 3), top(a + ((b - a) * (q + 1)) / 3), 0.3, STEEL));
-            const up = i % 2 === 0;
-            out.push(bar(up ? bottom(a) : top(a), up ? top(b) : bottom(b), 0.15, STEEL));
-            if (i) out.push(bar(bottom(a), top(a), Math.min(Math.abs(a - pierA), Math.abs(a - pierB)) < 0.01 ? 0.36 : 0.13, STEEL));
-        }
-    }
-    // Cross-bracing overhead, where a bus fits under it.
-    for (const z of panels) if (chordAt(z) >= 4.6) out.push(bar(v(x - h, chordAt(z), z), v(x + h, chordAt(z), z), 0.16, STEEL));
-    for (const z of [pierA, pierB]) {
-        for (const side of [-1, 1]) out.push(bar(v(x + side * h, peak - 1.4, z), v(x - side * h, peak, z), 0.12, STEEL));
-        // A pale concrete pier with a round-headed arch through it, down to the river bed.
-        const [W, o, top, foot, spring] = [5.1, 2.9, -0.75, WATER_LEVEL - 0.5, WATER_LEVEL * 0.62];
-        const s = new Shape();
-        s.moveTo(-W - 0.5, foot);
-        s.lineTo(-W, top);
-        s.lineTo(W, top);
-        s.lineTo(W + 0.5, foot);
-        s.lineTo(o, foot);
-        s.lineTo(o, spring);
-        s.absarc(0, spring, o, 0, Math.PI, false);
-        s.lineTo(-o, foot);
-        s.closePath();
-        out.push(paint(new ExtrudeGeometry(s, { depth: 1.7, bevelEnabled: false, curveSegments: 12 }).translate(x, 0, z - 0.85), PIER), box(2 * W + 0.7, 0.4, 2.1, x, top - 0.35, z, "#e3ded2"));
-    }
-    return out;
-}
 
 /* ---------------------------------------------------------------- The Star */
 
@@ -148,23 +64,6 @@ function theStar(): BufferGeometry[] {
         ...[6, 10, 14, 18, 22, 26].map((y) => oval(3.96, 3.36, 0.22, 10.5, y, GOLD)),
         oval(4.1, 3.5, 1.4, 10.5, 29, GOLD),
     ];
-}
-
-/* ---------------------------------------------------------------- the ferry terminal */
-
-function ferryTerminal(): BufferGeometry[] {
-    const { minX: x0, maxX: x1, minZ: z0, maxZ: z1 } = FERRY.pontoon;
-    const zm = (z0 + z1) / 2;
-    const out = [
-        box(x1 - x0, 0.7, z1 - z0, (x0 + x1) / 2, WATER_LEVEL + 0.05, zm, "#454b58"),
-        flat(x0, x1, z0, z1, WATER_LEVEL + 0.46, "#d9c9a8"),
-        box(x1 - x0 - 3, 0.25, 4.6, (x0 + x1) / 2 + 1, WATER_LEVEL + 3.7, zm, "#2b303b"),
-        box(2.6, 0.4, 5, x0 + 4, WATER_LEVEL + 0.5, z0 - 2.3, "#d9c9a8"),
-    ];
-    for (const x of [x0 + 3, x1 - 2]) out.push(box(0.3, 3.4, 0.3, x, WATER_LEVEL + 2, zm, "#ee8a2c"));
-    // The stairs down the cliff.
-    for (let i = 0; i < 22; i++) out.push(box(0.9, 0.3, 1.7, x0 + 3 + i * 0.85, WATER_LEVEL + 0.6 + (i * (-WATER_LEVEL - 0.6)) / 21, 62.9, "#d9c9a8"));
-    return out;
 }
 
 /* ---------------------------------------------------------------- the airport */
@@ -230,7 +129,7 @@ function airport(): BufferGeometry[] {
 }
 
 export default function StandIns() {
-    const statics = useMemo(() => mergeParts([...roads(), ...bridge(), ...theStar(), ...ferryTerminal(), ...airport()]), []);
+    const statics = useMemo(() => mergeParts([...theStar(), ...airport()]), []);
     const material = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
     return <mesh geometry={statics} material={material} raycast={() => null} />;
 }

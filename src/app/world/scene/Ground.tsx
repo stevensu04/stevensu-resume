@@ -32,7 +32,7 @@ export const PATHS: FootPath[] = [
     // Down to the night street past D.W. Steakhouse.
     { width: 1.3, points: [[21, 31.5], [21.4, 37], [20.8, 42], [21.2, 47.8]] },
     // The southern island: from the bus loop round the beach, past the letters, to the Wheel's plaza.
-    { width: 1.8, points: [[-8.2, 110], [-7.8, 115], [-7.8, 122], [-9.6, 126.3], [-14, 127.8], [-22, 128], [-29, 127.8], [-32.6, 125.4], [-33, 120], [-33.4, 113], [-35.6, 107.2]] },
+    { width: 1.8, points: [[-3.4, 107], [-6.2, 110.6], [-7.8, 115], [-7.8, 122], [-9.6, 126.3], [-14, 127.8], [-22, 128], [-29, 127.8], [-32.6, 125.4], [-33, 120], [-33.4, 113], [-35.6, 107.2]] },
     // Taipei: along the front of the two buildings.
     { width: 1.4, points: [[-108.8, 55.6], [-104, 55.9], [-99, 55.7], [-92.6, 55.8]] },
 ];
