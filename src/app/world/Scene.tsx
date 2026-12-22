@@ -27,6 +27,7 @@ import { EMPTY_INPUT, KEY_MAP, RUN_SPEED, TURN_KEYS, type KeyControl, type Movem
 import { EXPLORE_ZONE_IDS, worldUniforms } from "./scene/worldShader";
 import { Counter, EXPLORE_KEYS, ExploreControls, GLOBAL_KEYS, KeysHelp, LocationPanel, ModeSwitcher, OutLinks, PlaneIcon, RideBar, TourBar, ViewSwitcher } from "./ui";
 import { NO_RIDE, type AirApi, type RideInfo, type RideState } from "./scene/ride";
+import { useMusic } from "./useMusic";
 import FocusAnchor from "./scene/FocusAnchor";
 import PlayerAnchor from "./scene/PlayerAnchor";
 import { GalleryPictures } from "./scene/Gallery";
@@ -153,6 +154,7 @@ export default function Scene({
     // No frames while the tab is hidden or the scene is scrolled out of view (§10).
     const wrapper = useRef<HTMLDivElement>(null);
     const [onScreen, setOnScreen] = useState(true);
+    const music = useMusic({ night, awake: onScreen });
     // False until kit.glb has loaded and the block has mounted (Stage suspends until then).
     const [ready, setReady] = useState(false);
     const [still] = useState(() => posterMode || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -774,9 +776,10 @@ export default function Scene({
                                 </p>
                             )}
                         </div>
-                        <div className="pointer-events-auto flex items-center gap-2 self-end sm:flex-col sm:items-end sm:self-auto">
+                        {/* One row on a phone, close together so it fits; on a very narrow one the links go above the buttons. */}
+                        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1 self-end sm:flex-col sm:flex-nowrap sm:items-end sm:justify-start sm:gap-2 sm:self-auto">
                             <OutLinks />
-                            <div className="flex gap-2">
+                            <div className="flex gap-1 sm:gap-2">
                                 <RoundButton label="Turn the view left (Q)" onClick={() => turn(-1)}>
                                     <path d="M4 12a8 8 0 1 0 2.3-5.6" />
                                     <path d="M4 4v4.5h4.5" />
@@ -794,6 +797,12 @@ export default function Scene({
                                     ) : (
                                         <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
                                     )}
+                                </RoundButton>
+                                <RoundButton label={music.on ? "Turn the music off" : "Turn the music on"} onClick={music.toggle}>
+                                    <path d="M9 18V5.5l10-2V16" />
+                                    <circle cx="6.5" cy="18" r="2.5" />
+                                    <circle cx="16.5" cy="16" r="2.5" />
+                                    {!music.on && <path d="M3 3l18 18" />}
                                 </RoundButton>
                                 {mode === "global" && (
                                     <RoundButton label="Back to the whole island" onClick={resetView}>

@@ -121,5 +121,5 @@ The short version for a new session. The full plan, the decisions and the phase-
    portrait home view, VoiceOver.
 2. **The iCloud-synced Desktop** keeps creating `… 2.ts` copies in `.next/types/` (they break `tsc`;
    safe to delete) and `… 2.jpg` files in the repo.
-3. **Optional:** sound (only with licensed audio and a mute toggle), night tuning (`LOOK.night`),
+3. **Optional:** ~~sound~~ (music, 23 Dec 2026: WORLD2.md §15), night tuning (`LOOK.night`),
    pedestrians walking through Steven.

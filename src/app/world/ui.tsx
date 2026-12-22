@@ -392,7 +392,7 @@ export function Counter({ explored, total }: { explored: number; total: number }
 export function OutLinks() {
     const link = `${chip} hover:text-blue-600 ${focusRing}`;
     return (
-        <div className="flex gap-2">
+        <div className="flex gap-1 sm:gap-2">
             <a href={site.cv} className={link}>
                 <span className="sm:hidden">CV</span>
                 <span className="hidden sm:inline">Read the CV</span>

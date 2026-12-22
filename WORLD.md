@@ -908,7 +908,7 @@ Not verified:
   - The copy is a draft for Steven to rewrite.
   - The `meta` line about AI assistance is his to word.
   - `img` expects the poster copied to `public/projects/World.webp`.
-- **The sound toggle (§10) is not built, on purpose.** The world has no sound. A toggle that does
+- **The sound toggle (§10) is not built, on purpose.** (Built with the music on 23 Dec 2026: WORLD2.md §15.) The world has no sound. A toggle that does
   nothing would be the kind of dishonest UI the rest of the world avoids. If sound is ever added,
   build the toggle with it, off by default.
 

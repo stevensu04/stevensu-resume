@@ -978,7 +978,7 @@ tooltip).
      (26 Nov, before 2.0). Drop the clause.
    - Mention day and night, and the tour's journey line, only if wanted.
 3. **The ESLint ignore line** above.
-4. **Sound** (Phase 4): only if he wants to source licensed audio. If so, it gets a mute toggle, off
+4. **Sound** (Phase 4; done on 23 Dec 2026 without licensed audio, §15): only if he wants to source licensed audio. If so, it gets a mute toggle, off
    by default.
 5. **The sync-conflict copies.** The repo sits in an iCloud-synced Desktop, which keeps creating
    `… 2.ts` copies in `.next/types/` (they break `tsc`; deleted twice, safe to delete again) and the
@@ -2465,3 +2465,47 @@ frames a second. The air check, the bus check, type-check, lint, build and a nig
 - Boeing's 737NG airport planning manual, with the official servicing layout and turnaround chart: https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737NG_REV_C.pdf
 - SKYbrary on pushback: https://skybrary.aero/articles/pushback
 - Schiphol's Deep Turnaround, a real apron timeline: https://www.schiphol.nl/en/aviation-solutions/deep-turnaround-how-does-it-work
+
+---
+
+## 15. Background music (23 Dec 2026)
+
+Steven asked for background music in the style of a board game, free to turn on and off. He listened to a demo page and
+approved the tune. Branch `feat/world-music`.
+
+**What it is:** one original tune, 32 bars (AABA), in two arrangements that follow day and night:
+
+| | Tempo | Once through | Instruments |
+| --- | --- | --- | --- |
+| **Day** | 132 bpm | 58 s | Marimba, whistle, plucks, woodblock, a run of coins on the glockenspiel |
+| **Night** | 88 bpm | 87 s | Vibraphone, electric piano, walking bass, a low whistle for the bridge |
+
+It is synthesised live with Web Audio, as the crossings' sound is. Nothing to license, no audio file.
+
+**How it behaves:**
+
+- **Off on every visit**, until the button beside day and night is pressed (WORLD.md §10). The choice isn't remembered.
+- **It pauses** while the tab is behind another or the scene is scrolled out of view, and while a film plays with its sound on. A
+  muted film leaves it playing.
+- **Day or night** swaps the arrangement at the bar it had reached.
+- **If its file doesn't arrive,** the button goes back to off.
+
+**Where things are:**
+
+| File | What |
+| --- | --- |
+| `music.ts` | The score, the instruments, the two arrangements and the player. `LEVEL` is the volume. 2.9 kB gzipped, loaded on the first press |
+| `useMusic.ts` | The switch: when it should be playing, and the films |
+| `Scene.tsx`, `ui.tsx` | The button. On a phone the row's gaps are 4 px so that it fits at 375 px; narrower, the links go above the buttons |
+
+**Two traps:**
+
+- **An envelope's gain starts at 0** (`gain.value = 0`), as well as at its first event. Without it, a note that lands exactly on a sample
+  lets one sample through at full level, which is heard as a click.
+- **The `AudioContext` is made inside the press,** before `music.ts` is loaded. Safari refuses one made after a wait.
+
+**Measured on the dev server, headless Chrome on Steven's Mac:** scheduling a bar takes at most 0.9 ms; 60 fps with the CPU slowed 4×, with
+the music on or off; no clipping (peak 0.78 before `LEVEL`), no clicks. Rendering it takes about 8% of one core. The first press holds the page for about 0.15 s
+while the browser opens the sound device; later presses take under 1 ms.
+
+**Not tested:** a real iPhone or Android phone, or Safari. An iPhone on silent plays nothing, which is what the switch is for.
