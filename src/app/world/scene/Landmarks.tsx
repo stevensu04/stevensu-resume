@@ -26,6 +26,7 @@ import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 import { PALETTE } from "./Props";
 import { OLIE_PERCH } from "./SkyveilMuseum";
+import Optional from "./Optional";
 import GalleryInterior, { galleryShell } from "./Gallery";
 import { GALLERY_OPEN } from "../gallery";
 import { ESUN, STARLENS } from "../land";
@@ -274,8 +275,12 @@ export default function Landmarks({ still }: { still: boolean }) {
             <mesh geometry={statics} material={material} raycast={() => null} />
             <mesh geometry={crowns} material={swaying} raycast={() => null} />
             <TennisMesh />
-            <Emblem url="/world/brand/uq-crest.webp" width={2.6} height={3} position={[UQ.x, UQ.crestY, UQ.front + 0.12]} />
-            <EsunSign />
+            <Optional>
+                <Emblem url="/world/brand/uq-crest.webp" width={2.6} height={3} position={[UQ.x, UQ.crestY, UQ.front + 0.12]} />
+            </Optional>
+            <Optional>
+                <EsunSign />
+            </Optional>
             <StarTradeSign />
             <Flag still={still} pole={FLAGPOLES.australian} kind="australian" />
             <Flag still={still} pole={FLAGPOLES.aboriginal} kind="aboriginal" />

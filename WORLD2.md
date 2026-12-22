@@ -2405,6 +2405,10 @@ frames a second. The air check, the bus check, type-check, lint, build and a nig
   Anything made with `new` needs nothing.
 - **To light something at night for no draw call,** wrap it in `atNight(geometry, share)` (`shading.ts`): it keeps that share of its own
   colour after dark. Halos and light on the ground go in the `more` list in `NightLife.tsx`.
+- **Anything with a file of its own goes in `<Optional>`** (`scene/Optional.tsx`), if the world can do without it. Until 23 Dec 2026 a
+  failed download of the bridge's lamps, the airfield or a sign's picture took the whole page down. Now that part is left out, and with
+  no plane the way to Taipei is one leap. Tested by blocking each file, and all of them at once. `kit.glb` and the scene itself still
+  end in Next's "This page couldn't load": there is no world without them.
 - The frame rate falls when something else keeps the graphics chip busy. Measure again before believing a low number.
 
 ### Going live

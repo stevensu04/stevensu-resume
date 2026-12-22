@@ -5,6 +5,7 @@ import { BoxGeometry, ExtrudeGeometry, MeshLambertMaterial, Quaternion, Shape, V
 import { BRIDGE, WATER_LEVEL, chordAt } from "../land";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
+import Optional from "./Optional";
 
 // Fetched the first time night falls: nobody sees the lamps before that.
 const BridgeLights = lazy(() => import("./BridgeLights"));
@@ -177,9 +178,11 @@ export default function StoryBridge({ night, still }: { night: boolean; still: b
         <>
             <mesh geometry={geometry} material={material} raycast={() => null} />
             {lit && (
-                <Suspense fallback={null}>
-                    <BridgeLights night={night} still={still} />
-                </Suspense>
+                <Optional>
+                    <Suspense fallback={null}>
+                        <BridgeLights night={night} still={still} />
+                    </Suspense>
+                </Optional>
             )}
         </>
     );

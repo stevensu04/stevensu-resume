@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, Suspense, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { Suspense, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { PerspectiveCamera, Vector3, type Group, type Mesh } from "three";
 import { ACCENT, shadedBox } from "./shading";
@@ -9,6 +9,7 @@ import { worldUniforms } from "./worldShader";
 import { RACQUET } from "../placements";
 import { carrier, insideBus, type RideState } from "./ride";
 import Avatar from "./Avatar";
+import Optional from "./Optional";
 import { RUN_DISTANCE, RUN_SPEED, WALK_SPEED, type Motion, type MovementInput } from "./input";
 
 /** He is 1.72 m tall; speeds live in input.ts. */
@@ -248,11 +249,11 @@ export default function Player({
                     <meshBasicMaterial color="#1f2937" transparent opacity={0.22} depthWrite={false} />
                 </mesh>
                 {/* The capsule stands in while steven.glb loads, and for good if it fails. */}
-                <AvatarBoundary fallback={<Capsule />}>
+                <Optional fallback={<Capsule />}>
                     <Suspense fallback={<Capsule />}>
                         <Avatar motion={motion} still={still} />
                     </Suspense>
-                </AvatarBoundary>
+                </Optional>
             </group>
             <mesh ref={marker} rotation-x={-Math.PI / 2} raycast={() => null}>
                 <ringGeometry args={[0.35, 0.55, 24]} />
@@ -269,15 +270,4 @@ function Capsule() {
             <meshBasicMaterial vertexColors color={ACCENT} />
         </mesh>
     );
-}
-
-/** A failed avatar must not take the world down with it (Team 41's `AvatarBoundary`). */
-class AvatarBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
-    state = { failed: false };
-    static getDerivedStateFromError() {
-        return { failed: true };
-    }
-    render() {
-        return this.state.failed ? this.props.fallback : this.props.children;
-    }
 }

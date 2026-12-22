@@ -35,6 +35,7 @@ import { useKit } from "./useKit";
 import { useStaticShadows } from "./Lighting";
 import { LOOK } from "./look";
 import { useStaticBatch } from "./batch";
+import Optional from "./Optional";
 
 // Its own file, fetched once the island is up: the plane and all that moves round it (nobody waits for them).
 const Airfield = lazy(() => import("./Airfield"));
@@ -122,9 +123,11 @@ export default function Stage({
             <Runways />
             <Airport night={night} still={still} />
             <TheStar night={night} still={still} />
-            <Suspense fallback={null}>
-                <Airfield still={still} night={night} player={player} rideRef={rideRef} apiRef={airRef} />
-            </Suspense>
+            <Optional>
+                <Suspense fallback={null}>
+                    <Airfield still={still} night={night} player={player} rideRef={rideRef} apiRef={airRef} />
+                </Suspense>
+            </Optional>
             <GreatCourt />
             <GovTower night={night} still={still} />
             <DataCentre still={still} />
