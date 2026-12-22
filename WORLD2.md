@@ -1378,11 +1378,11 @@ exist.
 
 ## 14. A second island, an airport, and Taipei on the west (proposal, 22 Dec 2026)
 
-**Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is approved**
-and on branch `feat/airport`, and so are **Phase 2, the bridge, the bus and the ferry**, **Phase 3, The Star**, and
-**Phase 4, the airport's buildings**, and **Phase 6, the flight** (Phase 5 was built early). **Phase 7, the release, is
-ready**: what only Steven can do, and the way to `main`, are in *Phase 7 results*. The first drawings are a massing
-model at true positions; the ones named *spike*, *land* and *built* are the real scene.
+**Status: live since 22 Dec 2026** at stevensu-resume.vercel.app/world. All six decisions and phases 0–7 were approved
+(Phase 5 was built early), and so were the words. Steven tried it, then gave the word: `feat/airport` was merged into `main`
+as f020640. Checked on the live site in headless Chrome: the main pages, the 3D world on a desktop and a phone-sized
+window, Explore, and the tour's first six stops, with no errors. The Gallery went out with it, still shut until its photos exist.
+The first drawings are a massing model at true positions; the ones named *spike*, *land* and *built* are the real scene.
 
 ![Overview, default camera](docs/world-airport/overview.webp)
 ![Plan, to scale](docs/world-airport/plan.webp)
@@ -2053,8 +2053,8 @@ the bridge; a path to every object (*journeymate* is reached to within 0.35 m, a
 from inside a bus; reduced motion; a phone-sized window; day and night; the ferry under the bridge. He still doesn't walk by himself.
 `world-bus-check.mjs`: of 167 places to stand beside the road, a bus stops for none. **Not tested:** a real phone, and Safari.
 
-**To settle:** the name on the fin. It says HOWARD SMITH WHARVES, the real pier under the Story Bridge, until
-Steven decides (`NAME` in `FerryTerminal.tsx`).
+**Settled** (Steven, 22 Dec 2026): the name on the fin is HOWARD SMITH WHARVES, the real pier under the Story Bridge
+(`NAME` in `FerryTerminal.tsx`).
 
 ### Handoff: Phase 3, The Star
 
@@ -2293,7 +2293,7 @@ In Explore, the button in the airport's panel and in Taipei's now puts Steven in
 | `Scene.tsx`, `ui.tsx` | The fade, the button, the bar at the bottom |
 | `scripts/world-air-check.mjs` | Two new limits: how much the plane's speed and its turn may change in one frame |
 
-**New words, for Steven's approval:** *Look back · window seat, half a minute* and *Window seat, half a minute* (the buttons);
+**New words, approved by Steven on 22 Dec 2026:** *Look back · window seat, half a minute* and *Window seat, half a minute* (the buttons);
 *Looking back / Taipei · 2022–2024* and *The crossing / Taipei → Brisbane* (the bar); *Skip the flight*.
 
 **Found by running it, and fixed**
