@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, IcosahedronGeometry, MeshLambertMaterial, Path, SRGBColorSpace, Shape, ShapeGeometry, Vector2, type Mesh } from "three";
+import { useMemo } from "react";
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, MeshLambertMaterial, Path, Shape, ShapeGeometry, Vector2, type CanvasTexture } from "three";
 import { STAR } from "../land";
+import { nightGlass, picture, useNightGlow, type Region } from "./facade";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
@@ -16,8 +16,8 @@ import { withWorldShader } from "./worldShader";
  *
  * Scenery only, and no name or logo on it (WORLD.md §4 rule 4).
  *
- * Draw calls: one. All the glass and the fins share one texture, with a second one for what lights up at night;
- * the rest is painted, and batched with the other models (batch.ts).
+ * Draw calls: one. All the glass and the fins share one texture, with a second one for what lights up at night
+ * (facade.ts); the rest is painted, and batched with the other models (batch.ts).
  */
 
 const C = {
@@ -36,8 +36,7 @@ const C = {
 
 /* ---------------------------------------------------------------- the facades */
 
-/** Where each facade is in the texture, in its pixels: x, y, width, height. */
-type Region = readonly [number, number, number, number];
+/** Where each facade is in the picture. */
 const SIZE = 1024;
 const TALL: Region = [0, 0, 512, 560];
 const CROWN: Region = [512, 0, 512, 56];
@@ -49,27 +48,7 @@ const LOBBY: Region = [0, 936, 1024, 72];
 
 /** Every facade in one picture: as it looks by day, or only what shines at night, on black. */
 function facades(night: boolean): CanvasTexture {
-    const c = document.createElement("canvas");
-    c.width = c.height = SIZE;
-    const g = c.getContext("2d")!;
-    // Seeded, and drawn in the same order both times, so the panes that light up are panes by day too.
-    let seed = 11;
-    const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    const fill = (color: string, x: number, y: number, w: number, h: number) => {
-        g.fillStyle = color;
-        g.fillRect(x, y, w, h);
-    };
-    fill(night ? "#000" : "#222a35", 0, 0, SIZE, SIZE);
-    /** Rows of panes with a frame round each; `lit` is the share that shines, in one of the colours of `glow`. In a tall one the lower floors shine more. */
-    const panes = ([x, y, w, h]: Region, cols: number, rows: number, gap: [number, number], frame: string, day: string[], lit: number, glow: string[]) => {
-        if (!night) fill(frame, x, y, w, h);
-        for (let r = 0; r < rows; r++)
-            for (let i = 0; i < cols; i++) {
-                const [pick, on] = [rand(), rand() < lit * (rows > 9 ? 0.45 + (1.1 * r) / rows : 1)];
-                const from = night ? glow : day;
-                if (!night || on) fill(from[Math.floor(pick * from.length)], x + (i / cols) * w + gap[0] / 2, y + (r / rows) * h + gap[1] / 2, w / cols - gap[0], h / rows - gap[1]);
-            }
-    };
+    const { fill, panes, texture } = picture(SIZE, SIZE, night, "#222a35");
     const warm = ["#ffbf5c", "#f0a540", "#ffd487"];
     panes(TALL, 40, 28, [2, 3], "#2f5f86", ["#5592bf", "#4a86b3", "#62a0c9", "#4079a5"], 0.3, warm);
     panes(SHORT, 36, 20, [2, 3], "#2a3442", ["#46566a", "#3e4d60", "#506378", "#435468"], 0.3, warm);
@@ -92,10 +71,7 @@ function facades(night: boolean): CanvasTexture {
             const color = night ? `#${tint.set("#ffc772").lerp(new Color("#b7a4ff"), Math.max(0, i / cols - 0.45) * 1.5).getHexString()}` : (i * 5 + r * 3) % 7 < 5 ? "#e6c587" : "#c4a468";
             if (bottom > top) fill(color, (i / cols) * w + 4, y + top, 6, bottom - top);
         }
-    const t = new CanvasTexture(c);
-    t.colorSpace = SRGBColorSpace;
-    t.anisotropy = 8;
-    return t;
+    return texture();
 }
 
 /* ---------------------------------------------------------------- walls and slabs */
@@ -227,41 +203,15 @@ function build(): { glass: BufferGeometry; painted: BufferGeometry } {
     return { glass: mergeParts(glass).translate(STAR.x, 0, STAR.z), painted: mergeParts(painted).translate(STAR.x, 0, STAR.z) };
 }
 
-/**
- * The glass: the day's picture, and the night's, which only shows as the lights come on. After dark a slow wave of
- * light runs along the fins. It keeps the world's time (worldShader.ts uTime), which stands still under reduced motion.
- */
-function glassMaterial(): MeshLambertMaterial {
-    const material = withWorldShader(new MeshLambertMaterial({ map: facades(false), emissiveMap: facades(true), emissive: "#ffffff", emissiveIntensity: 0 }));
-    const world = material.onBeforeCompile;
-    const [top, bottom] = [1 - FINS[1] / SIZE, 1 - (FINS[1] + FINS[3]) / SIZE].map((v) => v.toFixed(4));
-    material.onBeforeCompile = (shader, renderer) => {
-        world.call(material, shader, renderer);
-        shader.fragmentShader = shader.fragmentShader
-            .replace("varying float vGlow;", "varying float vGlow;\nuniform float uTime;")
-            .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-    if (vMapUv.y > ${bottom} && vMapUv.y < ${top}) totalEmissiveRadiance *= 0.75 + 0.25 * sin(vWorldXZ.x * 0.6 - uTime * 0.9);
-    // A lit pane hides the glass it is in: moonlit blue added to a warm lamp came out pink.
-    diffuseColor.rgb *= 1.0 - min(1.0, totalEmissiveRadiance.r);`);
-    };
-    material.customProgramCacheKey = () => "world-star";
-    return material;
-}
+/** After dark a slow wave of light runs along the fins. It keeps the world's time (worldShader.ts uTime), which stands still under reduced motion. */
+const [FINS_TOP, FINS_BOTTOM] = [1 - FINS[1] / SIZE, 1 - (FINS[1] + FINS[3]) / SIZE].map((v) => v.toFixed(4));
+const WAVE = `if (vMapUv.y > ${FINS_BOTTOM} && vMapUv.y < ${FINS_TOP}) totalEmissiveRadiance *= 0.75 + 0.25 * sin(vWorldXZ.x * 0.6 - uTime * 0.9);`;
 
 export default function TheStar({ night, still }: { night: boolean; still: boolean }) {
     const { glass, painted } = useMemo(() => build(), []);
-    const lit = useMemo(() => glassMaterial(), []);
+    const lit = useMemo(() => nightGlass(facades, WAVE), []);
     const plain = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
-    // The material is reached through its mesh, never changed from the memo directly.
-    const ref = useRef<Mesh>(null);
-    const blend = useRef(night ? 1 : 0);
-    useFrame((_, dt) => {
-        const goal = night ? 1 : 0;
-        // The same 1.2 s as the lights (Lighting.tsx).
-        const step = Math.min(dt, 0.1) / 1.2;
-        blend.current = still ? goal : blend.current + Math.max(-step, Math.min(step, goal - blend.current));
-        if (ref.current) (ref.current.material as MeshLambertMaterial).emissiveIntensity = blend.current;
-    });
+    const ref = useNightGlow(night, still);
     return (
         <>
             <mesh ref={ref} geometry={glass} material={lit} raycast={() => null} />

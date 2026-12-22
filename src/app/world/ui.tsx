@@ -140,11 +140,13 @@ function TravelChoice({ to, onTravel }: { to: Place; onTravel: () => void }) {
     );
 }
 
-/** A plane seen from above, nose to the upper right: the airport's badge, and the way between the two cities. */
+/** A plane seen from above, nose to the upper right, 24 × 24: the airport's badge and its signs (scene/Airport.tsx), and the way between the two cities. */
+export const PLANE_PATH =
+    "M21.4 2.6c-1-1-2.7-.8-3.9.4l-3.6 3.6-9.7-2.8-1.7 1.7 7.9 4.6-3.6 3.6-2.6-.4-1.4 1.4 3.5 2 2 3.5 1.4-1.4-.4-2.6 3.6-3.6 4.6 7.9 1.7-1.7-2.8-9.7L21 6.5c1.2-1.2 1.4-2.9.4-3.9z";
 export function PlaneIcon({ className = "" }: { className?: string }) {
     return (
         <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-            <path d="M21.4 2.6c-1-1-2.7-.8-3.9.4l-3.6 3.6-9.7-2.8-1.7 1.7 7.9 4.6-3.6 3.6-2.6-.4-1.4 1.4 3.5 2 2 3.5 1.4-1.4-.4-2.6 3.6-3.6 4.6 7.9 1.7-1.7-2.8-9.7L21 6.5c1.2-1.2 1.4-2.9.4-3.9z" />
+            <path d={PLANE_PATH} />
         </svg>
     );
 }

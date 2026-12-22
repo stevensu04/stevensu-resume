@@ -1379,10 +1379,10 @@ exist.
 ## 14. A second island, an airport, and Taipei on the west (proposal, 22 Dec 2026)
 
 **Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is approved**
-and on branch `feat/airport`, and so is **Phase 2, the bridge, the bus and the ferry**. **Phase 3, The Star, is
-built** and waits for Steven's review: see *Phase 3 results*. **Phase 4, the airport's buildings, is next**, once
-they approve: see *Handoff: Phase 4*. The first drawings are a massing model at true positions; the ones named
-*spike*, *land* and *built* are the real scene.
+and on branch `feat/airport`, and so are **Phase 2, the bridge, the bus and the ferry**, and **Phase 3, The Star**.
+**Phase 4, the airport's buildings, is built** and waits for Steven's review: see *Phase 4 results*. Phase 5 was built
+early, so **Phase 6, the flight, is next**, once they approve: see *Handoff: Phase 6*. The first drawings are a massing
+model at true positions; the ones named *spike*, *land* and *built* are the real scene.
 
 ![Overview, default camera](docs/world-airport/overview.webp)
 ![Plan, to scale](docs/world-airport/plan.webp)
@@ -2158,6 +2158,111 @@ looks right by day, at night and at eye level. The plane, its vehicles and the p
 
 **Checks:** the air check and the bus check, `world-measure.mjs` by day and at night (`NIGHT=1`), pictures from the default
 camera, the starting place, the bus stop and the apron, by day and at night, type-check, lint, build.
+
+### Phase 4 results (22 Dec 2026)
+
+![The airport](docs/world-airport/built-airport.webp)
+![The airport at night](docs/world-airport/built-airport-night.webp)
+![From the bus stop](docs/world-airport/built-airport-stop.webp)
+![Passengers at the lit door](docs/world-airport/built-airport-door.webp)
+![The control tower](docs/world-airport/built-tower.webp)
+![The yard, with the vehicles in their bays](docs/world-airport/built-yard.webp)
+
+| Part | What it is |
+| --- | --- |
+| The hall | Glass on the south and west, under three white roof shells with blue edges. Each shell rises to the east over a strip of high windows. Doors in the south wall, at the gap in the fence, and in the west wall. Seats and people show as shapes behind the glass |
+| The bags' wing | The terminal's east end, 4 m high: a half-open shutter, yellow posts, a lamp, and machinery on the roof |
+| Signs | *Arrivals · Taipei* with a landing plane, over both doors. The plane is the airport's badge (`PLANE_PATH` in `ui.tsx`) |
+| Control tower, 15.5 m | A small base, a flared shaft with two strips of stair windows, a gallery with a rail, a glass cab that leans out, a radar bar, aerials and a red beacon |
+| The yard | A white bay with its job's name for each vehicle, painted from `HOME_AT`; a stepped red line along the front; a long bay for the tug; a floodlight; a store with chargers, chocks and cones |
+| Night | The hall, the doors, the signs and the stair windows light up, and the floodlight makes a pool on the ground. The cab stays dim, with desk lamps and screens |
+
+**Files**
+
+| File | Change |
+| --- | --- |
+| `scene/Airport.tsx` | New: all of the above |
+| `scene/facade.ts` | New: one picture drawn twice, for the day and for what shines at night. Taken out of `TheStar.tsx`, which uses it too |
+| `scene/Runways.tsx` | `StandIns.tsx`, renamed: only the runways, apron, paving, fences and yellow line. **No stand-in blocks are left** |
+| `airport.ts` | `HOME_AT` moved here from `turnaround.ts` and the tug's `YARD` is now `TUG_AT`, both with the same values; new `FLOODLIGHT` and `YARD_STORE`; `TOWER.h` is 15.5 m, to the aerial's tip |
+| `placements.ts` | One new solid: the trolleys at the terminal's north-west corner |
+| `scripts/world-air-check.mjs` | Knows the floodlight and the store, and tests them against the vehicles too |
+
+**One draw call.** All the glass, signs and ground paint are one mesh with one 1024 × 1280 picture. The rest is
+painted, so `batch.ts` folds it in.
+
+**Found by running it, and fixed**
+
+- **The west canopy hid the city** from Steven's starting place. It is 0.7 m deep instead of 1.25.
+- **The people behind the glass** came out white in the west wall at night, and stood below the sill in the north windows.
+- **The high windows** stuck out of the roof at one joint, and two walls flickered where they met at the south-east corner of the hall.
+- **The floodlight's pool** was cut off in a straight line at the edge of the paint. It is smaller now, and the paint reaches further.
+
+| Measured (production build) | Phase 3 | Phase 4 | Limit |
+| --- | --- | --- | --- |
+| Draw calls, day / night | 88 / 96 | **89 / 97** | 100 |
+| Triangles, day / night | 135,921 / 139,285 | **138,561 / 141,925** | 150,000 (`WORLD.md` §9) |
+| Scene JS, on top of shared | 364.1 kB | **370.1 kB** | about 350 kB |
+
+**JS is 20 kB over its target**, 6 kB of it from this phase. JS is measured by day.
+
+**Tested by running it** in headless Chrome: by day and at night from the default camera, the starting place, the bus
+stop, the apron, the tower, the yard and a phone-sized window; the tour's airport step on a desktop and a phone;
+passengers going through the door; the vehicles in their bays; paths from the starting place to the west door, the bus stop,
+the tower and the city; a click on the terminal opens its panel; under reduced motion the lights change at once. The Star
+looks the same as before the shared code was taken out of it (compared picture against picture). The air check, the bus check,
+type-check, lint and `next build` pass. **Not tested:** a real phone, and Safari.
+
+**Worth knowing**
+
+- The plane's nearest point to the new tower is 7.3 m, on landing.
+- Steven can't walk along the terminal's south wall: the strip between it and the fence is too narrow for the walk grid.
+  The ground and the terminal's solid haven't changed in this phase.
+
+### Handoff: Phase 6, the flight
+
+**Goal:** a window seat to Taipei and back. **Done when** a full cycle runs with no jump, seen from the seat and from outside.
+
+**Already there:** take-off, both legs and both landings run on the airport's clock, with the turnaround. In Explore, the
+panels of the airport and of Taipei have a button that takes Steven across in one leap (`travel()` in `Scene.tsx`). So what is
+left is the seat: boarding, the view, and getting off.
+
+| File | What it holds |
+| --- | --- |
+| `airport.ts` | `airAt(t)`: the plane's place, heading, pitch and bank at any second. `AIR_PHASES`: the timetable |
+| `scene/ride.ts` | The bus ride: an offer, boarding, `heading` for the camera, getting off, `eject`. Its state holds a bus's number, so a plane needs a wider type |
+| `scene/Transit.tsx` | The model to follow: how the bus makes the offer, carries Steven, and sets him down |
+| `scene/CameraRig.tsx` | `Riding`: the camera flies into the seat, then turns with the vehicle. It follows the heading only, not pitch or bank |
+| `scene/Player.tsx` | Aboard, he neither walks nor is drawn |
+| `scene/Airfield.tsx` | Draws the plane and owns the clock (a ref inside it, so nothing else can read it yet). It is a separate chunk |
+| `land.ts` | `ARRIVALS`: where he is set down in each city |
+
+| Seconds | What the plane does |
+| --- | --- |
+| 0–60 | On its stand. Passengers board from 31 to 50 |
+| 60–83 | The tug hooks on, tows it to the runway and lets go |
+| 83–110 | Take-off, the circle round the Wheel, landing in Taipei |
+| 110–120 | Stands on Taipei's runway |
+| 120–152 | Take-off, the way back behind Taipei 101, landing, on to the stand |
+
+**To settle first**
+
+- **The wait.** Boarding at 31 s means 52 s until take-off. Steven could be offered a seat only near the end, or the clock could jump
+  forward behind a short fade.
+- **Taipei's end.** The plane stops on the runway for 10 s, and Steven can't walk there. The simplest is to set him down at
+  `ARRIVALS.taipei` with the leap the button uses.
+- **Where he boards.** The fence keeps him off the apron. The west door is the one he can walk to.
+- **Reduced motion** stops the airport's clock (`STILL_AT`), so there the button must stay.
+- **The words** stay in the past tense (decision A1): an arrival looked back on, never a trip on offer.
+- **The cabin:** check whether the hull, seen from inside, needs its own window frame.
+
+**Budgets:** 3 draw calls left at night, 8,000 triangles, and no JS: put the seat's code in the `Airfield` chunk if it can go there.
+
+**Checks:** as for Phase 4, plus a full cycle from the seat, leaving for Global view or the tour in mid-air, the bus ride (it
+shares the code), and the button.
+
+**Left for Phase 7:** the poster and the link preview; JS over its target; runway lights, which `facade.ts` can light at night only;
+on a phone the tour's bar covers the airport's label.
 
 ### Decisions
 

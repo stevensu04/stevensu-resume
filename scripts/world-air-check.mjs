@@ -43,6 +43,8 @@ const areas = Object.values(L.WALK).flatMap((w) => w.areas);
 const solids = [
     box("terminal", terminal.x, terminal.z, terminal.w + 2, terminal.d + 2, terminal.h + 0.4),
     box("tower", tower.x, tower.z, 5.4, 5.4, tower.h),
+    box("yard floodlight", L.FLOODLIGHT.x, L.FLOODLIGHT.z, 1, 2.4, L.FLOODLIGHT.h),
+    box("yard store", L.YARD_STORE.x, L.YARD_STORE.z, L.YARD_STORE.w, L.YARD_STORE.d, L.YARD_STORE.h),
     box("airport bus stop", STOPS.airport.x, STOPS.airport.z, 3.2, 1.2, 2.6),
     box("South Bank bus stop", STOPS.southBank.x, STOPS.southBank.z, 1.2, 3.2, 2.6),
     box("bus loop", (ROAD.minX + ROAD.maxX) / 2, (ROAD.minZ + ROAD.maxZ) / 2, ROAD.maxX - ROAD.minX, ROAD.maxZ - ROAD.minZ, 3.3),
@@ -133,7 +135,7 @@ const near = (name, gap, t, limit) => {
 };
 /** Too far apart to matter (so the script stays quick): `d` metres between centres. */
 const far = (a, b, d) => Math.abs(a.x - b.x) > d || Math.abs(a.z - b.z) > d;
-const hard = solids.filter((b) => b.name === "fence" || b.name === "terminal" || b.name.startsWith("walkable"));
+const hard = solids.filter((b) => b.name === "fence" || b.name === "terminal" || b.name.startsWith("yard") || b.name.startsWith("walkable"));
 const fast = new Map();
 // From the last frame of one cycle to the first of the next, too: everything must be back in its place.
 let before = { ...L.turnaroundAt(L.AIR_CYCLE - 1 / 15).vehicles, tug: L.airAt(L.AIR_CYCLE - 1 / 15).tug };

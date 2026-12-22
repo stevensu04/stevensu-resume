@@ -1,4 +1,4 @@
-import { GATE, STAND, road, smooth, type Mark, type Road } from "./airport";
+import { GATE, HOME_AT, STAND, road, smooth, type Mark, type Road } from "./airport";
 
 /**
  * What happens round the plane while it stands at Brisbane (WORLD2.md §14, "The turnaround"): stairs, fuel,
@@ -40,17 +40,9 @@ export type Vehicle = keyof typeof VEHICLES;
 type Drive = { from: number; to: number; way: Road; back?: boolean };
 
 /*
- * They wait side by side in the apron's north-east corner, the only ground the plane's wings never cross.
- * The southernmost leaves first and comes home last, so nobody has to drive across a neighbour's row.
- * To work, they go round the tail in single file; to go home, round the nose.
+ * The southernmost leaves its bay first (airport.ts HOME_AT) and comes home last, so nobody has to drive across a
+ * neighbour's row. To work, they go round the tail in single file; to go home, round the nose.
  */
-const HOME_AT = {
-    rearStairs: [38, 108.3, 270],
-    fuel: [40.8, 110.7, 270],
-    tractor: [38, 113.4, 270],
-    loader: [41.8, 116.4, 270],
-    frontStairs: [43.9, 119.5, 270],
-} satisfies Record<string, Mark>;
 const TAIL: Mark = [20, 112.4, 268];
 /** Out from under the nose, up the apron's east side, and left into a row, turning in from `turn` (z). */
 const homeward = (home: Mark, turn: number): Mark[] => [[36, 136.8, 80], [43.4, 130, 0], [45.7, turn, 0], home];

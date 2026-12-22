@@ -211,6 +211,7 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { ...ESUN, w: 7.2, d: 8 }, // E.SUN's branch, with its steps and planters (EsunBank.tsx)
     // The southern island: the airport, and South Bank (SouthBank.tsx). The sand is walkable; the lagoon isn't.
     TERMINAL,
+    { x: 25.45, z: 98.75, w: 0.8, d: 1.7 }, // the trolleys at its north-west corner
     TOWER,
     { ...STOPS.airport, w: 3.2, d: 1.2 },
     { ...STOPS.southBank, w: 1.2, d: 3.2 },

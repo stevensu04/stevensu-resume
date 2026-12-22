@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import {
     BoxGeometry,
-    CylinderGeometry,
     MeshLambertMaterial,
     Quaternion,
     Shape,
@@ -12,14 +11,13 @@ import {
     Vector3,
     type BufferGeometry,
 } from "three";
-import { APRON, FENCES, GATE, RUNWAY_B, RUNWAY_T, TERMINAL, TOWER, TRACKS } from "../airport";
+import { APRON, FENCES, RUNWAY_B, RUNWAY_T, TRACKS } from "../airport";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
- * **Stand-ins (WORLD2.md §14).** Plain blocks for what isn't modelled yet: the airport's buildings (Phase 4,
- * which takes them out of here). The runways, the apron and the fences round them are drawn here too. What moves
- * at the airport is in Airfield.tsx.
+ * The airfield's ground (WORLD2.md §14): both runways, the apron and its yellow line, the paving people arrive on,
+ * and the fences. The buildings and the vehicles' yard are in Airport.tsx, and what moves is in Airfield.tsx.
  *
  * It all goes into the block's one batched mesh (batch.ts).
  */
@@ -35,10 +33,9 @@ function bar(a: Vector3, b: Vector3, t: number, color: string): BufferGeometry {
 }
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
-/* ---------------------------------------------------------------- the airport */
-
 const TARMAC = "#474c59";
-const CONCRETE = "#9196a4";
+export const CONCRETE = "#9196a4";
+export const PAVED = "#d8d4cc";
 const MARK = "#f4f4f0";
 
 function runway(alongX: boolean, a0: number, a1: number, c: number, half: number): BufferGeometry[] {
@@ -71,20 +68,13 @@ function fence(line: [number, number][]): BufferGeometry[] {
     return out;
 }
 
-function airport(): BufferGeometry[] {
-    const [t, tower] = [TERMINAL, TOWER];
+function ground(): BufferGeometry[] {
     const out = [
         ...runway(true, RUNWAY_B.x0, RUNWAY_B.x1, RUNWAY_B.z, RUNWAY_B.half),
         ...runway(false, RUNWAY_T.z0, RUNWAY_T.z1, RUNWAY_T.x, RUNWAY_T.half),
         polygon(APRON, 0.05, CONCRETE),
-        ...PAVING.map((p) => polygon(p, 0.04, "#d8d4cc")),
+        ...PAVING.map((p) => polygon(p, 0.04, PAVED)),
         ...FENCES.flatMap(fence),
-        box(t.w, t.h, t.d, t.x, t.h / 2, t.z, "#eef1f4"),
-        box(t.w + 2, 0.4, t.d + 2, t.x, t.h + 0.2, t.z, "#2b6cb0"),
-        box(t.w - 2, 2, t.d + 0.1, t.x, 2.6, t.z, "#4b6c8c"),
-        box(2.6, 11, 2.6, tower.x, 5.5, tower.z, "#e6e8ec"),
-        paint(new CylinderGeometry(2.6, 2, 2.4, 8).translate(tower.x, 12.2, tower.z), "#33475c"),
-        paint(new CylinderGeometry(2.7, 2.7, 0.4, 8).translate(tower.x, 13.6, tower.z), "#eef0f2"),
     ];
     // The yellow line the plane follows to its stand, then the tug to the runway.
     for (const track of [TRACKS.LEAD_IN, TRACKS.TOW])
@@ -92,13 +82,11 @@ function airport(): BufferGeometry[] {
             const [a, b] = [track.at(s), track.at(Math.min(s + 1.05, track.length))];
             out.push(bar(v(a.x, 0.06, a.z), v(b.x, 0.06, b.z), 0.1, "#f2c230"));
         }
-    // The door passengers use, behind the gap in the fence.
-    out.push(box(2.6, 2.5, 0.12, GATE.x, 1.25, t.z + t.d / 2 + 0.02, "#33475c"), box(0.08, 2.4, 0.14, GATE.x, 1.2, t.z + t.d / 2 + 0.03, "#eef1f4"));
     return out;
 }
 
-export default function StandIns() {
-    const statics = useMemo(() => mergeParts(airport()), []);
+export default function Runways() {
+    const statics = useMemo(() => mergeParts(ground()), []);
     const material = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
     return <mesh geometry={statics} material={material} raycast={() => null} />;
 }

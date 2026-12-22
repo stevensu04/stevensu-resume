@@ -9,7 +9,8 @@ export const RUNWAY_B = { z: 141, x0: -46, x1: 46, half: 5 };
 export const RUNWAY_T = { x: -80, z0: -37, z1: 55, half: 5 };
 export const STAND = { x: 28, z: 124.5 };
 export const TERMINAL = { x: 35, z: 101.5, w: 18, d: 7, h: 5.5 };
-export const TOWER = { x: -42, z: 121, w: 4, d: 4, h: 14 };
+/** The control tower; its height is to the tip of the aerial on the roof. */
+export const TOWER = { x: -42, z: 121, w: 4, d: 4, h: 15.5 };
 
 /** The gap in the fence passengers walk through, and the terminal door behind it. */
 export const GATE = { x: 28, z: 106.6 };
@@ -76,6 +77,23 @@ function track(x: number, z: number, heading: number, legs: Leg[]): Track {
 /** Somewhere to drive to: metres, and the way the vehicle faces, in degrees (0 = north, clockwise). */
 export type Mark = [x: number, z: number, facing: number];
 export type Road = { length: number; at: (s: number) => At };
+
+/**
+ * The vehicles' yard: they wait side by side in the apron's north-east corner, the only ground the plane's wings
+ * never cross. Airport.tsx paints their bays from this, and turnaround.ts drives them out and home again.
+ */
+export const HOME_AT = {
+    rearStairs: [38, 108.3, 270],
+    fuel: [40.8, 110.7, 270],
+    tractor: [38, 113.4, 270],
+    loader: [41.8, 116.4, 270],
+    frontStairs: [43.9, 119.5, 270],
+} satisfies Record<string, Mark>;
+/** Where the tug waits, facing south with its towbar behind it. */
+export const TUG_AT: Mark = [46.9, 133.2, 180];
+/** Beside the yard, on the grass at the island's edge: its floodlight, and the store for chargers, cones and chocks. */
+export const FLOODLIGHT = { x: 49.3, z: 114.5, h: 8.2 };
+export const YARD_STORE = { x: 49.3, z: 109.6, w: 1.2, d: 3.6, h: 1.6 };
 
 /**
  * A smooth drive through some marks, by distance. `gear` −1 reverses: it moves the other way along its own
@@ -203,15 +221,13 @@ const run = (k: number, len: number, v0: number, v1: number) => (len * (v0 * k +
 /** The tug's place with its towbar on the nose: 15 m ahead of the plane's middle. */
 const TUG_AHEAD = 15.5;
 const ahead = (p: { x: number; z: number; h: number }, d: number) => ({ x: p.x + Math.sin(p.h) * d, z: p.z - Math.cos(p.h) * d, h: p.h });
-/** Where the tug waits, in the apron's corner, facing south with its towbar behind it. */
-const YARD: Mark = [46.9, 133.2, 180];
 const HOOKED = ahead(TOW.at(0), TUG_AHEAD);
 const LET_GO = ahead(TOW.end, TUG_AHEAD);
 // Out to line up with the plane, then backwards until the towbar meets its nose.
-const TUG_OUT = road([YARD, [45.4, 141, 150]]);
+const TUG_OUT = road([TUG_AT, [45.4, 141, 150]]);
 const TUG_BACK = road([[45.4, 141, 150], [HOOKED.x, HOOKED.z, 135]], -1);
 // Off the runway to the north, clear of the wing, and home along the apron.
-const TUG_HOME = road([[LET_GO.x, LET_GO.z, 270], [LET_GO.x - 6.5, 134, 360], [LET_GO.x, 127.6, 450], [41.4, 127, 450], [YARD[0], YARD[1], 540]]);
+const TUG_HOME = road([[LET_GO.x, LET_GO.z, 270], [LET_GO.x - 6.5, 134, 360], [LET_GO.x, 127.6, 450], [41.4, 127, 450], [TUG_AT[0], TUG_AT[1], 540]]);
 
 /** Everything that moves at the airport, at `t` seconds: one clock, so nothing can drift. */
 export function airAt(t: number): AirState {

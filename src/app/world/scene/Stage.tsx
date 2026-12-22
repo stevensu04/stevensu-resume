@@ -16,7 +16,8 @@ import GreatCourt from "./GreatCourt";
 import Roads from "./Roads";
 import CrossingSignals from "./CrossingSignals";
 import SouthBank from "./SouthBank";
-import StandIns from "./StandIns";
+import Runways from "./Runways";
+import Airport from "./Airport";
 import TheStar from "./TheStar";
 import StoryBridge from "./StoryBridge";
 import FerryTerminal from "./FerryTerminal";
@@ -110,7 +111,8 @@ export default function Stage({
             <Shelters />
             <CrossingSignals still={still} />
             <SouthBank still={still} />
-            <StandIns />
+            <Runways />
+            <Airport night={night} still={still} />
             <TheStar night={night} still={still} />
             <Suspense fallback={null}>
                 <Airfield still={still} night={night} />
