@@ -26,6 +26,9 @@ import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 import { PALETTE } from "./Props";
 import { OLIE_PERCH } from "./SkyveilMuseum";
+import GalleryInterior, { galleryShell } from "./Gallery";
+import { GALLERY_OPEN } from "../gallery";
+import { ESUN, STARLENS } from "../land";
 
 /**
  * The things that say whose building it is (WORLD.md §3, §4), added at Steven's request:
@@ -45,16 +48,18 @@ import { OLIE_PERCH } from "./SkyveilMuseum";
  *   reads as a court, not a building site.
  * - **Skyveil:** Olie the owl on the cornice over the museum's door, turning her head now and then.
  * - **The Gallery:** a white gallery with a glass front, sawtooth skylights, banners and a sculpture,
- *   in place of the Kenney office block it was.
+ *   in place of the Kenney office block it was. Its shell and the room inside are Gallery.tsx's
+ *   (WORLD2.md §13); the shell merges in here.
  *
  * Static parts merge into one mesh under the shared world shader; the emblems are textured planes;
  * only Olie's head, the flags and the jacarandas move, and all of them stop under reduced motion.
  */
 
-const STARLENS = { x: -22, z: -18, roof: 9.62 };
+/** The height of StarLens's roof (Kenney's building-a). */
+const STARLENS_ROOF = 9.62;
 const UQ = { x: 2, front: -12.08, crestY: 9.4 };
 /** The round mark sits on the bank's teal fascia (EsunBank.tsx), at its left end. */
-const ESUN = { x: -33.5, front: -14.2, y: 5.8, r: 0.95 };
+const ESUN_MARK = { x: ESUN.x - 2.5, front: ESUN.z + 3.5, y: 5.8, r: 0.95 };
 /** The Australian flag on the viewer's left, as protocol puts it; the Aboriginal flag beside it. */
 export const FLAGPOLES = { australian: { x: 7.4, z: -10.7 }, aboriginal: { x: 10.4, z: -10.7 } };
 export const JACARANDAS = [
@@ -66,7 +71,6 @@ const PARKEASE = { x: -25, z: 24.5 };
 const JOURNEYMATE = { x: -20, z: 24.5 };
 export const TENNIS_FENCE = { x: 15.6, minZ: -17, maxZ: -7, returnTo: 19, h: 2.6 };
 const SKYVEIL_ROOF = OLIE_PERCH;
-export const GALLERY = { x: 0, z: 23.5, w: 12, d: 7.6, h: 6.2 };
 export const SCULPTURE = { x: -4.6, z: 29.1 };
 
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) =>
@@ -92,7 +96,7 @@ function solarPanels(): BufferGeometry[] {
     // Two rows of three, tilted to face north (−z): Brisbane is in the southern hemisphere. Raised
     // on frames so they clear the parapet and read from the street.
     const tilt = -0.25;
-    const y = STARLENS.roof + 1.1;
+    const y = STARLENS_ROOF + 1.1;
     for (const row of [-1.7, 1.7])
         for (const col of [-2.15, 0, 2.15]) {
             const x = STARLENS.x + col;
@@ -104,8 +108,8 @@ function solarPanels(): BufferGeometry[] {
             parts.push(onPanel(2.02, 0.05, 0, 0, 0.02, "#a9c1ea"));
             for (const dx of [-0.5, 0.5]) parts.push(onPanel(0.05, 1.52, dx, 0, 0.02, "#a9c1ea"));
             for (const dx of [-0.85, 0.85]) {
-                parts.push(box(0.1, 1.25, 0.1, x + dx, STARLENS.roof + 0.62, z + 0.6, PALETTE.slate));
-                parts.push(box(0.1, 0.85, 0.1, x + dx, STARLENS.roof + 0.42, z - 0.6, PALETTE.slate));
+                parts.push(box(0.1, 1.25, 0.1, x + dx, STARLENS_ROOF + 0.62, z + 0.6, PALETTE.slate));
+                parts.push(box(0.1, 0.85, 0.1, x + dx, STARLENS_ROOF + 0.42, z - 0.6, PALETTE.slate));
             }
         }
     return parts;
@@ -236,42 +240,6 @@ function fallenBlossom(): BufferGeometry[] {
     return JACARANDAS.map(({ x, z, s }) => flat(new CircleGeometry(3 * s, 12).rotateX(-Math.PI / 2).translate(x + 0.2, 0.03, z + 0.3), "#c3b0ea"));
 }
 
-function gallery(): BufferGeometry[] {
-    const { x, z, w, d, h } = GALLERY;
-    const front = z + d / 2;
-    const parts = [
-        box(w, h, d, x, h / 2, z, PALETTE.white),
-        // A plinth line along the base, as galleries have.
-        box(w + 0.3, 0.35, d + 0.3, x, 0.175, z, "#cfcac0"),
-        // The glass front: dark, full height of the ground floor, with mullions.
-        box(7.4, 3.6, 0.12, x, 2.15, front + 0.04, "#2a3446"),
-        ...[-2.47, 0, 2.47].map((dx) => box(0.12, 3.6, 0.16, x + dx, 2.15, front + 0.06, PALETTE.white)),
-        // A thin cantilevered canopy over the door.
-        box(8.6, 0.22, 1.8, x, 4.2, front + 0.9, PALETTE.white),
-        // Two tall banners either side of the glass.
-        box(0.9, 3.4, 0.06, x - 4.9, 3.6, front + 0.05, PALETTE.accent),
-        box(0.9, 3.4, 0.06, x + 4.9, 3.6, front + 0.05, "#e2b33c"),
-    ];
-    // Sawtooth skylights on the roof, glazed faces towards the south (the cooler light here is north,
-    // but these face the camera so the roofline reads as a gallery).
-    for (const dz of [-2.4, 0, 2.4]) {
-        const tooth = extrude(
-            [
-                [0, 0],
-                [1.8, 0],
-                [0, 1.2],
-            ],
-            w - 1.2,
-            PALETTE.white,
-        );
-        // Build in the XY plane, then turn it so the triangle runs along z and the length along x.
-        tooth.rotateY(Math.PI / 2).translate(x - (w - 1.2) / 2, h, z + dz + 0.9);
-        parts.push(tooth);
-        parts.push(box(w - 1.2, 1.0, 0.06, x, h + 0.55, z + dz + 0.92, "#8fb3e8"));
-    }
-    return parts;
-}
-
 function sculpture(): BufferGeometry[] {
     const { x, z } = SCULPTURE;
     return [
@@ -293,7 +261,7 @@ export default function Landmarks({ still }: { still: boolean }) {
                 ...fallenBlossom(),
                 ...parkEase(),
                 ...journeyMate(),
-                ...gallery(),
+                ...galleryShell(GALLERY_OPEN),
                 ...sculpture(),
             ]),
         [],
@@ -313,6 +281,7 @@ export default function Landmarks({ still }: { still: boolean }) {
             <Flag still={still} pole={FLAGPOLES.aboriginal} kind="aboriginal" />
             <Olie still={still} />
             <MapPin still={still} />
+            {GALLERY_OPEN && <GalleryInterior />}
         </>
     );
 }
@@ -371,13 +340,13 @@ function EsunSign() {
     const mat = useMemo(() => {
         return withWorldShader(new MeshLambertMaterial({ map: asColour(texture) }));
     }, [texture]);
-    const plate = useMemo(() => mergeParts([paint(new CircleGeometry(ESUN.r + 0.1, 36).translate(ESUN.x, ESUN.y, ESUN.front + 0.05), "#ffffff")]), []);
+    const plate = useMemo(() => mergeParts([paint(new CircleGeometry(ESUN_MARK.r + 0.1, 36).translate(ESUN_MARK.x, ESUN_MARK.y, ESUN_MARK.front + 0.05), "#ffffff")]), []);
     const plateMat = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
     return (
         <>
             <mesh geometry={plate} material={plateMat} raycast={() => null} />
-            <mesh position={[ESUN.x, ESUN.y, ESUN.front + 0.08]} material={mat} raycast={() => null}>
-                <circleGeometry args={[ESUN.r, 36]} />
+            <mesh position={[ESUN_MARK.x, ESUN_MARK.y, ESUN_MARK.front + 0.08]} material={mat} raycast={() => null}>
+                <circleGeometry args={[ESUN_MARK.r, 36]} />
             </mesh>
         </>
     );
@@ -390,7 +359,7 @@ function EsunSign() {
  * wordmark, and Steven asked for neither: the mark alone, on a white plate. StarLens is confidential,
  * so the shutter stays down below it; the mark says whose building it is, nothing more.
  */
-const STAR_TRADE = { x: -22, y: 5.4, front: -14.15, size: 2.1 };
+const STAR_TRADE = { x: STARLENS.x, y: 5.4, front: STARLENS.z + 3.85, size: 2.1 };
 
 function starTradeTexture(): CanvasTexture {
     const S = 256;

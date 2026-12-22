@@ -11,11 +11,9 @@ export const contentType = "image/png";
  * /world's own link-preview card. Without it, sharing /world showed the homepage card, which
  * says nothing about the 3D city — the most memorable thing on the site.
  *
- * Background: og-background.jpg, the /world poster (poster.webp, rendered from the scene) resized
- * to 1200 wide and centre-cropped to 630. A JPEG because satori doesn't decode WebP. Re-make it
- * if the poster changes:
- *   sips -s format jpeg -s formatOptions 82 --resampleWidth 1200 poster.webp --out /tmp/p.jpg
- *   sips --cropToHeightWidth 630 1200 /tmp/p.jpg --out og-background.jpg
+ * Background: og-background.jpg, the /world poster (rendered from the scene) at 1200 × 630, with the
+ * islands moved right so the panel covers only sky. A JPEG because satori doesn't decode WebP.
+ * scripts/world-poster.mjs makes it together with the poster.
  *
  * The panel mirrors the card on the page itself (WorldShell), so the preview and what opens
  * after the click look like the same thing. No params, so it is generated once at build time.

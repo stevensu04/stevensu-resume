@@ -14,7 +14,7 @@ import { withWorldShader } from "./worldShader";
  *
  * Draw calls: bodies, heads and shadows, three instanced meshes in all.
  */
-const COUNT = 10;
+const COUNT = 13;
 const SHIRTS = ["#e07a5f", "#3d5a80", "#81b29a", "#f2cc8f", "#9c6ade", "#ef476f", "#118ab2", "#f4a261", "#6c757d", "#2a9d8f"];
 const SKIN = ["#f1c7a5", "#d9a37e", "#a86b4c", "#7a4b33", "#e8b896"];
 

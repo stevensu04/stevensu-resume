@@ -6,7 +6,9 @@
  * Plain data, no three.js, so the server page can check that every card has an object and every
  * object has a card before the route builds.
  */
-import { GALLERY_READY } from "@/lib/world";
+import { GALLERY_OPEN } from "./gallery";
+import { TERMINAL } from "./airport";
+import { ARRIVALS, ESUN, STARLENS } from "./land";
 
 export type WorldObject = {
     /** The card id: a project slug, or a key in `src/lib/world.ts`. */
@@ -17,13 +19,17 @@ export type WorldObject = {
     w: number;
     d: number;
     h: number;
+    /** Where Steven stands for it, if not just south of it. */
+    stand?: [number, number];
 };
 
 const ALL_OBJECTS: WorldObject[] = [
-    // 1 · Ferry landing
-    { id: "esun", x: -31, z: -17.7, w: 7.2, d: 8.0, h: 9.4 },
-    { id: "starlens", x: -22, z: -18, w: 7.2, d: 7.8, h: 10.5 },
-    { id: "crossing", x: -26.5, z: -28.5, w: 16, d: 10.4, h: 8 },
+    // 1 · Taipei
+    { id: "esun", ...ESUN, w: 7.2, d: 8.0, h: 9.4 },
+    { id: "starlens", ...STARLENS, w: 7.2, d: 7.8, h: 10.5 },
+    // The airport's terminal, where the crossing between the two cities ends. He stands at the corner by the
+    // bus stop: the south side is the apron's, and the default camera can't see the north.
+    { id: "crossing", ...TERMINAL, stand: [ARRIVALS.brisbane.x, ARRIVALS.brisbane.z] },
     // 2 · UQ corner
     { id: "degree", x: 2, z: -17.5, w: 16.8, d: 10.9, h: 15.4 },
     { id: "timetable", x: 4.5, z: -10.6, w: 2.8, d: 1, h: 2.6 },
@@ -53,15 +59,16 @@ const ALL_OBJECTS: WorldObject[] = [
     { id: "exit", x: 31, z: 42.5, w: 4.6, d: 1, h: 3.2 },
 ];
 
-/** The Gallery's hit area exists only once its photos do (GALLERY_READY in src/lib/world.ts). */
-export const OBJECTS: WorldObject[] = ALL_OBJECTS.filter((o) => o.id !== "gallery" || GALLERY_READY);
+/** The Gallery's hit area exists only while it's open (`GALLERY_OPEN`: once its photos do). */
+export const OBJECTS: WorldObject[] = ALL_OBJECTS.filter((o) => o.id !== "gallery" || GALLERY_OPEN);
 
 /**
- * The guided tour (§2): one card per zone, in route order. Steven walks it himself and each card
- * opens in turn. The crossing stands for the ferry landing because it's the one card that isn't on
- * the CV; finishing the tour counts every zone as explored.
+ * The guided tour (§2): one card per place, in route order. Steven walks it himself and each card
+ * opens in turn. It starts at the bank in Taipei, then the crossing at the airport (WORLD2.md §14,
+ * decision A3); finishing the tour counts every zone as explored.
  */
 export const TOUR: string[] = [
+    "esun",
     "crossing",
     "degree",
     "finance-forms",
@@ -73,11 +80,12 @@ export const TOUR: string[] = [
     "seoul-garden",
     "dw-steakhouse",
     "brispulse",
-    "gallery",
+    // Not the Gallery (WORLD2.md §13, decision G2): from 11 it would fly to the middle and back to the
+    // exit. It has its label in Global view, and Explore walks in.
     "exit",
-].filter((id) => id !== "gallery" || GALLERY_READY);
+];
 
-/** Just south of an object (towards the default camera), clear of its footprint. */
+/** Where Steven stands for an object: just south of it (towards the default camera), clear of its footprint. */
 export function objectStandPoint(o: WorldObject): [number, number] {
-    return [o.x, o.z + o.d / 2 + 0.9];
+    return o.stand ?? [o.x, o.z + o.d / 2 + 0.9];
 }

@@ -3,9 +3,11 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { Location } from "./scene/locations";
 import type { Mode, RigApi, View } from "./scene/CameraRig";
-import { EXIT_FOOTNOTE, GALLERY_PHOTOS, GALLERY_READY, type WorldCard } from "@/lib/world";
+import { EXIT_FOOTNOTE, type GalleryFilm, type WorldCard } from "@/lib/world";
+import GalleryMedia from "./GalleryMedia";
 import { site } from "@/lib/site";
 import type { MovementInput } from "./scene/input";
+import type { Place } from "./land";
 
 /** The DOM half of /world: the location panel, the mode switcher, the tour bar, the counter and the d-pad. */
 
@@ -26,19 +28,25 @@ export function LocationPanel({
     location,
     cards,
     focusId,
-    galleryOpen,
+    films,
+    focusMedia,
     prev,
     next,
+    travel,
     onGo,
     onClose,
 }: {
     location: Location;
     cards: WorldCard[];
     focusId: string | null;
-    /** Every zone explored: the Gallery card shows the photos instead of its locked door. */
-    galleryOpen: boolean;
+    /** The Gallery's films (WORLD2.md §13), resolved by the page from the projects. */
+    films: GalleryFilm[];
+    /** In the Gallery's card, the photo or film E was pressed at (`photo-n`, `film:<slug>`). */
+    focusMedia: string | null;
     prev: Location | null;
     next: Location | null;
+    /** Explore, at the airport and in Taipei: the way to the other city, by window seat if anything moves. */
+    travel: { to: Place; seat: boolean; onTravel: () => void } | null;
     onGo: (l: Location) => void;
     onClose: () => void;
 }) {
@@ -54,7 +62,7 @@ export function LocationPanel({
     }, [focusId]);
     const trap = (e: React.KeyboardEvent<HTMLDivElement>) => {
         if (e.key !== "Tab") return;
-        const items = [...e.currentTarget.querySelectorAll<HTMLElement>("a[href], button")];
+        const items = [...e.currentTarget.querySelectorAll<HTMLElement>("a[href], button, video[controls]")];
         if (!items.length) return;
         const first = items[0];
         const last = items[items.length - 1];
@@ -87,8 +95,9 @@ export function LocationPanel({
             </div>
             <div ref={list} className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
                 {cards.map((card) => (
-                    <CardSection key={card.id} card={card} focused={card.id === focusId} galleryOpen={galleryOpen} />
+                    <CardSection key={card.id} card={card} focused={card.id === focusId} films={films} focusMedia={focusMedia} />
                 ))}
+                {travel && <TravelChoice {...travel} />}
             </div>
             {(prev || next) && (
                 <nav aria-label="Other stops" className="flex justify-between gap-2 border-t border-gray-100 px-4 py-2.5 text-xs font-semibold">
@@ -110,31 +119,51 @@ export function LocationPanel({
     );
 }
 
-/** One card: WORLD.md §7's anatomy, unchanged. */
-function CardSection({ card, focused, galleryOpen }: { card: WorldCard; focused: boolean; galleryOpen: boolean }) {
-    const gallery = card.id === "gallery" && galleryOpen;
+/** The way to Taipei, and back, as a choice in the panel (WORLD2.md §14). Taipei is a look back, so it's dated, not a trip (WORLD.md §4). */
+function TravelChoice({ to, seat, onTravel }: { to: Place; seat: boolean; onTravel: () => void }) {
+    const back = to === "brisbane";
+    return (
+        <button
+            type="button"
+            onClick={onTravel}
+            data-testid="world-travel"
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 ring-gray-200 hover:bg-blue-50 hover:ring-blue-600/40 ${focusRing}`}
+        >
+            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+                <PlaneIcon className={`h-4 w-4 ${back ? "" : "-scale-x-100"}`} />
+            </span>
+            <span>
+                {(seat || !back) && <span className="block text-xs text-gray-500">{[!back && "Look back", seat && "window seat, half a minute"].filter(Boolean).join(" · ").replace(/^w/, "W")}</span>}
+                <span className="block text-sm font-semibold text-gray-900">{back ? "Back to Brisbane" : "Taipei · 2022–2024"}</span>
+            </span>
+        </button>
+    );
+}
+
+/** A plane seen from above, nose to the upper right, 24 × 24: the airport's badge and its signs (scene/Airport.tsx), and the way between the two cities. */
+export const PLANE_PATH =
+    "M21.4 2.6c-1-1-2.7-.8-3.9.4l-3.6 3.6-9.7-2.8-1.7 1.7 7.9 4.6-3.6 3.6-2.6-.4-1.4 1.4 3.5 2 2 3.5 1.4-1.4-.4-2.6 3.6-3.6 4.6 7.9 1.7-1.7-2.8-9.7L21 6.5c1.2-1.2 1.4-2.9.4-3.9z";
+export function PlaneIcon({ className = "" }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+            <path d={PLANE_PATH} />
+        </svg>
+    );
+}
+
+/** One card: WORLD.md §7's anatomy, unchanged. The Gallery's adds its photos and films (WORLD2.md §13). */
+function CardSection({ card, focused, films, focusMedia }: { card: WorldCard; focused: boolean; films: GalleryFilm[]; focusMedia: string | null }) {
     return (
         <section data-card={card.id} data-testid="world-card" className={`rounded-xl px-2 py-2 ${focused ? "bg-blue-50/70 ring-1 ring-blue-600/20" : ""}`}>
             <h3 className="text-sm leading-snug text-gray-900">
                 <span className="font-bold">{card.title}</span>
                 {card.subtitle && <span className="text-gray-500"> · {card.subtitle}</span>}
             </h3>
-            {gallery ? (
-                <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {GALLERY_PHOTOS.map((photo, i) => (
-                        <li key={i} className="text-[11px] leading-snug text-gray-600">
-                            {photo.src ? (
-                                // eslint-disable-next-line @next/next/no-img-element -- tiny, local, already sized
-                                <img src={photo.src} alt={photo.alt} className="aspect-square w-full rounded-lg object-cover" />
-                            ) : (
-                                <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-gray-100 text-[10px] text-gray-400">Photo to come</div>
-                            )}
-                            <p className="mt-1">{photo.caption}</p>
-                        </li>
-                    ))}
-                </ul>
-            ) : (
-                <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{card.body}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{card.body}</p>
+            {card.id === "gallery" && (
+                <div className="mt-3">
+                    <GalleryMedia films={films} focus={focusMedia} dense />
+                </div>
             )}
             {card.id === "exit" && EXIT_FOOTNOTE && <p className="mt-2 text-xs font-semibold text-gray-500">{EXIT_FOOTNOTE}</p>}
             {card.links.length > 0 && (
@@ -265,25 +294,28 @@ export const GLOBAL_KEYS: [string, string][] = [
 /**
  * Aboard the Brisbane Metro: the line, and where it is. At a stop the doors are open and the prompt
  * button reads "Get off here"; between stops it reads "Request stop" (the cord), and once pulled this
- * bar says where it will stop. A live region, so a screen reader hears each stop.
+ * bar says where it will stop. In the plane's window seat it says which way he is looking back. A live
+ * region, so a screen reader hears each stop.
  */
-export function RideBar({ here, next, requested }: { here: string | null; next: string; requested: boolean }) {
+export function RideBar({ title, line, plane = false }: { title: string; line: string; plane?: boolean }) {
     return (
         <div role="status" className="pointer-events-none absolute inset-x-0 bottom-[7.25rem] flex justify-center px-4">
             <div className="flex max-w-full items-center gap-2.5 rounded-2xl bg-white/95 py-2 pl-2.5 pr-4 text-xs shadow-lg ring-1 ring-black/5">
                 <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="4" y="3.5" width="16" height="13" rx="2.5" />
-                        <path d="M4 10.5h16M8 16.5v2.5M16 16.5v2.5" />
-                        <circle cx="8" cy="13.6" r=".6" fill="currentColor" />
-                        <circle cx="16" cy="13.6" r=".6" fill="currentColor" />
-                    </svg>
+                    {plane ? (
+                        <PlaneIcon className="h-4 w-4" />
+                    ) : (
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="4" y="3.5" width="16" height="13" rx="2.5" />
+                            <path d="M4 10.5h16M8 16.5v2.5M16 16.5v2.5" />
+                            <circle cx="8" cy="13.6" r=".6" fill="currentColor" />
+                            <circle cx="16" cy="13.6" r=".6" fill="currentColor" />
+                        </svg>
+                    )}
                 </span>
                 <span className="min-w-0">
-                    <span className="block font-semibold text-gray-900">Brisbane Metro</span>
-                    <span className="block truncate text-gray-600">
-                        {here ? `Doors open · ${here}` : requested ? `Stopping at ${next}` : `Next stop · ${next}`}
-                    </span>
+                    <span className="block font-semibold text-gray-900">{title}</span>
+                    <span className="block truncate text-gray-600">{line}</span>
                 </span>
             </div>
         </div>
@@ -295,7 +327,7 @@ export const EXPLORE_KEYS: [string, string][] = [
     ["Drag / ← →", "Look around"],
     ["L", "Lock the mouse to look (Esc frees it)"],
     ["Shift", "Run"],
-    ["E", "Open what you're facing; board a bus at its stop, get off"],
+    ["E", "Open what you're facing; board a bus at its stop, get off; skip the flight"],
     ["V", "First or third person"],
     ["Esc", "Close the panel"],
 ];
@@ -351,7 +383,7 @@ export function KeysHelp({ keys }: { keys: [string, string][] }) {
 export function Counter({ explored, total }: { explored: number; total: number }) {
     return (
         <p className={chip} aria-live="polite">
-            {explored} of {total} explored{explored === total ? (GALLERY_READY ? " · the Gallery is open" : " · you've seen it all") : ""}
+            {explored} of {total} explored{explored === total ? " · you've seen it all" : ""}
         </p>
     );
 }
@@ -394,6 +426,7 @@ export function ExploreControls({
     rigRef,
     view,
     target,
+    raised,
     panelOpen,
     onInteract,
 }: {
@@ -403,6 +436,8 @@ export function ExploreControls({
     view: View;
     /** What the prompt offers, as its button reads: "Open Club Velvet", "Board the Brisbane Metro"… */
     target: { label: string } | null;
+    /** The bottom-left buttons take two rows on a phone (Taipei's "Back to Brisbane"): stay above them. */
+    raised: boolean;
     panelOpen: boolean;
     onInteract: () => void;
 }) {
@@ -466,7 +501,11 @@ export function ExploreControls({
                 rigRef.current?.look((e.clientX - lookTouch.x) * 0.006, -(e.clientY - lookTouch.y) * 0.006);
                 lookTouch.x = e.clientX;
                 lookTouch.y = e.clientY;
-            } else if (mouseDrag === e.pointerId) rigRef.current?.look(e.movementX * 0.0035, -e.movementY * 0.0035);
+            } else if (mouseDrag === e.pointerId) {
+                // Let go over the header or outside the window, where `up` never hears of it.
+                if (e.buttons === 0) mouseDrag = null;
+                else rigRef.current?.look(e.movementX * 0.0035, -e.movementY * 0.0035);
+            }
         };
         const up = (e: PointerEvent) => {
             if (document.pointerLockElement) {
@@ -536,7 +575,7 @@ export function ExploreControls({
                 </div>
             </div>
             {target && !panelOpen && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center">
+                <div className={`pointer-events-none absolute inset-x-0 bottom-16 flex justify-center ${raised ? "max-sm:bottom-24" : ""}`}>
                     <button
                         type="button"
                         onClick={onInteract}

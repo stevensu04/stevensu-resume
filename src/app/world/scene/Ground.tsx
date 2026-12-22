@@ -9,7 +9,7 @@ import { withWorldShader } from "./worldShader";
  * Footpaths across the block (WORLD2.md §3: "curved warm-tan footpaths link the zones"). Until 2.0
  * the block was one paved surface; now it's lawn, so people need somewhere to walk. Two promenades
  * run east–west between the rows, with spurs out to the streets' footpaths through the gaps between
- * zones. They're scenery: Steven can walk anywhere on the lawn, and nothing here touches nav.ts.
+ * zones; past the river, one goes round Streets Beach, and Taipei has a short one of its own. They're scenery: Steven can walk anywhere on the lawn, and nothing here touches nav.ts.
  *
  * One merged mesh, one draw call.
  */
@@ -31,6 +31,10 @@ export const PATHS: FootPath[] = [
     { width: 1.3, points: [[14.4, 17.2], [15, 22], [14.2, 27.5], [14.6, 32.3]] },
     // Down to the night street past D.W. Steakhouse.
     { width: 1.3, points: [[21, 31.5], [21.4, 37], [20.8, 42], [21.2, 47.8]] },
+    // The southern island: from the bus loop round the beach, past the letters, to the Wheel's plaza.
+    { width: 1.8, points: [[-3.4, 107], [-6.2, 110.6], [-7.8, 115], [-7.8, 122], [-9.6, 126.3], [-14, 127.8], [-22, 128], [-29, 127.8], [-32.6, 125.4], [-33, 120], [-33.4, 113], [-35.6, 107.2]] },
+    // Taipei: along the front of the two buildings.
+    { width: 1.4, points: [[-108.8, 55.6], [-104, 55.9], [-99, 55.7], [-92.6, 55.8]] },
 ];
 
 /** Distance from (x, z) to the nearest path's edge (negative on a path). */

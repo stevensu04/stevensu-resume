@@ -5,12 +5,20 @@ import { useFrame, useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { AnimationMixer, Mesh, MeshLambertMaterial, type AnimationAction, type Group, type Texture } from "three";
+import { AnimationMixer, Mesh, MeshLambertMaterial, Vector3, type AnimationAction, type Group, type Texture } from "three";
+import { GALLERY_INDOORS } from "../gallery";
 import { normaliseBoneScale } from "./clipScale";
 import { RUN_SPEED, WALK_SPEED, type Motion } from "./input";
 
 const AVATAR_URL = "/world/steven.glb";
 const FADE_SECONDS = 0.14;
+/**
+ * Indoors (the open Gallery, WORLD2.md §13) the room is unlit and bright, but he takes the scene's
+ * light, and the roof puts him in shadow: he'd stand there darker than the walls. So his own texture
+ * also lights him a little there, eased in and out at the door. A uniform, so nothing recompiles.
+ */
+const INDOOR_GLOW = 0.45;
+const at = new Vector3();
 /**
  * Diorama figures are drawn a little larger than life so they read at a distance. At 1.2 he
  * stands ~2 m against Kenney's ~2.5 m doors: still plausibly a person, no longer a speck.
@@ -41,6 +49,7 @@ const CLIP_RATE = {
  * - drei's `useGLTF`/`useAnimations` are replaced by R3F's `useLoader` and a plain
  *   `AnimationMixer`, so drei stays out of the bundle.
  * - The fixed rig body: no sizing for whoever is walking.
+ * - Indoors he is lit a little by his own texture (INDOOR_GLOW).
  */
 export default function Avatar({ motion, still }: { motion: RefObject<Motion>; still: boolean }) {
     const gltf = useLoader(GLTFLoader, AVATAR_URL, (loader) => {
@@ -48,6 +57,7 @@ export default function Avatar({ motion, still }: { motion: RefObject<Motion>; s
     });
     const root = useRef<Group>(null);
     const current = useRef<Motion["state"]>("Idle");
+    const glow = useRef(0);
 
     const model = useMemo(() => {
         // SkeletonUtils.clone: the loader caches the parsed file, and a skinned mesh needs its
@@ -56,7 +66,9 @@ export default function Avatar({ motion, still }: { motion: RefObject<Motion>; s
         m.traverse((o) => {
             if (!(o instanceof Mesh)) return;
             const src = o.material as { map?: Texture | null };
-            o.material = new MeshLambertMaterial({ map: src.map ?? null });
+            // The emissive map is set from the start (at no strength), so turning it up indoors
+            // changes a uniform rather than the program.
+            o.material = new MeshLambertMaterial({ map: src.map ?? null, emissive: 0xffffff, emissiveMap: src.map ?? null, emissiveIntensity: 0 });
             o.receiveShadow = true;
             o.raycast = () => {};
             // A skinned mesh's bounds are its bind pose; walking can take it outside them.
@@ -97,6 +109,16 @@ export default function Avatar({ motion, still }: { motion: RefObject<Motion>; s
         mixer.update(still ? 0 : dt);
         // Hidden until the mixer has posed him, so he never flashes in the bind (A-) pose.
         if (root.current && !root.current.visible && actions.Idle?.isRunning()) root.current.visible = true;
+
+        if (!GALLERY_INDOORS.length || !root.current) return;
+        root.current.getWorldPosition(at);
+        const inside = GALLERY_INDOORS.some((r) => at.x > r.minX && at.x < r.maxX && at.z > r.minZ && at.z < r.maxZ);
+        const goal = inside ? INDOOR_GLOW : 0;
+        if (glow.current === goal) return;
+        glow.current = still || Math.abs(goal - glow.current) < 0.01 ? goal : glow.current + (goal - glow.current) * Math.min(1, dt * 4);
+        model.traverse((o) => {
+            if (o instanceof Mesh) (o.material as MeshLambertMaterial).emissiveIntensity = glow.current;
+        });
     });
 
     return (

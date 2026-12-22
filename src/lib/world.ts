@@ -13,7 +13,7 @@ export type WorldLink = { label: string; href: string };
 export type WorldCard = {
     /** Matches an object in `src/app/world/objects.ts`. */
     id: string;
-    zone: WorldZone | "gallery" | "exit";
+    zone: WorldZone | "airport" | "gallery" | "exit";
     /** Line 1, bold: the name. */
     title: string;
     /** Line 1, after the name: `status.label` for projects; org · place · dates for career cards. */
@@ -29,6 +29,28 @@ export type GalleryPhoto = {
     caption: string;
 };
 
+/** A film on the Gallery's screen, as the /world page resolves it from the project's front matter. */
+export type GalleryFilm = {
+    slug: string;
+    title: string;
+    src: string;
+    poster: string;
+    caption: string;
+    href: string;
+};
+
+/**
+ * The Gallery's card (WORLD2.md §13): its photos and films are drawn from GALLERY_PHOTOS and the
+ * films the page passes down, not from `body`. Open from the start (decision G1), not a tour stop (G2).
+ */
+export const GALLERY_CARD: WorldCard = {
+    id: "gallery",
+    zone: "gallery",
+    title: "The gallery",
+    body: "Photos from outside the CV, and the films of three projects.",
+    links: [],
+};
+
 /** Career and story cards. Copy from WORLD.md §7, which is where it is reviewed. */
 const ALL_WORLD_CARDS: WorldCard[] = [
     {
@@ -41,7 +63,7 @@ const ALL_WORLD_CARDS: WorldCard[] = [
     },
     {
         id: "crossing",
-        zone: "ferry",
+        zone: "airport",
         title: "The crossing",
         subtitle: "Taipei → Brisbane",
         // The one card over the §7 limits, which it earns: it answers the question interviewers ask.
@@ -96,13 +118,7 @@ const ALL_WORLD_CARDS: WorldCard[] = [
         body: "Supervisor at a steakhouse in Brisbane, part-time. I served tables, ran the till and dealt with whatever unexpected came up on the floor. It isn't on my CV, so it lives here.",
         links: [],
     },
-    {
-        id: "gallery",
-        zone: "gallery",
-        title: "The gallery",
-        body: "Seven places, seven photographs. Opens at 7 of 7.",
-        links: [],
-    },
+    GALLERY_CARD,
     {
         id: "exit",
         zone: "exit",
@@ -122,8 +138,9 @@ const ALL_WORLD_CARDS: WorldCard[] = [
 export const EXIT_FOOTNOTE = [site.availability, site.workRights].filter(Boolean).join(" · ");
 
 /**
- * One photo per content zone. Captions are drafts in Steven's register (§7); he supplies the
- * photos and the final wording. `src: null` renders an honest empty slot.
+ * The Gallery's seven photos, in the order of its frames (`GALLERY_FRAMES` in src/app/world/gallery.ts):
+ * the headshot first, in the middle of the back wall. Captions are drafts in Steven's register (§7);
+ * he supplies the photos and the final wording. `src: null` renders an honest empty slot.
  */
 export const GALLERY_PHOTOS: GalleryPhoto[] = [
     { src: null, alt: "Steven, headshot", caption: "This is me. Hello." },
@@ -136,9 +153,30 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
 ];
 
 /**
- * The Gallery opens to visitors only once every photo exists. Until then the building stands as
- * scenery: no card, no tour stop, nothing that says "Photo to come" on a public page (§1:
- * finished, or not shipped). Filling in all seven `src` values above switches it on everywhere.
+ * The project films on the Gallery's screen (WORLD2.md §13, decision G3), in the order it shows them.
+ * Everything but the poster comes from each project's own `video:` front matter, so a film's file and
+ * caption are written once. The posters are frames from the films (the Eco Router one is its own).
+ */
+const GALLERY_FILM_REFS: { slug: string; poster: string }[] = [
+    { slug: "club-velvet", poster: "/world/gallery/club-velvet-poster.webp" },
+    { slug: "formosa-bauhaus", poster: "/world/gallery/formosa-bauhaus-poster.webp" },
+    { slug: "eco-router", poster: "/projects/eco-router/film-poster.jpg" },
+];
+
+/** The Gallery's films, from the projects (server side, where the front matter is read). */
+export function galleryFilms(projects: Project[]): GalleryFilm[] {
+    return GALLERY_FILM_REFS.map(({ slug, poster }) => {
+        const p = projects.find((x) => x.slug === slug);
+        if (!p?.video) throw new Error(`[world] the Gallery's film "${slug}" has no project video`);
+        return { slug, title: p.title, src: p.video.src, poster, caption: p.video.caption ?? "", href: caseStudyHref(slug) };
+    });
+}
+
+/**
+ * The Gallery opens to visitors only once every photo exists. Until then the building stands shut,
+ * as scenery: no card, no label, nothing that says "Photo to come" on a public page (§1: finished,
+ * or not shipped). Filling in all seven `src` values above switches it on everywhere
+ * (`scripts/gallery-photos.mjs` makes the files).
  */
 export const GALLERY_READY = GALLERY_PHOTOS.every((p) => p.src !== null);
 

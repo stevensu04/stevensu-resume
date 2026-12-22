@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Color, Mesh, MeshLambertMaterial, NeutralToneMapping, Vector3, type DirectionalLight, type Fog, type HemisphereLight, type Material, type Object3D } from "three";
+import { Color, Mesh, MeshLambertMaterial, NeutralToneMapping, Object3D, Vector3, type DirectionalLight, type Fog, type HemisphereLight, type Material } from "three";
 import { LOOK } from "./look";
 
 /**
@@ -20,8 +20,14 @@ import { LOOK } from "./look";
  * What moves (the ferry, the queue, Olie's head, the turbine, Steven, the buses) is marked
  * `userData.dynamic`, or sits outside the block, and receives shadows without casting them.
  */
-const SHADOW_EXTENT = 88;
-const SUN_AT = new Vector3(...LOOK.sunDirection).normalize().multiplyScalar(150);
+/**
+ * What the shadow map covers, metres from the origin as the sun sees it: right, up, and towards the sun.
+ * Measured from the corners of the two platforms and the tallest things on them (22 Dec 2026), so none of
+ * the map is spent on sky. Twice as wide as it is tall, like the map.
+ */
+const SEEN = { left: -104, right: 160, bottom: -96, top: 60, back: -52, front: 110 };
+const SUN_DISTANCE = 150;
+const SUN_AT = new Vector3(...LOOK.sunDirection).normalize().multiplyScalar(SUN_DISTANCE);
 const FILL_AT = new Vector3(...LOOK.fillDirection).normalize().multiplyScalar(150);
 
 const DAY = { sky: new Color(LOOK.sky), ground: new Color(LOOK.ground), sun: new Color(LOOK.sun), fill: new Color(LOOK.fill), fog: new Color(LOOK.fog) };
@@ -54,8 +60,8 @@ export default function Lighting({ night = false, still = false }: { night?: boo
         const fog = state.scene.fog as Fog | null;
         if (fog) fog.color.lerpColors(DAY.fog, NIGHT.fog, b);
     });
-    // A 2048 map is ~9 cm a texel over the island; phones get 1024 (the shadows are soft anyway).
-    const [mapSize] = useState(() => (window.matchMedia("(pointer: coarse)").matches ? 1024 : 2048));
+    // 4096 × 2048 is ~7 cm a texel over the islands; phones get a quarter of that (the shadows are soft anyway).
+    const [mapSize] = useState<[number, number]>(() => (window.matchMedia("(pointer: coarse)").matches ? [2048, 1024] : [4096, 2048]));
 
     // R3F sets ACES once at creation and only touches tone mapping again if `flat` changes. Neutral
     // keeps the pastel palette close to what was picked.
@@ -78,15 +84,16 @@ export default function Lighting({ night = false, still = false }: { night?: boo
                 color={LOOK.sun}
                 intensity={LOOK.sunIntensity}
                 castShadow
-                shadow-mapSize={[mapSize, mapSize]}
-                shadow-camera-left={-SHADOW_EXTENT}
-                shadow-camera-right={SHADOW_EXTENT}
-                shadow-camera-top={SHADOW_EXTENT}
-                shadow-camera-bottom={-SHADOW_EXTENT}
-                shadow-camera-near={10}
-                shadow-camera-far={330}
+                shadow-mapSize={mapSize}
+                shadow-camera-left={SEEN.left}
+                shadow-camera-right={SEEN.right}
+                shadow-camera-top={SEEN.top}
+                shadow-camera-bottom={SEEN.bottom}
+                shadow-camera-near={SUN_DISTANCE - SEEN.front}
+                shadow-camera-far={SUN_DISTANCE - SEEN.back}
                 // Less normal bias left acne stripes on thin uprights (the noticeboard's legs at eye level).
-                shadow-bias={-0.0006}
+                // The bias is a share of the depth covered: 0.0012 of 162 m is ~0.2 m.
+                shadow-bias={-0.0012}
                 shadow-normalBias={0.09}
                 shadow-radius={3}
             />
@@ -97,10 +104,9 @@ export default function Lighting({ night = false, still = false }: { night?: boo
 /**
  * Marks a static subtree for the baked shadow map and asks for one redraw. Every lit mesh receives
  * (a material shared by a receiver and a non-receiver would recompile every frame); every lit,
- * visible mesh casts unless it or an ancestor is `userData.dynamic`. Rerun it, through `key`,
- * whenever what's mounted changes (the skyline hides when the camera faces it).
+ * visible mesh casts unless it or an ancestor is `userData.dynamic`.
  */
-export function useStaticShadows(root: RefObject<Object3D | null>, key: unknown) {
+export function useStaticShadows(root: RefObject<Object3D | null>) {
     const get = useThree((s) => s.get);
     useEffect(() => {
         const group = root.current;
@@ -112,7 +118,7 @@ export function useStaticShadows(root: RefObject<Object3D | null>, key: unknown)
             o.castShadow = lit && o.visible && !isDynamic(o, group);
         });
         get().gl.shadowMap.needsUpdate = true;
-    }, [get, root, key]);
+    }, [get, root]);
 }
 
 function isLit(m: Material | Material[]): boolean {

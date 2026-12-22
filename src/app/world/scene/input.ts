@@ -1,6 +1,6 @@
 /**
- * Movement input shared by the keyboard and touch (WORLD.md §10: arrows and WASD move). The key map
- * is DECO7381 Team 41's, from `JourneyController.tsx`, reused with permission. The touch joystick
+ * Movement input shared by the keyboard and touch (WASD and ↑↓ walk; ← → turn, `TURN_KEYS`). The key
+ * map is DECO7381 Team 41's, from `JourneyController.tsx`, reused with permission. The touch joystick
  * (WORLD2.md Phase 3) writes the analog stick: x to the right, y forward, each −1…1.
  */
 export type KeyControl = "forward" | "backward" | "left" | "right" | "run";
@@ -14,12 +14,13 @@ export const KEY_MAP: Record<string, KeyControl> = {
     KeyS: "backward",
     ArrowDown: "backward",
     KeyA: "left",
-    ArrowLeft: "left",
     KeyD: "right",
-    ArrowRight: "right",
     ShiftLeft: "run",
     ShiftRight: "run",
 };
+
+/** Turning the view, −1 to the left and 1 to the right. */
+export const TURN_KEYS: Record<string, -1 | 1> = { ArrowLeft: -1, ArrowRight: 1 };
 
 /** What the avatar should be doing this frame; Player writes it, Avatar reads it. */
 export type Motion = {

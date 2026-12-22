@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { WorldCard } from "@/lib/world";
+import type { GalleryFilm, WorldCard } from "@/lib/world";
 import { EXIT_FOOTNOTE } from "@/lib/world";
 import { ZONES } from "./zones";
 import { OBJECTS } from "./objects";
+import GalleryMedia from "./GalleryMedia";
 
 /**
  * The world without WebGL (WORLD.md §10): an ordered list of zones and their cards, in route order.
@@ -14,11 +15,14 @@ import { OBJECTS } from "./objects";
  */
 export default function WorldList({
     cards,
+    films,
     visible,
     reason,
     onRetry,
 }: {
     cards: WorldCard[];
+    /** The Gallery's films (WORLD2.md §13), shown in its card as in the panel. */
+    films: GalleryFilm[];
     visible: boolean;
     reason?: "no-webgl" | "slow" | "chosen";
     onRetry?: () => void;
@@ -73,6 +77,11 @@ export default function WorldList({
                                             {card.subtitle && <span className="text-gray-500"> · {card.subtitle}</span>}
                                         </h4>
                                         <p className="mt-1 text-sm leading-relaxed text-gray-600">{card.body}</p>
+                                        {card.id === "gallery" && (
+                                            <div className="mt-3">
+                                                <GalleryMedia films={films} shown={visible} />
+                                            </div>
+                                        )}
                                         {card.id === "exit" && EXIT_FOOTNOTE && <p className="mt-1 text-xs font-semibold text-gray-500">{EXIT_FOOTNOTE}</p>}
                                         {card.links.length > 0 && (
                                             <ul className="mt-2 flex flex-wrap gap-x-4">

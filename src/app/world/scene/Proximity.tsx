@@ -4,6 +4,10 @@ import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Vector3 } from "three";
 import type { WorldObject } from "../objects";
+import type { GroundRect } from "./walk";
+
+/** An object Explore can face; `within`, if set, is where Steven must stand for it to count (inside a room). */
+export type Facable = Pick<WorldObject, "id" | "x" | "z" | "w" | "d"> & { within?: GroundRect };
 import type { View } from "./CameraRig";
 
 /**
@@ -25,7 +29,7 @@ export default function Proximity({
     player: RefObject<Vector3>;
     viewAzimuthRef: RefObject<number>;
     view: View;
-    objects: WorldObject[];
+    objects: Facable[];
     /** Aboard a bus: nothing to open from a seat. */
     paused: boolean;
     onTarget: (id: string | null) => void;
@@ -47,6 +51,8 @@ export default function Proximity({
         let best: string | null = null;
         let bestScore = Infinity;
         for (const o of objects) {
+            const r = o.within;
+            if (r && (p.x < r.minX || p.x > r.maxX || p.z < r.minZ || p.z > r.maxZ)) continue;
             const dx = o.x - p.x;
             const dz = o.z - p.z;
             const edge = Math.hypot(Math.max(Math.abs(dx) - o.w / 2, 0), Math.max(Math.abs(dz) - o.d / 2, 0));

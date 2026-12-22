@@ -19,23 +19,24 @@ import {
     type BufferGeometry,
     type Group,
 } from "three";
-import { SOUTH_BANK } from "../zones";
+import { BEACH, LETTERS, WHEEL } from "../land";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
- * South Bank (27 Nov 2026, Steven's request): the strip the island grew past the night street, with
- * three of Brisbane's landmarks. Scenery only, like Taipei 101 (WORLD.md §4 rule 4: a city landmark
+ * South Bank (27 Nov 2026, Steven's request), on the southern island since 22 Dec 2026, on the river
+ * facing the city as the real one does: three of Brisbane's landmarks. Scenery only, like Taipei 101 (WORLD.md §4 rule 4: a city landmark
  * is not a brand): no zone, no card, no number.
  *
  * - **Streets Beach**, the man-made lagoon beach: white sand, a turquoise lagoon edged in stone, palm
- *   trees, umbrellas and towels, the red-and-yellow lifesaving flags, and a few swimmers bobbing.
+ *   trees, umbrellas and towels, the red-and-yellow lifesaving flags, and a few swimmers bobbing. Its short end is
+ *   on the river (`BEACH`, land.ts).
  * - **The BRISBANE letters**, chunky and each its own colours, as the real sign's are (the real panels
  *   are artists' work, so these are plain colour blocks, not copies). Facing south, the default
  *   camera's side, so they read like the island's title.
- * - **The Wheel of Brisbane** at the west end, white, its gondolas staying level as it turns (one turn
- *   in two minutes; still under reduced motion). West, because the camera looks from the south-east:
- *   a 23 m wheel at the east end would stand between the camera and the whole block.
+ * - **The Wheel of Brisbane** on the river at the west end, white, its gondolas staying level as it turns
+ *   (one turn in two minutes; still under reduced motion). West, because the camera looks from the
+ *   south-east: a 23 m wheel at the east end would stand between the camera and the city.
  *
  * Draw calls: one merged static mesh, the turning wheel, its gondolas (instanced) and the swimmers.
  */
@@ -129,8 +130,16 @@ function sunbather(x: number, z: number, rot: number, suit: string, skin: string
     return local.map((g) => g.rotateY(rot).translate(x, 0, z));
 }
 
+/**
+ * The sand and the lagoon as they were drawn, running east to west; `beach()` then turns the whole thing a
+ * quarter and carries its middle to `BEACH`.
+ */
+const SAND_BOX = { minX: -23, maxX: 11, minZ: 59.5, maxZ: 79.5 };
+const LAGOON_BOX = { minX: -17, maxX: 5, minZ: 63.5, maxZ: 73.5 };
+const MIDDLE = { x: (SAND_BOX.minX + SAND_BOX.maxX) / 2, z: (SAND_BOX.minZ + SAND_BOX.maxZ) / 2 };
+
 function beach(): BufferGeometry[] {
-    const { sand, lagoon } = SOUTH_BANK;
+    const [sand, lagoon] = [SAND_BOX, LAGOON_BOX];
     const out: BufferGeometry[] = [
         pad(sand.minX, sand.maxX, sand.minZ, sand.maxZ, 3.5, 0.04, SAND),
         // The lagoon: a stone rim, then the water in two depths.
@@ -150,7 +159,7 @@ function beach(): BufferGeometry[] {
         [9.5, 71, 0.2, 1.4],
     ];
     palms.forEach(([x, z, lean, turn], i) => out.push(...palm(x, z, lean, turn, 4.8 + (i % 3) * 0.6)));
-    // Umbrellas and towels on the sand between the lagoon and the night street, and below it.
+    // Umbrellas and towels on the sand along both of the lagoon's long sides.
     out.push(...umbrella(-13, 61.2, "#e85a4f", WHITE, "#2f80ed"));
     out.push(...umbrella(-6.5, 61.4, "#f2c230", WHITE, "#e85a9b"));
     out.push(...umbrella(1.5, 61.3, "#2f80ed", WHITE, "#f2c230"));
@@ -163,18 +172,19 @@ function beach(): BufferGeometry[] {
     out.push(...sunbather(-15.5, 76.4, -0.1, "#2f80ed", "#c98d64"));
     out.push(...sunbather(6.5, 66, 1.4, "#f2c230", "#e8b48f"));
     out.push(...sunbather(7, 69.5, 1.6, "#3fb37f", "#a8724c"));
+    out.forEach((g) => g.translate(-MIDDLE.x, 0, -MIDDLE.z).rotateY(Math.PI / 2).translate(BEACH.x, 0, BEACH.z));
     return out;
 }
 
-/** Swimmers: heads and shoulders in the lagoon, bobbing gently. */
-const SWIMMERS: [number, number, number][] = [
+/** Swimmers: heads and shoulders in the lagoon, bobbing gently (placed as the beach is drawn, then turned with it). */
+const SWIMMERS = ([
     [-12, 66.5, 0],
     [-9, 69.5, 1.3],
     [-4.5, 67, 2.4],
     [-1, 71, 3.6],
     [2, 66.8, 4.8],
     [-14.5, 71.2, 5.9],
-];
+] as [number, number, number][]).map(([x, z, phase]): [number, number, number] => [BEACH.x + z - MIDDLE.z, BEACH.z - x + MIDDLE.x, phase]);
 
 /* ---------------------------------------------------------------- the letters */
 
@@ -203,7 +213,7 @@ const CELL = 0.5;
 const DEPTH = 0.55;
 
 function letters(): BufferGeometry[] {
-    const { x0, z } = SOUTH_BANK.letters;
+    const { x0, z } = LETTERS;
     const out: BufferGeometry[] = [];
     let x = x0;
     [..."BRISBANE"].forEach((ch, i) => {
@@ -225,9 +235,6 @@ function letters(): BufferGeometry[] {
     return out;
 }
 
-/** The letters' overall length, for the walk grid (placements.ts). */
-export const LETTERS_LENGTH = [..."BRISBANE"].reduce((n, ch) => n + GLYPHS[ch][0].length * CELL + 0.45, -0.45);
-
 /* ---------------------------------------------------------------- the Wheel */
 
 const GONDOLAS = 24;
@@ -237,7 +244,7 @@ const TURN_SECONDS = 120;
 
 /** The parts that turn: the rim (two rings), the spokes and the hub, built in the wheel's own plane. */
 function wheelRotor(): BufferGeometry {
-    const { radius } = SOUTH_BANK.wheel;
+    const { radius } = WHEEL;
     const parts: BufferGeometry[] = [];
     for (const dz of [-0.6, 0.6]) parts.push(paint(new TorusGeometry(radius, 0.16, 5, 64).translate(0, 0, dz), WHITE));
     for (let i = 0; i < GONDOLAS; i++) {
@@ -257,7 +264,7 @@ function wheelRotor(): BufferGeometry {
 
 /** What stands still: the A-frame legs either side, a paved plaza and the ticket booth. */
 function wheelBase(): BufferGeometry[] {
-    const { x, z, hub } = SOUTH_BANK.wheel;
+    const { x, z, hub } = WHEEL;
     const local: BufferGeometry[] = [];
     // Two A-frames, one each side of the wheel, from the hub out to the ground.
     for (const side of [-1.6, 1.6])
@@ -318,7 +325,7 @@ export default function SouthBank({ still }: { still: boolean }) {
     const scratch = useMemo(() => ({ o: new Object3D(), m: new Matrix4() }), []);
 
     useFrame((state, dt) => {
-        const { x, z, radius, hub } = SOUTH_BANK.wheel;
+        const { x, z, radius, hub } = WHEEL;
         if (!still) angle.current += (Math.min(dt, 0.1) * Math.PI * 2) / TURN_SECONDS;
         if (rotor.current) rotor.current.rotation.z = angle.current;
         // Gondolas ride the rim but hang level: positions turn with the wheel, rotations don't.
@@ -351,7 +358,7 @@ export default function SouthBank({ still }: { still: boolean }) {
         }
     });
 
-    const { x, z, hub } = SOUTH_BANK.wheel;
+    const { x, z, hub } = WHEEL;
     return (
         <>
             <mesh geometry={statics} material={material} raycast={() => null} />

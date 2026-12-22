@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, BufferAttribute as Attribute, BufferGeometry as Geometry, CanvasTexture, DoubleSide, PlaneGeometry, PointsMaterial, Box3, RepeatWrapping, SRGBColorSpace, BoxGeometry, MeshLambertMaterial, type BufferGeometry, type Group, Vector3, MeshBasicMaterial, type BufferAttribute, Matrix4, Quaternion, type InstancedMesh, type Mesh, type Points } from "three";
+import { AdditiveBlending, BufferAttribute as Attribute, BufferGeometry as Geometry, CanvasTexture, DoubleSide, PlaneGeometry, PointsMaterial, Box3, RepeatWrapping, SRGBColorSpace, BoxGeometry, MeshLambertMaterial, type BufferGeometry, Vector3, MeshBasicMaterial, type BufferAttribute, Matrix4, Quaternion, type InstancedMesh, type Mesh, type Points } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 import { PALETTE } from "./Props";
 import { nearestFree, type Nav } from "./nav";
-import { BUS_BODY, BUS_FLOOR, type RideInfo, type RideState } from "./ride";
+import { BUS_BODY, BUS_FLOOR, BUS_REACH, carrier, type RideInfo, type RideState } from "./ride";
+import { BELLOWS, CARS, FRONT_DOOR, NOSE, ROUTE_A, ROUTE_B, TOTAL, articulate, roomBefore, type Pose, type Route } from "../busRoute";
+import { STOPS } from "../land";
 import { RING } from "../zones";
 
 /**
@@ -19,7 +22,8 @@ import { RING } from "../zones";
  *
  * Two buses run the ring that the north street, the south street and the two connectors make
  * (zones.ts `RING`), one each way, driving on the left as Brisbane does: bus A goes clockwise in the
- * outer lane, bus B anticlockwise in the inner lane. Each stops at a shelter on both streets, pulling
+ * outer lane, and crosses the Story Bridge to the airport and South Bank on the way (since 22 Dec 2026);
+ * bus B goes anticlockwise in the inner lane. Each stops at a shelter on both streets, pulling
  * in with its front door at the shelter, and waits for Steven if he is in its lane ahead. The three
  * cars follow the road separately, so the bus bends round the corners instead of swinging wide.
  * Under reduced motion each stands at its first stop.
@@ -29,19 +33,11 @@ import { RING } from "../zones";
  * round with the camera inside. The inside is part of each car's geometry (floor, seats, poles, open
  * windows): from outside the shell hides it, from inside the shell's back faces are culled, so the
  * same boxes serve both.
+ *
+ * Draw calls for the two buses together: the three cars, the bellows and the shadows under them (one each, so
+ * five), a screen each, and two for all the headlights at night. The shelters are batched with the other models.
  */
 
-/** Lane centres are this far either side of a road's centreline, and the corners are this round. */
-const LANE = 1.7;
-const BEND = { a: 6.5, b: 3.5 };
-
-/** Rear to front: the long car carries the cab. */
-const CARS = [3.8, 4.4, 8];
-const BELLOWS = 0.9;
-const TOTAL = CARS.reduce((a, b) => a + b, 0) + BELLOWS * (CARS.length - 1);
-const NOSE = TOTAL / 2;
-/** The front door, measured back from the nose. */
-const FRONT_DOOR = 1.3;
 const CRUISE = 8;
 const ACCEL = 3;
 const DWELL = 4;
@@ -63,107 +59,19 @@ const METRO = {
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) =>
     paint(new BoxGeometry(w, h, d).translate(x, y, z), color);
 
-/* ---------------------------------------------------------------- the route */
-
-type Pt = [number, number];
-type Segment = { len: number; at: (s: number) => { x: number; z: number; hx: number; hz: number } };
-
-/**
- * A closed route through `way` (a rectangle's corners, walked in order), with each corner rounded by a
- * quarter circle of radius r. Returns the segments and the total length.
- */
-function route(way: Pt[], r: number): { segments: Segment[]; length: number } {
-    const n = way.length;
-    const dir = (i: number): Pt => {
-        const [ax, az] = way[i];
-        const [bx, bz] = way[(i + 1) % n];
-        const l = Math.hypot(bx - ax, bz - az);
-        return [(bx - ax) / l, (bz - az) / l];
-    };
-    const segments: Segment[] = [];
-    for (let i = 0; i < n; i++) {
-        const d = dir(i);
-        const [ax, az] = way[i];
-        const [bx, bz] = way[(i + 1) % n];
-        // The straight run, trimmed by r at both ends.
-        const x0 = ax + d[0] * r;
-        const z0 = az + d[1] * r;
-        const len = Math.hypot(bx - ax, bz - az) - 2 * r;
-        segments.push({ len, at: (s) => ({ x: x0 + d[0] * s, z: z0 + d[1] * s, hx: d[0], hz: d[1] }) });
-        // The arc at the next corner, from heading d to the heading after it.
-        const dOut = dir((i + 1) % n);
-        const cx = bx - d[0] * r + dOut[0] * r;
-        const cz = bz - d[1] * r + dOut[1] * r;
-        const a: Pt = [-dOut[0], -dOut[1]];
-        const b: Pt = d;
-        segments.push({
-            len: (Math.PI / 2) * r,
-            at: (s) => {
-                const t = (s / ((Math.PI / 2) * r)) * (Math.PI / 2);
-                const c = Math.cos(t);
-                const sn = Math.sin(t);
-                return {
-                    x: cx + r * (a[0] * c + b[0] * sn),
-                    z: cz + r * (a[1] * c + b[1] * sn),
-                    hx: -a[0] * sn + b[0] * c,
-                    hz: -a[1] * sn + b[1] * c,
-                };
-            },
-        });
-    }
-    return { segments, length: segments.reduce((sum, s) => sum + s.len, 0) };
-}
-
-type Pose = { x: number; z: number; hx: number; hz: number };
-type Route = ReturnType<typeof route> & { place: (u: number) => Pose };
-
-function makeRoute(way: Pt[], r: number): Route {
-    const base = route(way, r);
-    return {
-        ...base,
-        place: (u) => {
-            let s = ((u % base.length) + base.length) % base.length;
-            for (const seg of base.segments) {
-                if (s <= seg.len) return seg.at(s);
-                s -= seg.len;
-            }
-            return base.segments[0].at(0);
-        },
-    };
-}
-
-const { west, east, north, south } = RING;
-/** Bus A: clockwise, in the outer lanes (the left-hand side of the road for it). */
-const ROUTE_A = makeRoute(
-    [
-        [west - LANE, north - LANE],
-        [east + LANE, north - LANE],
-        [east + LANE, south + LANE],
-        [west - LANE, south + LANE],
-    ],
-    BEND.a,
-);
-/** Bus B: anticlockwise, in the inner lanes. */
-const ROUTE_B = makeRoute(
-    [
-        [east - LANE, north + LANE],
-        [west + LANE, north + LANE],
-        [west + LANE, south - LANE],
-        [east - LANE, south - LANE],
-    ],
-    BEND.b,
-);
-
+const { north, south } = RING;
 /**
  * A shelter at each stop, facing the road. `face` is +1 when the road is to its south (+z), −1 when
- * it is to its north. The two on the north street stood alone before the ring; the two on the night
- * street are new.
+ * it is to its north; `turn` turns it for a road that runs north to south.
  */
-const SHELTERS = [
-    { x: -14, z: north - 5.3, face: 1, name: "North Street · UQ corner" }, // eastbound: bus A
+const SHELTERS: { x: number; z: number; face: number; name: string; turn?: number }[] = [
+    { x: -14, z: north - 5.3, face: 1, name: "North Street · UQ Library" }, // eastbound: bus A
     { x: -20, z: north + 5.3, face: -1, name: "North Street · Open-source shed" }, // westbound: bus B
     { x: 6, z: south - 5.3, face: 1, name: "Night Street · Seoul Garden" }, // eastbound: bus B
     { x: 16, z: south + 5.3, face: -1, name: "Night Street · D.W. Steakhouse" }, // westbound: bus A
+    // Past the bridge: bus A. The road is to the airport shelter's south, and to South Bank's east.
+    { ...STOPS.airport, face: 1, name: "Airport Drive · Brisbane Airport" },
+    { ...STOPS.southBank, face: 1, name: "South Bank · Streets Beach", turn: Math.PI / 2 },
 ];
 type Shelter = (typeof SHELTERS)[number];
 
@@ -180,7 +88,7 @@ function stopAt(route: Route, shelter: Shelter): number {
 }
 
 const BUSES = [
-    { route: ROUTE_A, stops: [SHELTERS[0], SHELTERS[3]] },
+    { route: ROUTE_A, stops: [SHELTERS[0], SHELTERS[3], ...SHELTERS.slice(4)] },
     { route: ROUTE_B, stops: [SHELTERS[1], SHELTERS[2]] },
 ].map(({ route, stops }) => ({
     route,
@@ -194,8 +102,11 @@ const BUSES = [
  * in front of the roof can be blocked; landing on a blocked cell would leave him unable to take a step.
  */
 function alightPoint(shelter: Shelter, nav: Nav | null): [number, number] {
-    const x = shelter.x - 0.3;
-    const z = shelter.z + shelter.face * 1.4; // 2.2 m from the lane, so the bus doesn't wait for him
+    // Towards the road, and out of the lane, so the bus doesn't wait for him. The two shelters past the bridge
+    // stand closer to it (land.ts STOPS).
+    const out = shelter.z > south + 10 ? 1.05 : 1.4;
+    const x = shelter.x + (shelter.turn ? Math.sign(shelter.turn) * out : -0.3);
+    const z = shelter.z + (shelter.turn ? 0 : shelter.face * out);
     return (nav && nearestFree(nav, x, z)) || [x, z];
 }
 
@@ -424,8 +335,8 @@ function busPieces(): { geometry: BufferGeometry; offset: number }[] {
     front.push(box(0.09, 0.14, 2.4, NOSE + 0.04, 0.9, 0, METRO.blue));
     front.push(box(0.09, 0.28, 1.7, NOSE + 0.04, 2.95, 0, "#f0a92e"));
     for (const z of [-0.95, 0.95]) front.push(box(0.08, 0.16, 0.36, NOSE + 0.05, 0.62, z, "#fff6d8"));
-    // The "Brisbane Metro" panel behind the front door, on both sides.
-    for (const side of [-1, 1]) front.push(box(2, 0.32, 0.03, NOSE - 3.4, 2.15, side * 1.275, METRO.blue));
+    // The "Brisbane Metro" panel between the two doors, on both sides.
+    for (const side of [-1, 1]) front.push(box(1.85, 0.32, 0.03, NOSE - 2.95, 2.15, side * 1.275, METRO.blue));
 
     const pieces: { geometry: BufferGeometry; offset: number }[] = [];
     cars.forEach((parts, i) => pieces.push({ geometry: mergeParts(parts).translate(-centres[i], 0, 0), offset: centres[i] }));
@@ -433,60 +344,20 @@ function busPieces(): { geometry: BufferGeometry; offset: number }[] {
     return pieces;
 }
 
-/**
- * Where each piece of an articulated bus is (27 Nov 2026), in `busPieces` order: the cars rear to
- * front, then the bellows. Worked back from the nose: each car's front and rear ends both sit on the
- * route, a straight car-length apart, and each bellows spans the gap from one car's rear to the next
- * car's front. So the joints stay joined and the bus folds round a bend, where placing every piece
- * by its own centre's tangent pulled the cars apart (they looked as if the bus were coming apart).
- */
-function articulate(route: Route, u: number): Pose[] {
-    const cars: Pose[] = [];
-    const bellows: Pose[] = [];
-    let front = u + NOSE;
-    let pf = route.place(front);
-    /** The route distance behind `sf` whose point is a straight `len` from `p`. */
-    const behind = (sf: number, p: Pose, len: number) => {
-        let sr = sf - len;
-        for (let k = 0; k < 4; k++) {
-            const q = route.place(sr);
-            sr -= len - Math.hypot(p.x - q.x, p.z - q.z);
-        }
-        return sr;
-    };
-    const span = (a: Pose, b: Pose): Pose => {
-        const dx = a.x - b.x;
-        const dz = a.z - b.z;
-        const d = Math.hypot(dx, dz) || 1;
-        return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, hx: dx / d, hz: dz / d };
-    };
-    for (let i = CARS.length - 1; i >= 0; i--) {
-        const rear = behind(front, pf, CARS[i]);
-        const pr = route.place(rear);
-        cars[i] = span(pf, pr);
-        if (i > 0) {
-            const next = behind(rear, pr, BELLOWS);
-            const pn = route.place(next);
-            bellows[i - 1] = span(pr, pn);
-            front = next;
-            pf = pn;
-        }
-    }
-    return [...cars, ...bellows];
-}
-
 /** A shelter at each stop, with a bench and a bus-stop sign. */
 function shelterGeometry(): BufferGeometry {
     return mergeParts(
-        SHELTERS.flatMap(({ x, z, face }) => [
-            box(3, 0.12, 1.2, x, 2.5, z, PALETTE.slate),
-            box(2.9, 2.1, 0.06, x, 1.4, z - face * 0.55, "#9fc4e8"),
-            box(0.1, 2.5, 0.1, x - 1.4, 1.25, z - face * 0.5, PALETTE.slate),
-            box(0.1, 2.5, 0.1, x + 1.4, 1.25, z - face * 0.5, PALETTE.slate),
-            box(2.2, 0.1, 0.45, x, 0.5, z - face * 0.25, PALETTE.wood),
-            box(0.08, 2.6, 0.08, x + 2, 1.3, z + face * 0.4, PALETTE.slate),
-            box(0.5, 0.6, 0.06, x + 2, 2.5, z + face * 0.4, "#3fbf6a"),
-        ]),
+        SHELTERS.flatMap(({ x, z, face, turn }) =>
+            [
+                box(3, 0.12, 1.2, 0, 2.5, 0, PALETTE.slate),
+                box(2.8, 2.1, 0.06, 0, 1.4, -face * 0.55, "#9fc4e8"), // ends inside the posts, not flush with them
+                box(0.1, 2.5, 0.1, -1.4, 1.25, -face * 0.5, PALETTE.slate),
+                box(0.1, 2.5, 0.1, 1.4, 1.25, -face * 0.5, PALETTE.slate),
+                box(2.2, 0.1, 0.45, 0, 0.5, -face * 0.25, PALETTE.wood),
+                box(0.08, 2.6, 0.08, 2, 1.3, face * 0.4, PALETTE.slate),
+                box(0.5, 0.6, 0.06, 2, 2.5, face * 0.4, "#3fbf6a"),
+            ].map((g) => (turn ? g.rotateY(turn) : g).translate(x, 0, z)),
+        ),
     );
 }
 
@@ -511,16 +382,16 @@ function doorDistance(bus: Bus, st: BusState, p: Vector3): number {
 /** The stop the bus is standing at (or has just left): `served` is always the one after it. */
 const lastStop = (bus: Bus, st: BusState) => bus.stops[(st.served + bus.stops.length - 1) % bus.stops.length];
 
-const SCREEN_PLANE = new PlaneGeometry(SCREEN.w - 0.06, (SCREEN.w - 0.06) * (CANVAS.h / CANVAS.w));
-
 /** The front car's live display, on both faces of its screen box so it reads from either end of the car. */
-function Screen({ material }: { material: MeshBasicMaterial }) {
-    return (
-        <>
-            <mesh geometry={SCREEN_PLANE} material={material} position={[SCREEN_X - 0.034, SCREEN.y, 0]} rotation-y={-Math.PI / 2} raycast={() => null} />
-            <mesh geometry={SCREEN_PLANE} material={material} position={[SCREEN_X + 0.034, SCREEN.y, 0]} rotation-y={Math.PI / 2} raycast={() => null} />
-        </>
-    );
+const SCREEN_FACES = mergeGeometries(
+    [-1, 1].map((side) => new PlaneGeometry(SCREEN.w - 0.06, (SCREEN.w - 0.06) * (CANVAS.h / CANVAS.w)).rotateY((side * Math.PI) / 2).translate(SCREEN_X + side * 0.034, SCREEN.y, 0)),
+);
+
+/** The shelters stand still, so Stage.tsx draws them, in the block's one batched mesh. */
+export function Shelters() {
+    const geometry = useMemo(() => shelterGeometry(), []);
+    const material = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
+    return <mesh geometry={geometry} material={material} raycast={() => null} />;
 }
 
 /* ---------------------------------------------------------------- the bellows and the headlights */
@@ -530,7 +401,7 @@ function Screen({ material }: { material: MeshBasicMaterial }) {
  * joins, the rear face of one car and the front face of the next, so on a bend its outside stretches
  * and its inside squeezes and no gap opens. A rigid box between angled cars left wedges of daylight
  * at the joints, which from inside looked like the bus coming apart. Four quads per joint: two walls,
- * the roof and the floor inside.
+ * the roof and the floor inside. One geometry holds every bus's.
  */
 const BELLOWS_HALF_W = 1.17;
 const BELLOWS_Y = [0.45, 3.05] as const;
@@ -539,11 +410,12 @@ const JOINTS = CARS.length - 1;
 
 function bellowsGeometry(): Geometry {
     const g = new Geometry();
-    const verts = JOINTS * QUADS_PER_JOINT * 4;
+    const quads = BUSES.length * JOINTS * QUADS_PER_JOINT;
+    const verts = quads * 4;
     g.setAttribute("position", new Attribute(new Float32Array(verts * 3), 3));
     const uv = new Float32Array(verts * 2);
     const index: number[] = [];
-    for (let q = 0; q < JOINTS * QUADS_PER_JOINT; q++) {
+    for (let q = 0; q < quads; q++) {
         uv.set([0, 0, 1, 0, 1, 1, 0, 1], q * 8);
         const o = q * 4;
         index.push(o, o + 1, o + 2, o, o + 2, o + 3);
@@ -570,12 +442,12 @@ function ribTexture(): CanvasTexture {
     return t;
 }
 
-/** Writes the joints between consecutive cars (poses from `articulate`, cars rear to front). */
-function shapeBellows(g: Geometry, poses: Pose[]) {
+/** Writes the joints between bus `bi`'s consecutive cars (poses from `articulate`, cars rear to front). */
+function shapeBellows(g: Geometry, bi: number, poses: Pose[]) {
     const pos = g.getAttribute("position") as BufferAttribute;
     const [y0, y1] = BELLOWS_Y;
     const yf = BUS_FLOOR - 0.02;
-    let v = 0;
+    let v = bi * JOINTS * QUADS_PER_JOINT * 4;
     const put = (x: number, y: number, z: number) => pos.setXYZ(v++, x, y, z);
     for (let j = 0; j < JOINTS; j++) {
         // Face A: the rear of car j + 1. Face B: the front of car j.
@@ -610,8 +482,6 @@ function shapeBellows(g: Geometry, poses: Pose[]) {
         put(ax - arx * F, yf, az - arz * F);
     }
     pos.needsUpdate = true;
-    g.computeVertexNormals();
-    g.computeBoundingSphere();
 }
 
 /** A soft round glow, white at the heart. */
@@ -657,15 +527,19 @@ function beamTexture(): CanvasTexture {
 
 /** In the front car's own frame: its nose is +x, CARS[last] / 2 from its centre. */
 const NOSE_LOCAL = CARS[CARS.length - 1] / 2;
+const LAMPS = [0.95, -0.95].map((z) => new Vector3(NOSE_LOCAL + 0.15, 0.62, z));
+const lampMatrix = new Matrix4();
+const lampAt = new Vector3();
 
 /**
  * Headlights, on at night (27 Nov 2026): a glow at each lamp and their light spread on the road ahead.
- * Inside the front car's group, so they turn and stop with it. Fades in with the night, like the lamps.
+ * They follow the front cars (`cars`, whose matrices Transit's frame has just written), so they turn and stop
+ * with them. They fade in with the night, like the street lamps.
  */
-function HeadLights({ night, still }: { night: boolean; still: boolean }) {
+function HeadLights({ night, still, cars }: { night: boolean; still: boolean; cars: RefObject<InstancedMesh | null> }) {
     const assets = useMemo(() => {
         const halo = new Geometry();
-        halo.setAttribute("position", new Attribute(new Float32Array([NOSE_LOCAL + 0.15, 0.62, 0.95, NOSE_LOCAL + 0.15, 0.62, -0.95]), 3));
+        halo.setAttribute("position", new Attribute(new Float32Array(BUSES.length * LAMPS.length * 3), 3));
         return {
             halo,
             haloMat: new PointsMaterial({ map: glowTexture(), size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, toneMapped: false }),
@@ -674,25 +548,34 @@ function HeadLights({ night, still }: { night: boolean; still: boolean }) {
         };
     }, []);
     const haloRef = useRef<Points>(null);
-    const beamRef = useRef<Mesh>(null);
+    const beamRef = useRef<InstancedMesh>(null);
     const blend = useRef(night ? 1 : 0);
     useFrame((_, dt) => {
         const goal = night ? 1 : 0;
         blend.current = still ? goal : blend.current + Math.max(-dt, Math.min(dt, goal - blend.current)) * 0.8;
         const b = blend.current;
-        if (haloRef.current) {
-            haloRef.current.visible = b > 0.01;
-            (haloRef.current.material as PointsMaterial).opacity = b;
+        const [halo, beam, fronts] = [haloRef.current, beamRef.current, cars.current];
+        if (!halo || !beam || !fronts) return;
+        halo.visible = beam.visible = b > 0.01;
+        if (!halo.visible) return;
+        (halo.material as PointsMaterial).opacity = b;
+        (beam.material as MeshBasicMaterial).opacity = b * 0.55;
+        const at = halo.geometry.getAttribute("position") as BufferAttribute;
+        for (let bi = 0; bi < BUSES.length; bi++) {
+            fronts.getMatrixAt(bi, lampMatrix);
+            beam.setMatrixAt(bi, lampMatrix);
+            LAMPS.forEach((lamp, i) => {
+                lampAt.copy(lamp).applyMatrix4(lampMatrix);
+                at.setXYZ(bi * LAMPS.length + i, lampAt.x, lampAt.y, lampAt.z);
+            });
         }
-        if (beamRef.current) {
-            beamRef.current.visible = b > 0.01;
-            (beamRef.current.material as MeshBasicMaterial).opacity = b * 0.55;
-        }
+        at.needsUpdate = true;
+        beam.instanceMatrix.needsUpdate = true;
     });
     return (
         <>
             <points ref={haloRef} geometry={assets.halo} material={assets.haloMat} frustumCulled={false} raycast={() => null} />
-            <mesh ref={beamRef} geometry={assets.beam} material={assets.beamMat} raycast={() => null} />
+            <instancedMesh ref={beamRef} args={[assets.beam, assets.beamMat, BUSES.length]} frustumCulled={false} raycast={() => null} />
         </>
     );
 }
@@ -701,6 +584,7 @@ const BLOB = new MeshBasicMaterial({ color: "#1f2937", transparent: true, opacit
 /** One unit plane, instanced once per car (WORLD2.md Phase 5: one draw call for every bus shadow). */
 const BLOB_PLANE = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const blobMatrix = new Matrix4();
+const pieceMatrix = new Matrix4();
 
 export default function Transit({
     still,
@@ -728,10 +612,9 @@ export default function Transit({
     onAlight: (x: number, z: number) => void;
 }) {
     const pieces = useMemo(() => busPieces(), []);
-    const shelters = useMemo(() => shelterGeometry(), []);
     const material = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
-    // The stretching bellows: one mesh per bus, both joints, reshaped every frame (shapeBellows).
-    const bellowsGeos = useMemo(() => BUSES.map(() => bellowsGeometry()), []);
+    // The stretching bellows: one mesh for every bus's joints, reshaped every frame (shapeBellows).
+    const bellowsGeo = useMemo(() => bellowsGeometry(), []);
     const bellowsMat = useMemo(() => withWorldShader(new MeshLambertMaterial({ map: ribTexture(), side: DoubleSide })), []);
     // One next-stop display per bus: a canvas, its texture and an unlit material (a screen glows).
     const screens = useMemo(
@@ -755,8 +638,10 @@ export default function Transit({
             }),
         [screens],
     );
-    // One group per piece per bus, moved every frame.
-    const groups = useRef<(Group | null)[][]>(BUSES.map(() => []));
+    // Each kind of car is one instanced mesh, an instance per bus, moved every frame; the screens follow the front cars.
+    const carMeshes = useRef<(InstancedMesh | null)[]>([]);
+    const frontCars = useRef<InstancedMesh>(null);
+    const screenMeshes = useRef<(Mesh | null)[]>([]);
     const states = useRef<BusState[]>(BUSES.map((b) => ({ u: b.stops[0].at, v: 0, dwell: 1.5, served: 1, hold: 0 })));
     // The rider: whether he has pulled the cord, a short lockout after stepping down (so one press can't
     // board the bus he just left), and the last status reported.
@@ -796,8 +681,8 @@ export default function Transit({
         const ride = rideRef.current;
         const p = player.current;
         const rs = rider.current;
-        const riding = ride.bus >= 0;
-        const live = canBoard && !still;
+        const riding = carrier(ride) >= 0; // on a bus, or over the road in the plane: no bus waits for him
+        const live = canBoard && !still && !ride.seat;
         rs.lockout = Math.max(0, rs.lockout - dt);
 
         BUSES.forEach((bus, bi) => {
@@ -816,12 +701,7 @@ export default function Transit({
                     const next = bus.stops[st.served].at;
                     const toStop = (next - st.u + bus.route.length) % bus.route.length;
                     let room = toStop;
-                    if (p && !riding) {
-                        const nose = bus.route.place(st.u + NOSE);
-                        const ahead = (p.x - nose.x) * nose.hx + (p.z - nose.z) * nose.hz;
-                        const aside = Math.abs((p.x - nose.x) * nose.hz - (p.z - nose.z) * nose.hx);
-                        if (aside < 2 && ahead > -NOSE && ahead < 10) room = Math.min(room, Math.max(0, ahead - 1.5));
-                    }
+                    if (p && !riding) room = Math.min(room, roomBefore(bus.route, st.u, p.x, p.z, BUS_REACH));
                     const target = Math.min(CRUISE, Math.sqrt(2 * ACCEL * Math.max(0, room)));
                     st.v = st.v < target ? Math.min(target, st.v + ACCEL * dt) : target;
                     const step = Math.min(st.v * dt, toStop);
@@ -835,19 +715,19 @@ export default function Transit({
                 }
             }
             const poses = articulate(bus.route, st.u);
-            shapeBellows(bellowsGeos[bi], poses);
+            shapeBellows(bellowsGeo, bi, poses);
             pieces.forEach((_, pi) => {
-                const g = groups.current[bi][pi];
-                if (!g) return;
                 const at = poses[pi];
-                g.position.set(at.x, 0, at.z);
                 // The bus's nose is +x; rotating by θ about y turns +x towards (cos θ, −sin θ).
-                g.rotation.y = Math.atan2(-at.hz, at.hx);
-                g.updateMatrix();
-                shadowMesh.current?.setMatrixAt(bi * pieces.length + pi, blobMatrix.multiplyMatrices(g.matrix, blobLocal[pi]));
+                pieceMatrix.makeRotationY(Math.atan2(-at.hz, at.hx)).setPosition(at.x, 0, at.z);
+                // The rigid bellows pieces only place their shadow; the concertina is drawn from the joints.
+                carMeshes.current[pi]?.setMatrixAt(bi, pieceMatrix);
+                if (pi === RIDE_CAR) screenMeshes.current[bi]?.matrix.copy(pieceMatrix);
+                shadowMesh.current?.setMatrixAt(bi * pieces.length + pi, blobMatrix.multiplyMatrices(pieceMatrix, blobLocal[pi]));
             });
         });
-        if (shadowMesh.current) shadowMesh.current.instanceMatrix.needsUpdate = true;
+        bellowsGeo.computeVertexNormals();
+        for (const m of [...carMeshes.current, shadowMesh.current]) if (m) m.instanceMatrix.needsUpdate = true;
 
         // The bodies Steven can't walk through: every bus but the one he is riding (ride.ts).
         let n = 0;
@@ -957,26 +837,34 @@ export default function Transit({
 
     return (
         <>
-            {BUSES.map((_, bi) =>
-                pieces.map(({ geometry }, pi) => (
-                    <group
-                        key={`${bi}-${pi}`}
-                        ref={(g) => {
-                            groups.current[bi][pi] = g;
-                        }}
-                    >
-                        {/* The rigid bellows pieces only place their shadow now; the concertina is drawn below. */}
-                        {pi < CARS.length && <mesh geometry={geometry} material={material} receiveShadow raycast={() => null} />}
-                        {pi === RIDE_CAR && <Screen material={screens[bi].material} />}
-                        {pi === RIDE_CAR && <HeadLights night={night} still={still} />}
-                    </group>
-                )),
-            )}
-            {bellowsGeos.map((g, bi) => (
-                <mesh key={`bellows-${bi}`} geometry={g} material={bellowsMat} frustumCulled={false} userData={{ dynamic: true }} raycast={() => null} />
+            {CARS.map((_, pi) => (
+                <instancedMesh
+                    key={pi}
+                    ref={(m) => {
+                        carMeshes.current[pi] = m;
+                        if (pi === RIDE_CAR) frontCars.current = m;
+                    }}
+                    args={[pieces[pi].geometry, material, BUSES.length]}
+                    frustumCulled={false}
+                    receiveShadow
+                    raycast={() => null}
+                />
             ))}
+            {screens.map(({ material: face }, bi) => (
+                <mesh
+                    key={bi}
+                    ref={(m) => {
+                        screenMeshes.current[bi] = m;
+                    }}
+                    geometry={SCREEN_FACES}
+                    material={face}
+                    matrixAutoUpdate={false}
+                    raycast={() => null}
+                />
+            ))}
+            <HeadLights night={night} still={still} cars={frontCars} />
+            <mesh geometry={bellowsGeo} material={bellowsMat} frustumCulled={false} userData={{ dynamic: true }} raycast={() => null} />
             <instancedMesh ref={shadowMesh} args={[BLOB_PLANE, BLOB, BUSES.length * pieces.length]} frustumCulled={false} raycast={() => null} />
-            <mesh geometry={shelters} material={material} castShadow receiveShadow raycast={() => null} />
         </>
     );
 }

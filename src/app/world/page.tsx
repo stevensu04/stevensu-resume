@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getProjects } from "@/lib/projects";
-import { WORLD_CARDS, projectWorldCards } from "@/lib/world";
+import { WORLD_CARDS, galleryFilms, projectWorldCards } from "@/lib/world";
 import { OBJECTS } from "./objects";
 import WorldShell from "./WorldShell";
 
@@ -18,8 +18,11 @@ export const metadata: Metadata = {
 };
 
 export default function WorldPage() {
-    // The world is a view over existing content (§8): project cards come from front matter.
-    const cards = [...projectWorldCards(getProjects()), ...WORLD_CARDS];
+    // The world is a view over existing content (§8): project cards come from front matter, and so
+    // do the films on the Gallery's screen (WORLD2.md §13).
+    const projects = getProjects();
+    const cards = [...projectWorldCards(projects), ...WORLD_CARDS];
+    const films = galleryFilms(projects);
 
     // Fail the build, like the rest of the content pipeline, rather than ship a card nobody can
     // reach or an object that opens nothing.
@@ -33,5 +36,5 @@ export default function WorldPage() {
         );
     }
 
-    return <WorldShell cards={cards} />;
+    return <WorldShell cards={cards} films={films} />;
 }

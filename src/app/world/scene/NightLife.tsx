@@ -6,6 +6,7 @@ import {
     AdditiveBlending,
     BufferGeometry,
     CanvasTexture,
+    Color,
     Float32BufferAttribute,
     InstancedMesh,
     Matrix4,
@@ -19,6 +20,7 @@ import {
     SpriteMaterial,
     Vector3,
 } from "three";
+import { RUNWAY_LIGHTS } from "../airport";
 import { PLACEMENTS } from "../placements";
 import { LOOK } from "./look";
 import { placementTransform } from "./KitInstances";
@@ -31,7 +33,7 @@ import { useKit } from "./useKit";
  * None of it is a real light. Moonlight is the scene's directional light (Lighting.tsx, from the same
  * direction as the day's sun, so the baked shadows fit); a point light per lamp would cost a lit
  * pass each. The lamps are additive sprites and one instanced disc each, which cost two draw calls
- * for all eleven. Everything fades with the same ~1.2 s ease as the lights (at once under reduced motion).
+ * for all of them. The runways' lights are small discs of the same kind, in white and green. Everything fades with the same ~1.2 s ease as the lights (at once under reduced motion).
  */
 
 /** Eases 0 (day) to 1 (night) like Lighting.tsx does, one step per frame. */
@@ -59,7 +61,7 @@ const glow = (g: CanvasRenderingContext2D, s: number, stops: [number, string][])
 
 /* ---------------------------------------------------------------- the moon and stars */
 
-/** Out past the island but inside the camera's far plane (1500 m). */
+/** Out past the islands but inside the camera's far plane (Scene.tsx: 2400 m). */
 const SKY_DISTANCE = 1000;
 const MOON_AT = new Vector3(...LOOK.sunDirection).normalize().multiplyScalar(SKY_DISTANCE);
 const MOON_SIZE = 300;
@@ -145,6 +147,8 @@ const HEAD: Record<string, [number, number, number]> = {
 };
 const POOL_DIAMETER = 10;
 const POOL_Y = 0.1;
+/** A runway light's disc, and its colours: they are multiplied into the lamps' warm one, so they go past 1. */
+const RUNWAY_GLOW = { size: 2.6, y: 0.14, white: new Color(1.5, 1.6, 3.2), green: new Color(0.2, 1.9, 1.3) };
 const POOL_PLANE = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const ZERO = new Quaternion();
 
@@ -188,8 +192,15 @@ export function StreetLights({ night, still }: { night: boolean; still: boolean 
         const mesh = pools.current;
         if (!mesh) return;
         const m = new Matrix4();
-        lamps.forEach((l, i) => mesh.setMatrixAt(i, m.compose(new Vector3(l.x, POOL_Y, l.z), ZERO, new Vector3(POOL_DIAMETER, 1, POOL_DIAMETER))));
+        const put = (i: number, x: number, y: number, z: number, d: number, tint: Color) => {
+            mesh.setMatrixAt(i, m.compose(new Vector3(x, y, z), ZERO, new Vector3(d, 1, d)));
+            mesh.setColorAt(i, tint);
+        };
+        const plain = new Color(1, 1, 1);
+        lamps.forEach((l, i) => put(i, l.x, POOL_Y, l.z, POOL_DIAMETER, plain));
+        RUNWAY_LIGHTS.forEach(([x, z, green], i) => put(lamps.length + i, x, RUNWAY_GLOW.y, z, RUNWAY_GLOW.size, green ? RUNWAY_GLOW.green : RUNWAY_GLOW.white));
         mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }, [lamps, assets]);
     useEffect(
         () => () => {
@@ -211,7 +222,7 @@ export function StreetLights({ night, still }: { night: boolean; still: boolean 
             <points ref={halos} geometry={assets.geometry} frustumCulled={false} raycast={() => null}>
                 <pointsMaterial ref={haloMaterial} map={assets.haloTexture} size={3.4} sizeAttenuation transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} opacity={0} />
             </points>
-            <instancedMesh ref={pools} args={[POOL_PLANE, undefined, lamps.length]} frustumCulled={false} raycast={() => null}>
+            <instancedMesh ref={pools} args={[POOL_PLANE, undefined, lamps.length + RUNWAY_LIGHTS.length]} frustumCulled={false} raycast={() => null}>
                 <meshBasicMaterial ref={poolMaterial} map={assets.poolTexture} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} opacity={0} polygonOffset polygonOffsetFactor={-2} />
             </instancedMesh>
         </>

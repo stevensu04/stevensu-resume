@@ -18,8 +18,8 @@ import { withWorldShader } from "./worldShader";
  * freezes. Then he turns away again and the queue is sent back to the start. It loops, and all of it
  * stops under prefers-reduced-motion: Gus faces the queue and nobody moves.
  *
- * Draw calls: one merged static mesh, Gus, the "!", five queuers, the sign's glow, and two textured
- * planes (the sign and its subtitle).
+ * Draw calls: one merged static mesh, Gus, the "!", the queue (one mesh since 18 Dec 2026; it was
+ * five), the sign's glow, and two textured planes (the sign and its subtitle).
  */
 
 /** Footprint, metres. The front faces +z, towards the default camera. */
@@ -235,6 +235,36 @@ function creep(t: number) {
     return 1 - (t - BACK) / (CYCLE - BACK);
 }
 
+/**
+ * The whole queue as one geometry, one draw call (18 Dec 2026; it was five). Each queuer faces the
+ * rope (+x), stands at its QUEUE_X, and keeps its own vertex range, so `moveQueue` can slide each one
+ * at its own speed. The original x of every vertex is kept in `userData.baseX`.
+ */
+function queueGeometry(): BufferGeometry {
+    const people = QUEUERS.map((q, i) => person(q.shirt, q.skin, q.hair).rotateY(Math.PI / 2).translate(QUEUE_X[i], 0, QUEUE_Z));
+    const ranges = people.map((p) => p.attributes.position.count);
+    const geo = mergeParts(people);
+    geo.userData.baseX = Float32Array.from({ length: geo.attributes.position.count }, (_, i) => geo.attributes.position.getX(i));
+    geo.userData.ranges = ranges;
+    // Culling must cover the whole creep, not only where everyone starts.
+    geo.computeBoundingSphere();
+    geo.boundingSphere!.radius += SNEAK;
+    return geo;
+}
+
+/** Slides each queuer `creep × SNEAK × speed` metres towards the rope. */
+function moveQueue(geo: BufferGeometry, creep: number) {
+    const pos = geo.attributes.position as BufferAttribute;
+    const baseX = geo.userData.baseX as Float32Array;
+    const ranges = geo.userData.ranges as number[];
+    let v = 0;
+    ranges.forEach((count, i) => {
+        const dx = creep * SNEAK * QUEUERS[i].speed;
+        for (const end = v + count; v < end; v++) pos.setX(v, baseX[v] + dx);
+    });
+    pos.needsUpdate = true;
+}
+
 /* ---------------------------------------------------------------- the whole club */
 
 export default function ClubVelvet({ still }: { still: boolean }) {
@@ -242,13 +272,13 @@ export default function ClubVelvet({ still }: { still: boolean }) {
     const material = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
     const gusGeo = useMemo(() => gus(), []);
     const exclaimGeo = useMemo(() => exclaim(), []);
-    const queuers = useMemo(() => QUEUERS.map((q) => person(q.shirt, q.skin, q.hair)), []);
+    const queue = useMemo(() => queueGeometry(), []);
     const glow = useMemo(() => withWorldShader(new MeshBasicMaterial({ color: C.pink, transparent: true, opacity: 0.22, depthWrite: false })), []);
     const glowRef = useRef<Mesh>(null);
 
     const gusRef = useRef<Group>(null);
     const exclaimRef = useRef<Group>(null);
-    const queueRefs = useRef<(Group | null)[]>([]);
+    const lastCreep = useRef(0);
 
     useFrame((state) => {
         const t = still ? 0 : state.clock.elapsedTime % CYCLE;
@@ -256,9 +286,10 @@ export default function ClubVelvet({ still }: { still: boolean }) {
         if (gusRef.current) gusRef.current.rotation.y = Math.PI * (still ? 0 : turned(t));
         if (exclaimRef.current) exclaimRef.current.visible = !still && t >= AWAY && t < TELL + 0.15;
         const c = still ? 0 : creep(t);
-        queueRefs.current.forEach((g, i) => {
-            if (g) g.position.x = QUEUE_X[i] + c * SNEAK * QUEUERS[i].speed;
-        });
+        if (c !== lastCreep.current) {
+            lastCreep.current = c;
+            moveQueue(queue, c);
+        }
         if (glowRef.current) (glowRef.current.material as MeshBasicMaterial).opacity = still ? 0.22 : 0.22 + 0.08 * Math.sin(state.clock.elapsedTime * 2.4);
     });
 
@@ -277,19 +308,9 @@ export default function ClubVelvet({ still }: { still: boolean }) {
             <group ref={exclaimRef} userData={{ dynamic: true }} position={[GUS.x, 0, GUS.z]} visible={false}>
                 <mesh geometry={exclaimGeo} material={material} raycast={() => null} />
             </group>
-            {queuers.map((geo, i) => (
-                <group
-                    key={i}
-                    userData={{ dynamic: true }}
-                    ref={(g) => {
-                        queueRefs.current[i] = g;
-                    }}
-                    position={[QUEUE_X[i], 0, QUEUE_Z]}
-                    rotation-y={Math.PI / 2}
-                >
-                    <mesh geometry={geo} material={material} raycast={() => null} />
-                </group>
-            ))}
+            <group userData={{ dynamic: true }}>
+                <mesh geometry={queue} material={material} raycast={() => null} />
+            </group>
         </>
     );
 }

@@ -7,7 +7,7 @@ import { ACCENT, shadedBox } from "./shading";
 import { canStandAt, findPath, nearestFree, type Nav } from "./nav";
 import { worldUniforms } from "./worldShader";
 import { RACQUET } from "../placements";
-import { insideBus, type RideState } from "./ride";
+import { carrier, insideBus, type RideState } from "./ride";
 import Avatar from "./Avatar";
 import { RUN_DISTANCE, RUN_SPEED, WALK_SPEED, type Motion, type MovementInput } from "./input";
 
@@ -52,7 +52,7 @@ export default function Player({
     occlude: boolean;
     /** First person: the camera is in his head, so his body isn't drawn (he still walks and collides). */
     hidden?: boolean;
-    /** Aboard a bus (ride.ts): Transit carries him, so he neither walks nor is drawn. */
+    /** Aboard a bus or the plane (ride.ts): it carries him, so he neither walks nor is drawn. */
     rideRef: RefObject<RideState>;
     /** The easter egg went off (true) or finished (false). */
     onRacquet?: (active: boolean) => void;
@@ -64,6 +64,8 @@ export default function Player({
     // The route being walked (nav.ts) and the target it was planned for.
     const path = useRef<[number, number][]>([]);
     const planned = useRef(new Vector3(Number.NaN, 0, Number.NaN));
+    // Where the last frame left him: anywhere else now, and he was set down there (Scene's `setDown`).
+    const left = useRef(new Vector3(Number.NaN, 0, Number.NaN));
     // The easter egg: seconds into the hop, or -1 when not reacting; re-arms once he walks away.
     const hop = useRef(-1);
     const hopArmed = useRef(true);
@@ -74,9 +76,9 @@ export default function Player({
         const keys = input.current;
         const dt = Math.min(delta, 0.1); // a backgrounded tab must not teleport him on return
 
-        // Aboard a bus, Transit has already put him on his seat this frame. Keep every walking state
+        // Aboard a bus or the plane, Transit or Airfield has already put him on his seat this frame. Keep every walking state
         // where he is, so he steps off with nothing queued, and leave the body (hidden) and the cut-out alone.
-        if (rideRef.current.bus >= 0) {
+        if (carrier(rideRef.current) >= 0) {
             t.copy(p);
             planned.current.copy(p);
             path.current = [];
@@ -86,6 +88,12 @@ export default function Player({
             if (body.current) body.current.visible = false;
             worldUniforms.uCutRadius.value = 0;
             return;
+        }
+
+        // Set down somewhere else, he drops the route he was on (it starts from where he was) and plans anew.
+        if (!p.equals(left.current)) {
+            path.current = [];
+            planned.current.setX(Number.NaN);
         }
 
         // Keyboard directions are relative to the view.
@@ -178,6 +186,7 @@ export default function Player({
                 }
             }
         }
+        left.current.copy(p);
         motion.current.state = moved ? (speed > WALK_SPEED * pace.current ? "Run" : "Walk") : "Idle";
         motion.current.pace = pace.current;
 
