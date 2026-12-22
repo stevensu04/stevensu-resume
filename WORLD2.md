@@ -1378,11 +1378,11 @@ exist.
 
 ## 14. A second island, an airport, and Taipei on the west (proposal, 22 Dec 2026)
 
-**Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is approved**
-and on branch `feat/airport`, and so are **Phase 2, the bridge, the bus and the ferry**, **Phase 3, The Star**, and
-**Phase 4, the airport's buildings**, and **Phase 6, the flight** (Phase 5 was built early). **Phase 7, the release, is
-ready**: what only Steven can do, and the way to `main`, are in *Phase 7 results*. The first drawings are a massing
-model at true positions; the ones named *spike*, *land* and *built* are the real scene.
+**Status: live since 22 Dec 2026** at stevensu-resume.vercel.app/world. All six decisions and phases 0–7 were approved
+(Phase 5 was built early), and so were the words. Steven tried it, then gave the word: `feat/airport` was merged into `main`
+as f020640. Checked on the live site in headless Chrome: the main pages, the 3D world on a desktop and a phone-sized
+window, Explore, and the tour's first six stops, with no errors. The Gallery went out with it, still shut until its photos exist.
+The first drawings are a massing model at true positions; the ones named *spike*, *land* and *built* are the real scene.
 
 ![Overview, default camera](docs/world-airport/overview.webp)
 ![Plan, to scale](docs/world-airport/plan.webp)
