@@ -160,9 +160,9 @@ const SHELTERS: { x: number; z: number; face: number; name: string; turn?: numbe
     { x: -20, z: north + 5.3, face: -1, name: "North Street · Open-source shed" }, // westbound: bus B
     { x: 6, z: south - 5.3, face: 1, name: "Night Street · Seoul Garden" }, // eastbound: bus B
     { x: 16, z: south + 5.3, face: -1, name: "Night Street · D.W. Steakhouse" }, // westbound: bus A
-    // Past the bridge: bus A. The airport's road is to its shelter's west.
+    // Past the bridge: bus A. The road is to the airport shelter's west, and to South Bank's east.
     { ...STOPS.airport, face: 1, name: "Airport Drive · Brisbane Airport", turn: -Math.PI / 2 },
-    { ...STOPS.southBank, face: -1, name: "South Bank · Streets Beach" },
+    { ...STOPS.southBank, face: 1, name: "South Bank · Streets Beach", turn: Math.PI / 2 },
 ];
 type Shelter = (typeof SHELTERS)[number];
 
@@ -193,8 +193,9 @@ const BUSES = [
  * in front of the roof can be blocked; landing on a blocked cell would leave him unable to take a step.
  */
 function alightPoint(shelter: Shelter, nav: Nav | null): [number, number] {
-    const x = shelter.x - (shelter.turn ? 1.4 : 0.3);
-    const z = shelter.z + (shelter.turn ? 0 : shelter.face * 1.4); // 2.2 m from the lane, so the bus doesn't wait for him
+    // Towards the road, and 2.2 m from the lane, so the bus doesn't wait for him.
+    const x = shelter.x + (shelter.turn ? Math.sign(shelter.turn) * 1.4 : -0.3);
+    const z = shelter.z + (shelter.turn ? 0 : shelter.face * 1.4);
     return (nav && nearestFree(nav, x, z)) || [x, z];
 }
 

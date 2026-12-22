@@ -213,7 +213,7 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     TERMINAL,
     TOWER,
     { ...STOPS.airport, w: 1.2, d: 3.2 },
-    { ...STOPS.southBank, w: 3.2, d: 1.2 },
+    { ...STOPS.southBank, w: 1.2, d: 3.2 },
     { x: WHEEL.x + 4.6, z: WHEEL.z - 4.6, w: 3.6, d: 3.6 }, // the Wheel's feet, east pair
     { x: WHEEL.x - 4.6, z: WHEEL.z + 4.6, w: 3.6, d: 3.6 }, // and west pair
     { x: WHEEL.x + 6.5, z: WHEEL.z + 5.5, w: 2.6, d: 1.8 }, // its ticket booth

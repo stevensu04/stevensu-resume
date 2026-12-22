@@ -1,6 +1,7 @@
 /**
  * The airport (WORLD2.md §14), as numbers: the two runways, the stand, the buildings, the paths the plane
- * and its tug follow, and the one clock that moves them. Plain data and functions with no imports, so
+ * and its tug follow, and the one clock that moves them. What happens round the parked plane is in
+ * turnaround.ts, on the same clock. Plain data and functions with no imports, so
  * `scripts/world-air-check.mjs` can run a whole cycle. Metres; +x east, +z south; headings in radians,
  * 0 = north, clockwise.
  */
@@ -10,10 +11,14 @@ export const STAND = { x: 28, z: 124.5 };
 export const TERMINAL = { x: 35, z: 101.5, w: 18, d: 7, h: 5.5 };
 export const TOWER = { x: -42, z: 121, w: 4, d: 4, h: 14 };
 
+/** The gap in the fence passengers walk through, and the terminal door behind it. */
+export const GATE = { x: 28, z: 106.6 };
+
 /** The apron's outline, and the fence that keeps people off it and the runway (posts along these lines). */
-export const APRON: [number, number][] = [[-4.6, 136.2], [46, 136.2], [46, 107], [24.4, 107], [24.4, 110.8], [15.2, 110.8], [10.2, 112.9], [5, 113.8], [-4.6, 124.6]];
+export const APRON: [number, number][] = [[-4.6, 136.2], [48.4, 136.2], [48.4, 107], [24.4, 107], [24.4, 110.8], [15.2, 110.8], [10.2, 112.9], [5, 113.8], [-4.6, 124.6]];
 export const FENCES: [number, number][][] = [
-    [[47.6, 106.6], [24, 106.6], [24, 110.3], [15, 110.3], [10, 112.3], [4.6, 113.2], [-5.2, 124.2], [-5.2, 129.3], [-47.6, 129.3]],
+    [[48.6, 106.6], [GATE.x + 1.6, 106.6]],
+    [[GATE.x - 1.6, 106.6], [24, 106.6], [24, 110.3], [15, 110.3], [10, 112.3], [4.6, 113.2], [-5.2, 124.2], [-5.2, 129.3], [-47.6, 129.3]],
     // Taipei's, between the forecourt and the runway.
     [[-91.9, 57.2], [-91.9, 43]],
 ];
@@ -68,6 +73,56 @@ function track(x: number, z: number, heading: number, legs: Leg[]): Track {
     };
 }
 
+/** Somewhere to drive to: metres, and the way the vehicle faces, in degrees (0 = north, clockwise). */
+export type Mark = [x: number, z: number, facing: number];
+export type Road = { length: number; at: (s: number) => At };
+
+/**
+ * A smooth drive through some marks, by distance. `gear` −1 reverses: it moves the other way along its own
+ * nose. Before the first mark and after the last it runs on straight, for whatever is being towed.
+ */
+export function road(marks: Mark[], gear: 1 | -1 = 1): Road {
+    const points: At[] = [];
+    const dist: number[] = [];
+    const way = (h: number): [number, number] => [Math.sin(h) * gear, -Math.cos(h) * gear];
+    for (let i = 0; i + 1 < marks.length; i++) {
+        const [ax, az, a] = marks[i];
+        const [bx, bz, b] = marks[i + 1];
+        const [ad, bd] = [way((a * Math.PI) / 180), way((b * Math.PI) / 180)];
+        const l = Math.hypot(bx - ax, bz - az) * 0.4;
+        const [cx, cz, dx, dz] = [ax + ad[0] * l, az + ad[1] * l, bx - bd[0] * l, bz - bd[1] * l];
+        for (let k = i ? 1 : 0; k <= 32; k++) {
+            const t = k / 32;
+            const q = 1 - t;
+            const x = q * q * q * ax + 3 * q * q * t * cx + 3 * q * t * t * dx + t * t * t * bx;
+            const z = q * q * q * az + 3 * q * q * t * cz + 3 * q * t * t * dz + t * t * t * bz;
+            const tx = q * q * (cx - ax) + 2 * q * t * (dx - cx) + t * t * (bx - dx);
+            const tz = q * q * (cz - az) + 2 * q * t * (dz - cz) + t * t * (bz - dz);
+            const last = points.at(-1);
+            let h = Math.atan2(tx * gear, -tz * gear);
+            if (last) h += Math.round((last.h - h) / (2 * Math.PI)) * 2 * Math.PI;
+            dist.push(last ? dist[dist.length - 1] + Math.hypot(x - last.x, z - last.z) : 0);
+            points.push({ x, z, h });
+        }
+    }
+    const length = dist[dist.length - 1];
+    return {
+        length,
+        at: (s) => {
+            if (s <= 0 || s >= length) {
+                const p = points[s <= 0 ? 0 : points.length - 1];
+                const over = s <= 0 ? s : s - length;
+                return { x: p.x + way(p.h)[0] * over, z: p.z + way(p.h)[1] * over, h: p.h };
+            }
+            let i = 1;
+            while (dist[i] < s) i++;
+            const [p, q] = [points[i - 1], points[i]];
+            const k = (s - dist[i - 1]) / (dist[i] - dist[i - 1]);
+            return { x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k, h: p.h + (q.h - p.h) * k };
+        },
+    };
+}
+
 const Q = Math.SQRT1_2;
 const OFF = RUNWAY_B.z - STAND.z;
 // Off the runway: 45° left, straight, then 90° right on to the stand, nose to the south-east.
@@ -82,7 +137,14 @@ const TOW = track(STAND.x, STAND.z, 135, [{ len: (OFF - R3 * (1 + Q)) / Q }, { t
 const LIFT_X = -30;
 const TOUCH_X = -40;
 const TAIPEI_Z = { touch: 47, stop: 8, lift: -36 };
-const OUT = track(LIFT_X, RUNWAY_B.z, 270, [{ len: LIFT_X - (RUNWAY_T.x + 30) }, { turn: 90, r: 30 }, { len: RUNWAY_B.z - 30 - TAIPEI_Z.touch }]);
+/** On the way out it leaves the island, then climbs once round the Wheel (Steven, 22 Dec 2026: straight across took only 6 s). */
+const LAP = { x: -50, r: 44 };
+const OUT = track(LIFT_X, RUNWAY_B.z, 270, [
+    { len: LIFT_X - LAP.x },
+    { turn: 360, r: LAP.r },
+    { turn: 90, r: LAP.x - RUNWAY_T.x },
+    { len: RUNWAY_B.z - 30 - TAIPEI_Z.touch },
+]);
 const BACK = track(RUNWAY_T.x, TAIPEI_Z.lift, 0, [
     { len: 14 },
     { turn: -180, r: 20.5 },
@@ -90,13 +152,14 @@ const BACK = track(RUNWAY_T.x, TAIPEI_Z.lift, 0, [
     { turn: -90, r: 36 },
     { len: TOUCH_X - (RUNWAY_T.x - 41 + 36) },
 ]);
+/** It joins the runway facing west; the tug lets go there. */
 export const TRACKS = { LEAD_IN, TOW, OUT, BACK };
 
-const smooth = (k: number) => {
+export const smooth = (k: number) => {
     const c = Math.min(Math.max(k, 0), 1);
     return c * c * (3 - 2 * c);
 };
-const altOut = (u: number) => 11 * smooth(u < OUT.length / 2 ? (2 * u) / OUT.length : (2 * (OUT.length - u)) / OUT.length);
+const altOut = (u: number) => 26 * Math.min(smooth(u / 90), smooth((OUT.length - u) / 110));
 const altBack = (u: number) => 26 * Math.min(smooth(u / 115), smooth((BACK.length - u) / 110));
 
 /** Speeds, m/s: out, back, and the taxi speed off the runway. */
@@ -106,12 +169,9 @@ const LANDING = LEAD_X - TOUCH_X;
 const T_LAND = TAIPEI_Z.touch - TAIPEI_Z.stop;
 const T_LIFT = TAIPEI_Z.stop - TAIPEI_Z.lift;
 
-/**
- * The timetable. The full turnaround (Phase 5) keeps the plane on the stand for 78 s; with no bags or
- * passengers to watch yet, it waits only 10 s here.
- */
+/** The timetable. It starts as the plane stops on its stand; what happens there is in turnaround.ts. */
 const DURATION = {
-    parked: 10,
+    parked: 60,
     hitch: 5,
     tow: 9,
     unhitch: 9,
@@ -143,8 +203,15 @@ const run = (k: number, len: number, v0: number, v1: number) => (len * (v0 * k +
 /** The tug's place with its towbar on the nose: 15 m ahead of the plane's middle. */
 const TUG_AHEAD = 15.5;
 const ahead = (p: { x: number; z: number; h: number }, d: number) => ({ x: p.x + Math.sin(p.h) * d, z: p.z - Math.cos(p.h) * d, h: p.h });
-/** Where the tug waits, beside the apron. */
-const YARD = { x: 43, z: 122, h: Math.PI };
+/** Where the tug waits, in the apron's corner, facing south with its towbar behind it. */
+const YARD: Mark = [46.9, 133.2, 180];
+const HOOKED = ahead(TOW.at(0), TUG_AHEAD);
+const LET_GO = ahead(TOW.end, TUG_AHEAD);
+// Out to line up with the plane, then backwards until the towbar meets its nose.
+const TUG_OUT = road([YARD, [45.4, 141, 150]]);
+const TUG_BACK = road([[45.4, 141, 150], [HOOKED.x, HOOKED.z, 135]], -1);
+// Off the runway to the north, clear of the wing, and home along the apron.
+const TUG_HOME = road([[LET_GO.x, LET_GO.z, 270], [LET_GO.x - 6.5, 134, 360], [LET_GO.x, 127.6, 450], [41.4, 127, 450], [YARD[0], YARD[1], 540]]);
 
 /** Everything that moves at the airport, at `t` seconds: one clock, so nothing can drift. */
 export function airAt(t: number): AirState {
@@ -161,22 +228,16 @@ export function airAt(t: number): AirState {
     const line = flat(TOW.end);
     const runway = (x: number, h: number): PlanePose => ({ x, y: 0, z: RUNWAY_B.z, h, pitch: 0, bank: 0 });
     const west = (3 * Math.PI) / 2;
-    const mix = (a: number, b: number, q: number) => a + (b - a) * q;
-    let tug: AirState["tug"] = YARD;
+    let tug: AirState["tug"] = TUG_OUT.at(0);
     let plane = stand;
     if (phase === "hitch") {
-        const at = ahead(stand, TUG_AHEAD);
-        const q = smooth(k);
-        tug = { x: mix(YARD.x, at.x, q), z: mix(YARD.z, at.z, q), h: mix(YARD.h, at.h, q) };
+        tug = k < 0.45 ? TUG_OUT.at(TUG_OUT.length * smooth(k / 0.45)) : TUG_BACK.at(TUG_BACK.length * smooth((k - 0.45) / 0.55));
     } else if (phase === "tow") {
         plane = flat(TOW.at(TOW.length * smooth(k)));
         tug = ahead(plane, TUG_AHEAD);
     } else if (phase === "unhitch") {
         plane = line;
-        const at = ahead(line, TUG_AHEAD);
-        // Off the runway to the north, then back along the apron.
-        const q = smooth(k);
-        tug = q < 0.4 ? { x: at.x - q * 8, z: mix(at.z, 131, q / 0.4), h: at.h + q * 1.6 } : { x: mix(at.x - 3.2, YARD.x, (q - 0.4) / 0.6), z: mix(131, YARD.z, (q - 0.4) / 0.6), h: mix(at.h + 0.64, YARD.h + 2 * Math.PI, (q - 0.4) / 0.6) };
+        tug = TUG_HOME.at(TUG_HOME.length * smooth(k));
     } else if (phase === "takeOff") plane = runway(TOW.end.x - run(k, TAKE_OFF, 0, V_OUT), west);
     else if (phase === "out") plane = flying(OUT, altOut, OUT.length * k);
     else if (phase === "landTaipei") plane = { ...stand, x: RUNWAY_T.x, z: TAIPEI_Z.touch - run(k, T_LAND, V_OUT, 0), h: 2 * Math.PI };

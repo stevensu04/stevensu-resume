@@ -1528,8 +1528,12 @@ first drawing both had straight-sided peaks.
 
 | Leg | Path | Length | Time |
 | --- | --- | --- | --- |
-| Brisbane → Taipei | Off to the west, right turn, land northward | 131 m, 11 m high | 6 s |
+| Brisbane → Taipei | Off to the west, one full right-hand circle round the Wheel, right turn, land northward | 408 m, 26 m high | 19 s |
 | Taipei → Brisbane | Off to the north, left round behind Taipei 101, land eastward | 335 m, 26 m high | 13 s |
+
+The first version flew straight across, 131 m in 6 s. Steven found that too short (22 Dec 2026), so it now
+climbs once round South Bank's Wheel before it turns in to land. It stays in view from the default camera, on
+a phone too.
 
 Checked against everything in the drawings:
 
@@ -1556,6 +1560,23 @@ times are read off its yellow bars, which the clip scores as within 1 s of the h
 - A published study that times turnarounds from video uses the same list of jobs [1].
 - **Then** the towbar comes off, the tug drives back to the yard and the plane takes off west.
 - **The whole cycle is about 150 s.** The plane is away for about 43 s of it.
+
+**As built (22 Dec 2026, brought forward from Phase 5 at Steven's request).** It starts as the plane stops:
+
+| Job | Seconds | What you see |
+| --- | --- | --- |
+| Stairs | 0–5 in, 53–60 out | Front and rear stairs drive up, the doors open |
+| Passengers off | 6–23 | 12 people, down both stairs, through the gap in the fence, into the terminal |
+| Fuel truck | 5–52 | Goes round the tail to the right wing; the hose is out from 17 to 42 s |
+| Bags off | 15–29 | 8 bags, one at a time: hold, belt, second cart |
+| Bags on | 31–45 | 8 others, from the first cart up the belt |
+| Passengers on | 31–50 | Another 12, out of the terminal and up both stairs |
+| Tug | 60–83 | Backs on to the nose wheel (5 s), tows for 9 s, drives home |
+
+The cycle is 151.6 s. The plane is out of Brisbane for about 50 s of it.
+
+![The plane on its stand](docs/world-airport/turnaround.webp)
+![Passengers boarding](docs/world-airport/turnaround-people.webp)
 
 ### Stops, the tour and Explore
 
@@ -1626,7 +1647,7 @@ reviews set the real pace.
 | **2. Bridge, bus, ferry** | Bridge in its new shape, junction, loop, two stops, paths, terminal | M | ~15 min | A full ride works; Steven can walk across; the ferry passes under |
 | **3. The Star** | The three parts, by day and at night | S | ~10 min | Steven agrees it looks like his photo |
 | **4. Airport** | Runways, terminal, tower, yard, the plane parked | M | ~20 min | It looks right by day, at night and at eye level |
-| **5. Turnaround** | The clock, vehicles, bags, passengers, tow | L | ~25 min | It matches the table above, twice in a row |
+| **5. Turnaround** | *(Built early, with Phase 1's follow-up.)* The clock, vehicles, bags, passengers, tow | L | ~25 min | It matches the table above, twice in a row |
 | **6. Flight** | Take-off, both legs, landing, a window seat to Taipei | M | ~20 min | A full cycle runs with no jump |
 | **7. Release** | Night lights, reduced motion, phone, poster, link preview, measurements | M | ~20 min | Budgets hold; Steven approves the deploy |
 
@@ -1806,7 +1827,8 @@ still freezes the airport's clock in development. The first picture on the page 
 - **Bus A's lap** takes 78 s, with four stops, and Steven can ride it over the bridge.
 
 **What is still a plain block**, all of it in `scene/StandIns.tsx`: the Story Bridge, the roads past it, the
-ferry terminal, The Star, the airport's buildings, the plane, the tug and the three crates on the apron.
+ferry terminal, The Star and the airport's buildings. (The plane, the tug and three crates were too, until the
+follow-up below.)
 
 | Measured (production build) | Before §14 | Phase 0 | Phase 1 | Limit |
 | --- | --- | --- | --- | --- |
@@ -1834,10 +1856,53 @@ night, all four sides. No page errors. **Not tested:** a real phone, and Safari.
 **Left for later phases**
 
 - The skyline towers are 70% opaque. That was right for a backdrop, but up close you see trees through them.
-- The plane's shadow is a plain disc, too large and too dark (Phase 5).
 - On a phone the airport step of the tour shows mostly the terminal's plain wall, and the tour's bar covers its label.
 - `content/projects/world.md` still says "one small island" and "about 80 calls" (Phase 7, with the poster).
 - The welcome card covers part of Taipei at 1024 px (Phase 7).
+
+### Phase 1 follow-up: the plane and its stand (22 Dec 2026)
+
+Steven's notes after seeing Phase 1, and what was done:
+
+| Note | Answer |
+| --- | --- |
+| The plane goes through three small blocks when it comes in | They were stand-ins for the turnaround's vehicles, and overlapped the wing's path by up to 1.8 m. Gone: the real vehicles wait in the north-east corner, 2.4 m or more from the moving plane |
+| The flight to Taipei is too short | One full circle round the Wheel first: 19 s instead of 6 |
+| Bags and passengers are missing | Phase 5's turnaround is built (table above) |
+| Bus A's two stops on the island are too close | South Bank's is beside the beach now, just before the bridge: 39 m from the airport's instead of 19 |
+
+- **Files.** `airport.ts` has the clock, the plane, the tug and `road()` (a smooth drive through marks).
+  `turnaround.ts` has the stand's timetable, as pure functions of the same clock. `scene/Airfield.tsx` draws it all.
+- **Two draw calls for everything that moves**: one skinned mesh with a rigid bone per part, and the same mesh laid
+  flat along the sun's direction for the shadows. A new moving part is one more `rig(...)`, at no extra draw call.
+- **Its own chunk** (5.9 kB), fetched when the island is built. The visit starts with the plane coming in to land.
+- **Reduced motion** holds the clock at `STILL_AT`: stairs up, bags on the carts, nobody mid-step.
+- The plane has a new body: one smooth hull with windows, a windscreen, and doors that open.
+- **`world-air-check.mjs` missed the crates because they weren't on its list.** It now runs every vehicle and
+  passenger against the plane, the fences, the terminal and each other, and across the join between two cycles.
+  Put a vehicle back where a crate was, and it fails.
+
+| Measured (production build) | Phase 1 | Now | Limit |
+| --- | --- | --- | --- |
+| Draw calls, day / night | 93 / 100 | **93 / 100** | 100 |
+| Triangles | 108,372 | **129,810** | 150,000 (`WORLD.md` §9) |
+| Scene JS, on top of shared | 346.0 kB | **357.0 kB** | about 350 kB |
+
+JS is 7 kB over the target. Phase 2 deletes the old bridge code, which should win some of it back.
+
+**The bus stops.** *Airport* and *South Bank* were 19 m apart along the road, about the length of the bus: 5 s
+of driving. Steven chose to move South Bank's (22 Dec 2026):
+
+| Option | Gap | Driving | Lap |
+| --- | --- | --- | --- |
+| Before, on the loop's south side | 19 m | 5 s | 80 s |
+| **Beside the beach, just before the bridge** (x −9.3, z 93), chosen | 39 m | 8 s | 80 s |
+| One shared stop at the airport | none | none | 73 s |
+
+- Its shelter faces east (`turn: Math.PI / 2`), and `alightPoint` sets him down on whichever side the road is.
+- Tested: a ride from the airport to the new stop, then on foot to the sand, over the bridge and back to the
+  terminal; a full lap (78.7 s, four stops); every object still reachable. A bus waits up to 10 s for someone
+  standing at its door, as at every stop, then leaves.
 
 ### Handoff: Phase 2, bridge, bus and ferry
 
@@ -1852,7 +1917,7 @@ work with the blocks, so this phase is mostly modelling: don't break them.
 | File | What it holds |
 | --- | --- |
 | `land.ts` | Every number: `BRIDGE` and `chordAt` (the top edge's curve), `LOOP`, `ROAD_HALF`, `busAWay`, `STOPS`, `FERRY`, `WALK`. No imports, so scripts can read it |
-| `airport.ts` | The runways, the stand, the fences and the plane's clock. Not needed here, except that the loop must stay clear of the wing |
+| `airport.ts`, `turnaround.ts` | The runways, the stand, the fences and the airport's clock. Not needed here, except that the loop must stay clear of the wing |
 | `scene/StandIns.tsx` | `roads()`, `bridge()`, `ferryTerminal()`: the blocks to replace. Take each one out of here as its model lands |
 | `scene/Riverside.tsx` | Not mounted. The old bridge's lamps, halos and reflection, and The Star's textures |
 | `scene/FerryTerminal.tsx` | Not mounted. The UQ St Lucia terminal, still at its old coordinates on a north bank |
@@ -1890,7 +1955,8 @@ work with the blocks, so this phase is mostly modelling: don't break them.
 - It is scenery: the walk grid has one level. Nothing opens there any more.
 - The ferry docks on the pontoon's river side at `FERRY.dockX`. Rocks and trees keep clear of the pontoon already
   (`Vegetation.tsx`).
-- The name on its fin says UQ ST LUCIA, but the spot is Howard Smith Wharves. **Ask Steven which name to show.**
+- The name on its fin says UQ ST LUCIA. **Steven: not that** (22 Dec 2026; the library is far away). The real pier
+  under the Story Bridge is Howard Smith Wharves; "Ferry" or no name would do too. Ask when the model is ready.
 
 **5. Draw calls**
 

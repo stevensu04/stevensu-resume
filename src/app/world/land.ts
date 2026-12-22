@@ -79,8 +79,11 @@ export function busAWay(ring: { west: number; east: number; north: number; south
     ];
 }
 
-/** The two bus stops past the bridge: the airport's (its road runs north to south) and South Bank's. */
-export const STOPS = { airport: { x: 24.3, z: 100 }, southBank: { x: 4, z: 109.8 } };
+/**
+ * The two bus stops past the bridge, both on legs that run north to south: the airport's on the way in, South
+ * Bank's beside the beach on the way out. Any closer together and the bus has hardly left one when it is at the other.
+ */
+export const STOPS = { airport: { x: 24.3, z: 100 }, southBank: { x: -9.3, z: 93 } };
 
 /** The ferry's lane, where its middle stops, and the pontoon it stops at, under Brisbane's cliff. */
 export const FERRY = { lane: 74.3, dockX: 26, pontoon: { minX: 11, maxX: 27, minZ: 66.9, maxZ: 70.9 } };

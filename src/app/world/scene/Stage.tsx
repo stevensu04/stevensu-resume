@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { PLACEMENTS, PROP_SOLIDS, SKYLINE, TAIPEI_101 } from "../placements";
 import Taipei101 from "./Taipei101";
 import Landmarks from "./Landmarks";
@@ -29,6 +29,9 @@ import { useKit } from "./useKit";
 import { useStaticShadows } from "./Lighting";
 import { LOOK } from "./look";
 import { useStaticBatch } from "./batch";
+
+// Its own file, fetched once the island is up: the plane and all that moves round it (nobody waits for them).
+const Airfield = lazy(() => import("./Airfield"));
 
 // Taipei's skyline is haze: pale by day, blue by night (Phase 4).
 const SKY_TINT = { color: LOOK.skyline, opacity: 0.7 };
@@ -100,7 +103,10 @@ export default function Stage({
             <Roads />
             <CrossingSignals still={still} />
             <SouthBank still={still} />
-            <StandIns still={still} />
+            <StandIns />
+            <Suspense fallback={null}>
+                <Airfield still={still} night={night} />
+            </Suspense>
             <GreatCourt />
             <GovTower />
             <DataCentre still={still} />
