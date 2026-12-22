@@ -5,9 +5,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Fog, PerspectiveCamera, Spherical, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { framing, labelPoint, type Location } from "./locations";
-import { canStandAt, type Nav } from "./nav";
+import { BRISBANE, SOUTH_ISLAND, TAIPEI } from "../land";
+import { isWall, type Nav } from "./nav";
 import type { RideState } from "./ride";
-import { LAYOUT2 } from "../layout2";
 
 /**
  * The one camera (WORLD2.md §5, decision D3). It never remounts; every change of view is a flight.
@@ -28,6 +28,9 @@ import { LAYOUT2 } from "../layout2";
  * **Riding** (ride.ts): when Steven boards a bus the camera flies into the car, and while he rides the
  * look turns with the bus (its heading is added to the yaw each frame), so a corner swings the view
  * the way it would in a seat. Getting off flies back out. Third person circles the bus, further back.
+ *
+ * **Taipei** (WORLD2.md §14): Explore crosses to the other island in one leap (`leap`), a longer flight
+ * that rises over the water and comes down in his eyes, or behind him, over there.
  */
 export type Mode = "global" | "explore";
 export type View = "first" | "third";
@@ -40,6 +43,8 @@ export type RigApi = {
     look: (yaw: number, pitch: number) => void;
     /** Keyboard turning in Explore: −1, 0 or 1 (held arrow keys). */
     setTurn: (rate: number) => void;
+    /** Steven is about to be set down on the other island: fly after him, to land facing `yaw`. Call it before he moves. */
+    leap: (yaw: number) => number;
 };
 
 export const FOV = 24;
@@ -52,14 +57,21 @@ const POLAR_MIN = 0.42;
 const POLAR_MAX = 1.12;
 const PITCH_LIMIT = 1.0; // ±57° at eye level
 const FLIGHT_SECONDS = 1.1;
+/** A leap between the islands: how long, how high over the straight line, and how far it looks down on the way. */
+const LEAP = { seconds: 2.4, lift: 46, dip: 0.5 };
 const CHASE_DISTANCE = 5.5;
 /** Third person while riding: far enough back to take in the whole car. */
 const RIDE_CHASE_DISTANCE = 12;
 const TURN_SPEED = 1.9; // rad/s for held arrow keys
-/** Over the platform's middle: it grew 20 m south for South Bank on 27 Nov 2026 (was z 6). */
-const HOME_AIM = LAYOUT2 ? new Vector3(-23, -1, 86) : new Vector3(0, -1, 20);
-/** The aim point stays over the island. */
-const AIM_BOUNDS = LAYOUT2 ? { minX: -116, maxX: 56, minZ: -45, maxZ: 156, maxY: 12 } : { minX: -56, maxX: 56, minZ: -56, maxZ: 88, maxY: 12 };
+/**
+ * What the home view aims at. On a wide screen the islands sit right of the middle, because the welcome
+ * card is on the left; on a tall one Brisbane is centred, and Taipei stands behind it at the edge.
+ */
+const HOME_AIM = { wide: new Vector3(-23, -1, 86), tall: new Vector3(-4, -1, 66) };
+/** Half of what the home view must fit, metres: up and down, and across (wide screens, tall ones). */
+const HOME_FIT = { v: 98, wide: 127, tall: 111 };
+/** The aim point stays over the islands. */
+const AIM_BOUNDS = { minX: -116, maxX: 56, minZ: -45, maxZ: 156, maxY: 12 };
 /** Global view has no fog; at eye level it starts 70 m out. */
 const FOG_COLOUR = "#e4ebf0";
 
@@ -67,9 +79,12 @@ type Pose = { target: Vector3; r: number; polar: number; az: number; fov: number
 /**
  * A flight under way. `pose` is the last one drawn, so a request mid-flight starts from what is on
  * screen. `spin`, on a quarter turn, is the exact azimuth change: quick presses add up past half a
- * turn, which the usual shortest way round would undo.
+ * turn, which the usual shortest way round would undo. `leap` rises on the way (between the islands).
  */
-type Flight = { from: Pose; to: () => Pose; t: number; pose?: Pose; spin?: number };
+type Flight = { from: Pose; to: () => Pose; t: number; pose?: Pose; spin?: number; leap?: boolean };
+
+/** A label's place last frame: its offset from its own spot, and the one it is sliding to. */
+type Spot = { dx: number; dy: number; tx: number; ty: number };
 
 const scratch = { offset: new Vector3(), sph: new Spherical(), v: new Vector3(), right: new Vector3(), up: new Vector3(), dir: new Vector3() };
 
@@ -87,9 +102,9 @@ export default function CameraRig({
     panelOpen,
     viewAzimuthRef,
     apiRef,
-    onSkyline,
     locations,
     labels,
+    leaders,
 }: {
     mode: Mode;
     view: View;
@@ -113,18 +128,18 @@ export default function CameraRig({
     /** Written every frame: the azimuth the view faces, so walking is relative to it. */
     viewAzimuthRef: RefObject<number>;
     apiRef: RefObject<RigApi | null>;
-    /** The Taipei skyline only exists behind the island (it would block Global view from the north). */
-    onSkyline: (visible: boolean) => void;
     locations: Location[];
     /** Location labels (DOM), positioned here every frame. */
     labels: RefObject<Map<string, HTMLElement>>;
+    /** The thin lines from moved labels to their buildings: one SVG path, redrawn with them. */
+    leaders: RefObject<SVGPathElement | null>;
 }) {
     const camera = useThree((s) => s.camera);
     const gl = useThree((s) => s.gl);
     const get = useThree((s) => s.get);
     const controls = useRef<OrbitControls | null>(null);
     const flight = useRef<Flight | null>(null);
-    const skyline = useRef(true);
+    const spots = useRef(new Map<string, Spot>());
     // The mode the last frame was drawn in: a flight starts from what was on screen, even when the
     // mode prop has already moved on (switching mode sets both in one render).
     const drawnMode = useRef<Mode>("global");
@@ -168,39 +183,6 @@ export default function CameraRig({
         };
     }, [camera, gl, still]);
 
-    useEffect(() => {
-        apiRef.current = {
-            dolly: (factor) => {
-                const c = controls.current;
-                if (!c || flight.current) return false;
-                if (live.current.mode === "explore") {
-                    if (live.current.view === "first") return false;
-                    const next = Math.min(Math.max(zoomRef.current * factor, 0.6), 1.8);
-                    if (Math.abs(next - zoomRef.current) < 1e-4) return false;
-                    zoomRef.current = next;
-                    return true;
-                }
-                const cam = camera as PerspectiveCamera;
-                const offset = scratch.offset.copy(cam.position).sub(c.target);
-                const r = offset.length();
-                const next = Math.min(Math.max(r / factor, 32), homeDistance(cam) * 1.3);
-                if (Math.abs(next - r) < 0.01) return false;
-                cam.position.copy(c.target).addScaledVector(offset.normalize(), next);
-                c.update();
-                return true;
-            },
-            look: (yaw, pitch) => {
-                const l = look.current;
-                l.yaw -= yaw; // turning right lowers the azimuth (see `forward`)
-                l.pitch = Math.min(Math.max(l.pitch + pitch, -PITCH_LIMIT), PITCH_LIMIT);
-            },
-            setTurn: (rate) => void (look.current.turn = rate),
-        };
-        return () => {
-            apiRef.current = null;
-        };
-    }, [apiRef, camera, zoomRef]);
-
     /**
      * The camera's pose right now. Mid-flight, the pose last drawn: its aim is still on the island, so
      * a quarter turn pressed mid-flight turns round the island, not round the lens. Otherwise Global
@@ -235,7 +217,7 @@ export default function CameraRig({
         if (nav) {
             const back = Math.sin(polar);
             for (let d = 0.6; d <= r; d += 0.25) {
-                if (!canStandAt(nav, p.x + Math.sin(yaw) * d * back, p.z + Math.cos(yaw) * d * back)) {
+                if (isWall(nav, p.x + Math.sin(yaw) * d * back, p.z + Math.cos(yaw) * d * back)) {
                     r = Math.max(d - 0.4, 1.4);
                     break;
                 }
@@ -244,7 +226,7 @@ export default function CameraRig({
         return { target: new Vector3(p.x, p.y + 1.45, p.z), r, polar, az: yaw, fov: FOV_THIRD };
     };
 
-    const homePose = (az = DEFAULT_AZIMUTH): Pose => ({ target: homeAim(camera as PerspectiveCamera), r: homeDistance(camera as PerspectiveCamera), polar: ISO_POLAR, az, fov: FOV });
+    const homePose = (az = DEFAULT_AZIMUTH): Pose => ({ target: homeAim(camera as PerspectiveCamera, az), r: homeDistance(camera as PerspectiveCamera), polar: ISO_POLAR, az, fov: FOV });
 
     const focusPose = (l: Location, from: Pose): Pose => {
         const f = framing(l);
@@ -261,6 +243,49 @@ export default function CameraRig({
         }
         return pose;
     };
+
+    useEffect(() => {
+        apiRef.current = {
+            dolly: (factor) => {
+                const c = controls.current;
+                if (!c || flight.current) return false;
+                if (live.current.mode === "explore") {
+                    if (live.current.view === "first") return false;
+                    const next = Math.min(Math.max(zoomRef.current * factor, 0.6), 1.8);
+                    if (Math.abs(next - zoomRef.current) < 1e-4) return false;
+                    zoomRef.current = next;
+                    return true;
+                }
+                const cam = camera as PerspectiveCamera;
+                const offset = scratch.offset.copy(cam.position).sub(c.target);
+                const r = offset.length();
+                const next = Math.min(Math.max(r / factor, 32), homeDistance(cam) * 1.3);
+                if (Math.abs(next - r) < 0.01) return false;
+                cam.position.copy(c.target).addScaledVector(offset.normalize(), next);
+                c.update();
+                return true;
+            },
+            look: (yaw, pitch) => {
+                const l = look.current;
+                l.yaw -= yaw; // turning right lowers the azimuth (see `forward`)
+                l.pitch = Math.min(Math.max(l.pitch + pitch, -PITCH_LIMIT), PITCH_LIMIT);
+            },
+            setTurn: (rate) => void (look.current.turn = rate),
+            leap: (yaw) => {
+                const from = currentPose();
+                Object.assign(look.current, { yaw, pitch: -0.05, pending: 0 });
+                flight.current = { from, to: explorePose, t: 0, leap: true };
+                // If he came straight off a bus, its own flight back to the street must not replace this one.
+                rode.current.bus = rideRef.current.bus;
+                return live.current.still ? 0 : LEAP.seconds;
+            },
+        };
+        return () => {
+            apiRef.current = null;
+        };
+        // currentPose and explorePose read refs only.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [apiRef, camera, zoomRef]);
 
     // A request starts a flight from wherever the camera is now.
     useEffect(() => {
@@ -280,7 +305,10 @@ export default function CameraRig({
             const dest = f ? f.to() : from;
             const left = f ? (f.spin !== undefined ? dest.az - from.az : wrap(dest.az - from.az)) : 0;
             spin = left + (request.quarter ?? 1) * (Math.PI / 2);
-            const goal = { ...dest, target: dest.target.clone(), az: from.az + spin };
+            // From far out, keep all three islands in view; closer in, turn round what is being looked at.
+            const cam = camera as PerspectiveCamera;
+            const far = dest.r > homeDistance(cam) * 0.85;
+            const goal = { ...dest, target: far ? homeAim(cam, dest.az + (request.quarter ?? 1) * (Math.PI / 2)) : dest.target.clone(), az: from.az + spin };
             to = () => goal;
         } else if (request.kind === "explore") {
             // Step into his eyes facing the way the overview looked, level.
@@ -340,8 +368,13 @@ export default function CameraRig({
         } else if (flight.current) {
             const f = flight.current;
             f.t += dt;
-            const k = s ? 1 : ease(Math.min(f.t / FLIGHT_SECONDS, 1));
+            const k = s ? 1 : ease(Math.min(f.t / (f.leap ? LEAP.seconds : FLIGHT_SECONDS), 1));
             const pose = mix(f.from, f.to(), k, f.spin);
+            if (f.leap) {
+                const up = Math.sin(Math.PI * k);
+                pose.target.y += LEAP.lift * up;
+                pose.polar -= LEAP.dip * up;
+            }
             f.pose = pose;
             apply(cam, pose);
             if (k >= 1) {
@@ -394,38 +427,19 @@ export default function CameraRig({
 
         drawnMode.current = flight.current ? "explore" : m; // mid-flight the aim is the view's, not the orbit's
 
-        // Shared outputs: the azimuth the view faces (walking), the skyline, the labels.
+        // Shared outputs: the azimuth the view faces (walking), and the labels.
         const dir = cam.getWorldDirection(scratch.dir);
         viewAzimuthRef.current = m === "explore" && !flight.current ? l.yaw : Math.atan2(-dir.x, -dir.z);
-        // In Explore the skyline stays: it's across the water ahead, and toggling it re-bakes shadows.
-        const behind = m === "explore" || LAYOUT2 ? true : skyline.current ? -dir.z > -0.25 : -dir.z > -0.1;
-        if (behind !== skyline.current) {
-            skyline.current = behind;
-            onSkyline(behind);
-        }
-        // Labels: projected, then decluttered. Nearer ones (lower on screen) keep their place; a label
-        // that would overlap one already placed is lifted above it.
-        const items: { el: HTMLElement; x: number; y: number; hidden: boolean }[] = [];
-        for (const loc of locations) {
+        // Labels: each building's spot on screen, then a place for its name (placeLabels).
+        const items = locations.flatMap((loc) => {
             const el = labels.current.get(loc.id);
-            if (!el) continue;
+            if (!el) return [];
             const v = scratch.v.set(...labelPoint(loc)).project(cam);
-            items.push({ el, x: (v.x * 0.5 + 0.5) * state.size.width, y: (-v.y * 0.5 + 0.5) * state.size.height, hidden: v.z > 1 });
-        }
-        items.sort((a, b) => b.y - a.y);
-        const placed: [number, number, number][] = [];
-        for (const it of items) {
-            const half = ((it.el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 80) / 2;
-            let y = it.y;
-            for (let tries = 0; tries < 6; tries++) {
-                const hit = placed.find(([px, py, ph]) => Math.abs(px - it.x) < ph + half + 4 && Math.abs(py - y) < 25);
-                if (!hit) break;
-                y = hit[1] - 27;
-            }
-            if (!it.hidden) placed.push([it.x, y, half]);
-            it.el.style.transform = `translate3d(${it.x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-            it.el.style.visibility = it.hidden ? "hidden" : "";
-        }
+            return [{ id: loc.id, el, x: (v.x * 0.5 + 0.5) * state.size.width, y: (-v.y * 0.5 + 0.5) * state.size.height, hidden: v.z > 1 }];
+        });
+        if (!items.length) spots.current.clear();
+        const lines = placeLabels(items, spots.current, state.size, s ? 1 : Math.min(1, dt * 14));
+        leaders.current?.setAttribute("d", lines);
     });
 
     return null;
@@ -436,18 +450,91 @@ function forward(yaw: number, pitch: number, out: Vector3): Vector3 {
     return out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
 }
 
-/** How far back the camera stands to see the whole island on this screen. */
-/** The second layout sits right of the middle on a wide screen (the welcome card is on the left); a tall one centres it. */
-function homeAim(cam: PerspectiveCamera): Vector3 {
-    return LAYOUT2 && cam.aspect < 1 ? new Vector3(-4, -1, 66) : HOME_AIM.clone();
+/** The middle of the three islands as seen from an azimuth: how far right, and how far away, on the ground. */
+function middle(az: number): [number, number] {
+    const across: number[] = [];
+    const away: number[] = [];
+    for (const o of [BRISBANE, SOUTH_ISLAND, TAIPEI])
+        for (const x of [o.cx - o.hw, o.cx + o.hw])
+            for (const z of [o.cz - o.hd, o.cz + o.hd]) {
+                across.push(x * Math.cos(az) - z * Math.sin(az));
+                away.push(-x * Math.sin(az) - z * Math.cos(az));
+            }
+    return [(Math.min(...across) + Math.max(...across)) / 2, (Math.min(...away) + Math.max(...away)) / 2];
 }
 
+/**
+ * What the overview aims at from an azimuth: HOME_AIM from the default one, and from any other the point
+ * that keeps the islands at the same place on screen (they don't lie evenly round any one spot).
+ */
+function homeAim(cam: PerspectiveCamera, az = DEFAULT_AZIMUTH): Vector3 {
+    const aim = (cam.aspect < 1 ? HOME_AIM.tall : HOME_AIM.wide).clone();
+    if (az === DEFAULT_AZIMUTH) return aim;
+    const [a0, b0] = middle(DEFAULT_AZIMUTH);
+    const [a1, b1] = middle(az);
+    const a = aim.x * Math.cos(DEFAULT_AZIMUTH) - aim.z * Math.sin(DEFAULT_AZIMUTH) - a0 + a1;
+    const b = -aim.x * Math.sin(DEFAULT_AZIMUTH) - aim.z * Math.cos(DEFAULT_AZIMUTH) - b0 + b1;
+    return aim.set(a * Math.cos(az) - b * Math.sin(az), aim.y, -a * Math.sin(az) - b * Math.cos(az));
+}
+
+/** How far back the camera stands to see all three islands on this screen. */
 function homeDistance(cam: PerspectiveCamera): number {
     const tanV = Math.tan(((FOV / 2) * Math.PI) / 180);
-    const tanH = tanV * cam.aspect;
-    // Half-heights the island needs on screen, metres; the second number grew with South Bank.
-    if (LAYOUT2) return Math.max(98 / tanV, (cam.aspect < 1 ? 111 : 127) / tanH);
-    return Math.max(80 / tanV, 108 / tanH);
+    return Math.max(HOME_FIT.v / tanV, (cam.aspect < 1 ? HOME_FIT.tall : HOME_FIT.wide) / (tanV * cam.aspect));
+}
+
+/* ---------------------------------------------------------------- the labels */
+
+/** A label's height with the gap round it, pixels. */
+const LABEL = { h: 25, gap: 4 };
+/** Places to try for a label, nearest to its own first: up and to the sides, never down over its building. */
+const TRIES: [number, number, number][] = [];
+for (let y = 0; y <= 189; y += 13.5) for (let x = -168; x <= 168; x += 14) TRIES.push([x, -y, Math.hypot(x * 1.15, y)]);
+TRIES.sort((a, b) => a[2] - b[2]);
+/** How much nearer a new place must be, pixels, before a label leaves the one it has. */
+const STICKY = 26;
+
+/**
+ * Thirteen names over three islands: each label floats over its own building if there is room, and
+ * otherwise takes the nearest free place beside or above, with a thin line back to its building. The
+ * nearest building to the camera chooses first. A label keeps its place until a clearly better one is
+ * free, and slides to a new one, so turning the view doesn't make them jump.
+ */
+function placeLabels(
+    items: { id: string; el: HTMLElement; x: number; y: number; hidden: boolean }[],
+    spots: Map<string, Spot>,
+    size: { width: number; height: number },
+    follow: number,
+): string {
+    items.sort((a, b) => b.y - a.y);
+    const placed: [number, number, number][] = [];
+    let lines = "";
+    for (const { id, el, x, y, hidden } of items) {
+        el.style.visibility = hidden ? "hidden" : "";
+        if (hidden) {
+            spots.delete(id);
+            continue;
+        }
+        const half = ((el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 80) / 2;
+        const fits = (dx: number, dy: number) => {
+            const [lx, ly] = [x + dx, y + dy];
+            // A label whose building is on screen stays on screen.
+            if ((lx - half < 2 && x > half) || (lx + half > size.width - 2 && x < size.width - half) || (ly < LABEL.h && y > LABEL.h)) return false;
+            return placed.every(([px, py, ph]) => Math.abs(px - lx) >= ph + half + LABEL.gap || Math.abs(py - ly) >= LABEL.h);
+        };
+        const last = spots.get(id);
+        const best = TRIES.find(([dx, dy]) => fits(dx, dy)) ?? TRIES[0];
+        const keep = last && best[2] > 0 && fits(last.tx, last.ty) && Math.hypot(last.tx * 1.15, last.ty) < best[2] + STICKY;
+        const spot: Spot = last ?? { dx: best[0], dy: best[1], tx: best[0], ty: best[1] };
+        if (!keep) [spot.tx, spot.ty] = best;
+        spot.dx += (spot.tx - spot.dx) * follow;
+        spot.dy += (spot.ty - spot.dy) * follow;
+        spots.set(id, spot);
+        placed.push([x + spot.tx, y + spot.ty, half]);
+        el.style.transform = `translate3d(${(x + spot.dx).toFixed(1)}px, ${(y + spot.dy).toFixed(1)}px, 0)`;
+        if (Math.hypot(spot.dx, spot.dy) > 9) lines += `M${x.toFixed(1)} ${(y + 5).toFixed(1)}L${(x + spot.dx).toFixed(1)} ${(y + spot.dy - 3).toFixed(1)}`;
+    }
+    return lines;
 }
 
 function apply(cam: PerspectiveCamera, pose: Pose) {

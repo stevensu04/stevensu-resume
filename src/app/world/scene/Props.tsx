@@ -4,8 +4,8 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BoxGeometry, Color, ExtrudeGeometry, MeshBasicMaterial, MeshLambertMaterial, Plane, Shape, Vector2, Vector3, type BufferGeometry, type Group } from "three";
 import { withWorldShader } from "./worldShader";
-import { LAYOUT2, TAIPEI_SHIFT, WATER2 } from "../layout2";
-import { RACQUET, TERMINAL } from "../placements";
+import { FERRY, STARLENS, WATER_LEVEL } from "../land";
+import { RACQUET } from "../placements";
 import { ISLAND_EDGE_X } from "./Island";
 import { mergeBoxes, mergeParts, paint, shadedBox, type BoxSpec } from "./shading";
 
@@ -65,7 +65,7 @@ const ARCADE = { x: 3.5, z: 13.2 };
 const STATIC_BOXES: BoxSpec[] = [
     // 1 · StarLens: a shutter pulled down over the front (§4: confidential stays closed).
     // Wide enough to cover the glass doors, which sit right of centre now the building faces the street.
-    box([-21.2 + TAIPEI_SHIFT.x, 1.6, -14.15 + TAIPEI_SHIFT.z], [5.6, 3.2, 0.25], PALETTE.slate),
+    box([STARLENS.x + 0.8, 1.6, STARLENS.z + 3.85], [5.6, 3.2, 0.25], PALETTE.slate),
     // 3 · Finance Forms: the padlock on the frosted door (the glass itself is translucent, below).
     box([27, 1.4, -11.65], [0.5, 0.6, 0.2], PALETTE.accent),
     // 2 · The volunteer noticeboard at the UQ corner.
@@ -85,10 +85,8 @@ const STATIC_BOXES: BoxSpec[] = [
 const FERRY_CLIP = [new Plane(new Vector3(-1, 0, 0), ISLAND_EDGE_X), new Plane(new Vector3(1, 0, 0), ISLAND_EDGE_X)];
 
 /** One crossing every 30 s (§6): in from the west, 8 s at the terminal, out to the east. */
-const FERRY_LANE_Z = TERMINAL.lane;
-const FERRY_Y = LAYOUT2 ? WATER2 : -0.35;
-/** Cut shorter in the second layout, to pass under the bridge. */
-const MAST = LAYOUT2 ? 0.8 : 1.6;
+/** Short, to pass under the Story Bridge. */
+const MAST = 0.8;
 const CYCLE = 30;
 const DOCKED = 10;
 
@@ -145,7 +143,7 @@ function Ferry({ still }: { still: boolean }) {
     useFrame((_, dt) => {
         if (!ref.current) return;
         if (!still) t.current = (t.current + dt) % CYCLE;
-        ref.current.position.set(ferryX(still ? DOCKED : t.current), FERRY_Y, FERRY_LANE_Z);
+        ref.current.position.set(ferryX(still ? DOCKED : t.current), WATER_LEVEL, FERRY.lane);
     });
     return (
         <group ref={ref} userData={{ dynamic: true }}>
@@ -158,7 +156,7 @@ function Ferry({ still }: { still: boolean }) {
 }
 
 function ferryX(t: number): number {
-    const dock = TERMINAL.dockX; // alongside the terminal's pontoon, on its river side
+    const dock = FERRY.dockX; // alongside the terminal's pontoon, on its river side
     if (t < 8) return lerp(-60, dock, smooth(t / 8)); // arriving
     if (t < 16) return dock; // at the terminal
     if (t < 26) return lerp(dock, 60, smooth((t - 16) / 10)); // leaving

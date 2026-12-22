@@ -8,10 +8,10 @@ import { mergeParts, paint } from "./shading";
  * Taipei 101, the tallest thing on Taipei's bank (WORLD.md §3). Box-level, like every hand-made
  * prop: a podium, a base that narrows as it rises, the eight flared "bamboo" sections, a crown and
  * the spire. About 28 m to the tip, roughly twice the towers round it, which keeps the real
- * building's proportion to its neighbours and makes it readable from across the river.
+ * building's proportion to its neighbours and makes it readable from the other islands.
  *
  * A landmark, not a brand: §4 rule 4 keeps employers' and institutions' marks out of the world; a
- * city's skyline implies no endorsement. Tinted towards the sky like the rest of the far bank.
+ * city's skyline implies no endorsement. Tinted towards the sky like the rest of the skyline.
  */
 const HAZE = "#c6d0e0";
 

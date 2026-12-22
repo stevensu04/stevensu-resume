@@ -4,50 +4,45 @@ import { useMemo } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, Color, MeshLambertMaterial, Shape, ShapeGeometry, Vector2 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BRISBANE2, LAYOUT2, PLATFORM_MAIN, PLATFORM_TAIPEI, SOUTH2, TAIPEI2, WATER2 } from "../layout2";
+import { BRISBANE, MAIN_PLATFORM, SOUTH_ISLAND, TAIPEI, TAIPEI_PLATFORM, WATER_LEVEL, type Outline as Plan } from "../land";
 import { LOOK } from "./look";
 
 /**
- * The island (WORLD2.md §3, decision D4). Until 2.0 the block was a flat rectangular slab; now it is
- * one floating platform that holds water, with two pieces of land in it:
+ * The islands (WORLD2.md §3, §14; their sizes are in `land.ts`). Two floating platforms that hold
+ * water, with three pieces of land standing in it, their tops at road level and the water 7 m below:
  *
- * - **Brisbane**, the big landmass, where everything walkable is. It covers the old slab's land
- *   (and a little more), so no placement, walk area or zone moves.
- * - **Taipei**, a long islet across the channel where the far bank was: past tense, never walkable.
- *   The ferry crossing is now literally from one island to the other.
+ * - **Brisbane**, the city, and the **southern island** (the airport and South Bank), in one platform
+ *   with the river between them. The Story Bridge joins them.
+ * - **Taipei**, on a platform of its own to the west.
  *
  * Under the water's edge the platform drops as a thick tapered skirt, soil over rock, with the water
  * shown in section at the cut. Outlines are rounded rectangles pushed **outwards only** by a little
  * periodic noise, so the shore never cuts into ground Steven can stand on.
  *
- * Draw calls: land + islet + skirt merge into one mesh (one lit, vertex-coloured material); the water
+ * Draw calls: the land and the skirts merge into one mesh (one lit, vertex-coloured material); the water
  * is a second mesh. Both receive the baked shadows; the water doesn't cast (it swells).
  */
 
 /** Heights, metres. Land tops are y = 0 (as the old slab's were). */
-const WATER_Y = LAYOUT2 ? WATER2 : -0.35;
+const WATER_Y = WATER_LEVEL;
 /** The water's clock: module-level, like worldUniforms, so the frame loop can advance it. */
 const waterTime = { value: 0 };
-const BED_Y = LAYOUT2 ? WATER2 - 0.45 : -0.8;
+const BED_Y = WATER_LEVEL - 0.45;
 
-type Outline = { cx: number; cz: number; hw: number; hd: number; r: number; wobble: [number, number]; seed: number };
+/** An outline from the plan, with how far its noise pushes it out (from, to; metres) and the noise's seed. */
+type Outline = Plan & { wobble: [number, number]; seed: number };
 
-/**
- * Brisbane: the old slab's land (x ±48, z −24…60) with room for the ring road's corners and the
- * south shelters, and since 27 Nov 2026 a South Bank strip past the night street (to z 82.5) for
- * Streets Beach, the BRISBANE letters and the Wheel (SouthBank.tsx).
- */
-const BRISBANE: Outline = LAYOUT2 ? { ...BRISBANE2, wobble: [0.2, 0.9], seed: 1 } : { cx: 0, cz: 29.25, hw: 50.5, hd: 53.25, r: 6, wobble: [0.2, 0.9], seed: 1 };
-/** Taipei: where FAR_BANK was (z −51.5…−44), a little deeper for the skyline's footprints. */
-const TAIPEI: Outline = { cx: 0, cz: -48.25, hw: 49, hd: 4.75, r: 3.5, wobble: [0.2, 0.8], seed: 2 };
-/** The platform, with about 5 m of water round both. */
-const PLATFORM: Outline = { cx: 0, cz: 15, hw: 57, hd: 74, r: 16, wobble: [0, 2.2], seed: 3 };
-/** Every landmass, and every block of water they stand in (two of each: WORLD2.md §14's three and two). */
-const LANDS: Outline[] = LAYOUT2 ? [BRISBANE, { ...SOUTH2, wobble: [0.2, 0.9], seed: 4 }, { ...TAIPEI2, wobble: [0.2, 0.9], seed: 2 }] : [BRISBANE, TAIPEI];
-const PLATFORMS: Outline[] = LAYOUT2 ? [{ ...PLATFORM_MAIN, wobble: [0, 2.2], seed: 3 }, { ...PLATFORM_TAIPEI, wobble: [0, 2.2], seed: 5 }] : [PLATFORM];
-/** Brisbane's outline before its wobble, for anything that needs to know what's land (Vegetation.tsx). */
-export const BRISBANE_LAND = BRISBANE;
-/** Both shorelines as they're drawn, with outward normals (rocks go along them). */
+/** The three pieces of land, and the two blocks of water they stand in. */
+const LANDS: Outline[] = [
+    { ...BRISBANE, wobble: [0.2, 0.9], seed: 1 },
+    { ...SOUTH_ISLAND, wobble: [0.2, 0.9], seed: 4 },
+    { ...TAIPEI, wobble: [0.2, 0.9], seed: 2 },
+];
+const PLATFORMS: Outline[] = [
+    { ...MAIN_PLATFORM, wobble: [0, 2.2], seed: 3 },
+    { ...TAIPEI_PLATFORM, wobble: [0, 2.2], seed: 5 },
+];
+/** The three shorelines as they're drawn, with outward normals (rocks go along them). */
 export function shorePoints(): Point[][] {
     return LANDS.map((o) => shore(o, 360));
 }
@@ -89,7 +84,7 @@ export default function Island({ still, onGround }: { still: boolean; onGround: 
 
     return (
         <>
-            {/* Taps on Brisbane walk there; taps on Taipei or the water clamp to the nearest bank (walk.ts). */}
+            {/* Taps on the ground walk there; taps on the water or out of reach clamp to the nearest ground (walk.ts). */}
             <mesh geometry={solid} material={solidMaterial} onClick={walk} />
             <mesh geometry={water} material={waterMaterial} position-y={WATER_Y} onClick={walk} userData={{ dynamic: true }} />
         </>
@@ -213,16 +208,13 @@ function cap(pts: { x: number; z: number }[], y: number, color: string, down = f
     return geo;
 }
 
-/** A landmass: a grass top at y = 0 and a sandy bank down to the bed. */
+/** A landmass: a grass top at y = 0, and a cliff of soil over rock with a strip of sand at its foot. */
 function landmass(o: Outline): BufferGeometry {
     const pts = shore(o, 360);
     const flat = pts.map((p) => ({ x: p.x, z: p.z }));
     const ring = (y: number, color: string): Ring => ({ pts: flat, y: flat.map(() => y), color });
-    // The second layout's water is 7 m down: a cliff of soil over rock, with a strip of sand at its foot.
     const sides = loft(
-        LAYOUT2
-            ? [ring(0, C.grass), ring(-0.35, C.grass), ring(-0.35, C.soil), ring(-2.2, C.soilDark), ring(-2.2, C.rock), ring(-6.1, C.rockDark), ring(-6.1, C.bank), ring(BED_Y, C.bank)]
-            : [ring(0, C.grass), ring(-0.06, C.grass), ring(-0.06, C.bank), ring(BED_Y, C.bank)],
+        [ring(0, C.grass), ring(-0.35, C.grass), ring(-0.35, C.soil), ring(-2.2, C.soilDark), ring(-2.2, C.rock), ring(-6.1, C.rockDark), ring(-6.1, C.bank), ring(BED_Y, C.bank)],
         pts,
     );
     const top = cap(flat, 0, C.grass);
@@ -240,8 +232,8 @@ function landmass(o: Outline): BufferGeometry {
 function skirtGeometry(o: Outline): BufferGeometry {
     const pts = shore(o, 240);
     const rings: Ring[] = [];
-    /** How much lower everything hangs when the water does. */
-    const drop = LAYOUT2 ? WATER2 : 0;
+    /** Everything hangs below the water. */
+    const drop = WATER_LEVEL;
     const add = (y: number, scale: number, color: string, jag = 0, seed = 0) => {
         rings.push({
             pts: pts.map((p) => ({ x: o.cx + (p.x - o.cx) * scale, z: o.cz + (p.z - o.cz) * scale })),
@@ -337,7 +329,7 @@ function makeWater(): MeshLambertMaterial {
             .replace(
                 "#include <color_fragment>",
                 `#include <color_fragment>
-                // Metres from the nearest shore (the outlines' wobble pushes the real bank up to ~1 m further out).
+                // Metres from the nearest shore (the outlines' wobble pushes the real cliff up to ~1 m further out).
                 float shoreD = 1e4;
                 for (int i = 0; i < ${shores.length}; i++) shoreD = min(shoreD, sdRoundBox(vWaterXZ - uShoreC[i], uShoreB[i], uShoreR[i]));
                 vec3 waterCol = mix(uShallow, uDeep, smoothstep(1.0, 10.0, shoreD)) * (0.97 + 0.05 * vSwell);

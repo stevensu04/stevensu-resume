@@ -1,88 +1,30 @@
 /**
- * The second layout of `/world` (WORLD2.md §14), as numbers: two islands with the river between them,
- * an airport, and Taipei on the west. **Phase 0, the spike:** it is on only in development, at
- * `/world?layout=2`; production always gets the layout visitors know. Plain data and functions, no
- * three.js, so a script can check it. Metres; +x east, +z south; headings in radians, 0 = north,
- * clockwise.
+ * The airport (WORLD2.md §14), as numbers: the two runways, the stand, the buildings, the paths the plane
+ * and its tug follow, and the one clock that moves them. Plain data and functions with no imports, so
+ * `scripts/world-air-check.mjs` can run a whole cycle. Metres; +x east, +z south; headings in radians,
+ * 0 = north, clockwise.
  */
-export const LAYOUT2 =
-    process.env.NODE_ENV === "development" && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("layout") === "2";
-
-/** The water's surface: 7 m down, so the ferry passes under a bridge whose deck is at road level. */
-export const WATER2 = -7;
-
-/** Rounded rectangles, as Island.tsx draws them. */
-export const BRISBANE2 = { cx: 0, cz: 18.75, hw: 50.5, hd: 42.75, r: 6 }; // z −24…61.5
-export const SOUTH2 = { cx: 0, cz: 119, hw: 50.5, hd: 32, r: 6 }; // the new island, z 87…151
-export const TAIPEI2 = { cx: -90.5, cz: 9, hw: 20.5, hd: 49, r: 6 }; // x −111…−70
-export const PLATFORM_MAIN = { cx: 0, cz: 63.5, hw: 57, hd: 94, r: 16 };
-export const PLATFORM_TAIPEI = { cx: -90.5, cz: 9, hw: 27, hd: 55.5, r: 14 };
-
-/** How far E.SUN and StarLens move from the old ferry landing to Taipei. */
-export const TAIPEI_SHIFT = LAYOUT2 ? { x: -73.3, z: 65.3 } : { x: 0, z: 0 };
-
-/** The Star's lot, in the north-west corner. */
-export const STAR2 = { x: -31, z: -18 };
-
-/* ---------------------------------------------------------------- the bridge */
-
-/** Truss ends, piers, and the height of the top chord over them and in the middle. */
-export const BRIDGE2 = { x: -4, z0: 60, z1: 88.5, pierA: 65.25, pierB: 83.25, peak: 6.4, dip: 1.25, half: 4.1, path: 1.7 };
-const ANCHOR = BRIDGE2.pierA - BRIDGE2.z0;
-
-/** The top chord's height above the road: up to each pier, sagging between them (Steven's photo). */
-export function chord2(z: number): number {
-    const { pierA: a, pierB: b, peak, dip } = BRIDGE2;
-    if (z < a || z > b) {
-        const t = Math.min(1, (z < a ? a - z : z - b) / ANCHOR);
-        return 0.25 + (peak - 0.25) * Math.pow(1 - t, 1.12);
-    }
-    const t = Math.min(z - a, b - z) / ((b - a) / 2);
-    return dip + (peak - dip) * Math.pow(1 - t, 2.5);
-}
-
-/* ---------------------------------------------------------------- roads and buses */
-
-/** The bus loop on the new island: down the bridge, east, south, back west. Lane centrelines. */
-export const LOOP2 = { z1: 93, z2: 107, x2: 20 };
-
-/** Bus A's waypoints: today's ring, with the bridge and the loop let into its south side. */
-export function busA2(ring: { west: number; east: number; north: number; south: number }, lane: number): [number, number][] {
-    const { x } = BRIDGE2;
-    const { z1, z2, x2 } = LOOP2;
-    return [
-        [ring.west - lane, ring.north - lane],
-        [ring.east + lane, ring.north - lane],
-        [ring.east + lane, ring.south + lane],
-        [x + lane, ring.south + lane],
-        [x + lane, z1],
-        [x2, z1],
-        [x2, z2],
-        [x - lane, z2],
-        [x - lane, ring.south + lane],
-        [ring.west - lane, ring.south + lane],
-    ];
-}
-
-/* ---------------------------------------------------------------- the ferry */
-
-export const FERRY2 = { lane: 74.3, dockX: 26, pontoon: { minX: 11, maxX: 27, minZ: 66.9, maxZ: 70.9 } };
-
-/* ---------------------------------------------------------------- the airport */
-
 export const RUNWAY_B = { z: 141, x0: -46, x1: 46, half: 5 };
 export const RUNWAY_T = { x: -80, z0: -37, z1: 55, half: 5 };
-export const STAND = { x: 28, z: 124 };
-export const AIRPORT = {
-    terminal: { x: 35, z: 101.5, w: 18, d: 7, h: 5.5 },
-    tower: { x: -42, z: 121, w: 4, d: 4, h: 14 },
-    stop: { x: 24.3, z: 101 },
-    southBankStop: { x: 4, z: 110.8 },
-};
-export const WHEEL2 = { x: -40, z: 98.5 };
-export const LETTERS2 = { x0: -29.5, z: 125.5 };
-/** Streets Beach turns a quarter and moves here (its own centre). */
-export const BEACH2 = { x: -20, z: 106 };
+export const STAND = { x: 28, z: 124.5 };
+export const TERMINAL = { x: 35, z: 101.5, w: 18, d: 7, h: 5.5 };
+export const TOWER = { x: -42, z: 121, w: 4, d: 4, h: 14 };
+
+/** The apron's outline, and the fence that keeps people off it and the runway (posts along these lines). */
+export const APRON: [number, number][] = [[-4.6, 136.2], [46, 136.2], [46, 107], [24.4, 107], [24.4, 110.8], [15.2, 110.8], [10.2, 112.9], [5, 113.8], [-4.6, 124.6]];
+export const FENCES: [number, number][][] = [
+    [[47.6, 106.6], [24, 106.6], [24, 110.3], [15, 110.3], [10, 112.3], [4.6, 113.2], [-5.2, 124.2], [-5.2, 129.3], [-47.6, 129.3]],
+    // Taipei's, between the forecourt and the runway.
+    [[-91.9, 57.2], [-91.9, 43]],
+];
+
+/**
+ * Ground nothing may grow on: beside the runways (the wings reach 10 m from the centreline, and a crown
+ * another 2), and the whole corner the plane turns in, which is also what the default camera sees first.
+ */
+export function onAirfield(x: number, z: number): boolean {
+    return Math.abs(x - RUNWAY_T.x) < 13 || Math.abs(z - RUNWAY_B.z) < 13 || (x > -11 && z > 109) || (x > 22 && z > 105.5);
+}
 
 type At = { x: number; z: number; h: number };
 type Track = { length: number; end: At; at: (s: number) => At };
@@ -165,8 +107,8 @@ const T_LAND = TAIPEI_Z.touch - TAIPEI_Z.stop;
 const T_LIFT = TAIPEI_Z.stop - TAIPEI_Z.lift;
 
 /**
- * The spike's timetable. The full turnaround (Phase 5) keeps the plane on the stand for 78 s; with no
- * bags or passengers to watch yet, it waits only 10 s here.
+ * The timetable. The full turnaround (Phase 5) keeps the plane on the stand for 78 s; with no bags or
+ * passengers to watch yet, it waits only 10 s here.
  */
 const DURATION = {
     parked: 10,
@@ -246,35 +188,19 @@ export function airAt(t: number): AirState {
     return { phase, k, plane, tug };
 }
 
-/** The spike's few trees on the new ground (x, z). None within 11 m of a runway's centreline: the wings reach 10 m. */
-export const TREES2: [number, number][] = [
-    [-47, 90.5], [-34, 111], [-47, 109], [-36, 121], [-47, 126.5], [31, 91.5], [38, 90.5], [45, 93], [47, 100], [8, 100], [13.5, 100], [-8, 118], [-32, 90.5], [-7.5, 126.5],
-    [-109, 38], [-108.5, 54], [-99.8, 54.5], [-109, 20], [-109, -8], [-109, -22], [-109, -32], [-94, -37],
-];
-
-/* ---------------------------------------------------------------- walking */
-
-/** Where Steven can stand past Brisbane: the bridge's two footpaths and the new island, short of the apron. */
-export const AREAS2 = [
-    ...[-1, 1].map((side) => {
-        const x = BRIDGE2.x + side * (BRIDGE2.half + 0.2 + BRIDGE2.path / 2);
-        return { minX: x - 1.1, maxX: x + 1.1, minZ: 60, maxZ: 88.8 };
-    }),
-    { minX: -46.5, maxX: 23, minZ: 88.5, maxZ: 110 },
-    { minX: 22.5, maxX: 46.5, minZ: 88.5, maxZ: 106 },
-    { minX: -46.5, maxX: -4, minZ: 109.5, maxZ: 129 },
-];
-
-/** What he can't walk through there (centre, width, depth), as in placements.ts. */
-export const SOLIDS2 = [
-    { x: STAR2.x, z: STAR2.z + 1, w: 24, d: 13 },
-    AIRPORT.terminal,
-    AIRPORT.tower,
-    { x: WHEEL2.x + 4.6, z: WHEEL2.z - 4.6, w: 3.6, d: 3.6 },
-    { x: WHEEL2.x - 4.6, z: WHEEL2.z + 4.6, w: 3.6, d: 3.6 },
-    { x: WHEEL2.x + 6.5, z: WHEEL2.z + 5.5, w: 2.6, d: 1.8 },
-    { x: BEACH2.x - 1, z: BEACH2.z, w: 10.4, d: 22.4 },
-    { x: LETTERS2.x0 + 9.5, z: LETTERS2.z, w: 19, d: 1 },
-    { x: AIRPORT.stop.x, z: AIRPORT.stop.z, w: 1.2, d: 3.2 },
-    { x: AIRPORT.southBankStop.x, z: AIRPORT.southBankStop.z, w: 3.2, d: 1.2 },
-];
+/**
+ * The way from Taipei to Brisbane as the plane flies it, for the tour's gold line: up Taipei's runway, round
+ * behind Taipei 101, down on to the airport's runway and in to the stand. [x, height, z], metres.
+ */
+export function flightHome(step = 4): [number, number, number][] {
+    const out: [number, number, number][] = [[RUNWAY_T.x, 0, RUNWAY_T.z1 - 3]];
+    for (let u = 0; u < BACK.length + step; u += step) {
+        const p = BACK.at(u);
+        out.push([p.x, altBack(Math.min(u, BACK.length)), p.z]);
+    }
+    for (let u = 0; u < LEAD_IN.length + step; u += step) {
+        const p = LEAD_IN.at(u);
+        out.push([p.x, 0, p.z]);
+    }
+    return out;
+}

@@ -4,17 +4,18 @@ import { useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, ShaderMaterial, type Mesh } from "three";
 import { OBJECTS, TOUR, objectStandPoint } from "../objects";
-import { TERMINAL } from "../placements";
+import { flightHome } from "../airport";
+import { placeOf } from "../land";
 import { findPath, type Nav } from "./nav";
 
 /**
  * The career-journey line (WORLD2.md §5 and Phase 4, from Steven's own list: "a route from Taipei to
  * Brisbane linking the bank, the change of career, UQ, the internship and the software work"). During
- * the quick tour a soft gold line draws itself from Taipei's shore, across the water to the ferry
- * terminal, then on to each stop in turn as the tour reaches it.
+ * the quick tour a soft gold line starts at the bank in Taipei, takes the plane's own way over the water to
+ * the airport, then goes on foot, over the Story Bridge, to each stop in turn as the tour reaches it.
  *
- * It's routed by the walk grid's own pathfinder (nav.ts), so it follows the ground Steven can walk and
- * never cuts through a building. It is only shown while the tour runs; it fades out when the tour ends.
+ * On land it's routed by the walk grid's own pathfinder (nav.ts), so it follows the ground Steven can walk
+ * and never cuts through a building; in the air, by the plane's track (airport.ts `flightHome`). It is only shown while the tour runs; it fades out when the tour ends.
  * Under reduced motion it jumps from stop to stop and the dashes stand still.
  */
 const WIDTH = 1.2;
@@ -28,8 +29,8 @@ const uniforms = {
     fogNear: { value: 1e4 },
     fogFar: { value: 2e4 },
 };
-const LAND_Y = 0.08;
-const WATER_Y = 0.3;
+/** Just over the footpaths (0.16 m), which would hide it. */
+const LAND_Y = 0.2;
 
 const VERT = /* glsl */ `
 attribute float along;
@@ -105,26 +106,25 @@ export default function JourneyLine({ navRef, active, stop, still }: { navRef: R
 
 /** The route as a ribbon with distance-along on every vertex, and the distance at each tour stop. */
 function build(nav: Nav): { geometry: BufferGeometry; stops: number[] } {
-    const pontoon: [number, number] = [(TERMINAL.pontoon.minX + TERMINAL.pontoon.maxX) / 2, (TERMINAL.pontoon.minZ + TERMINAL.pontoon.maxZ) / 2];
-    // Taipei's shore, straight across the water from the terminal.
-    const points: [number, number, number][] = [
-        [pontoon[0], WATER_Y, -44.6],
-        [pontoon[0], WATER_Y, pontoon[1]],
-    ];
+    const points: [number, number, number][] = [];
     const stops: number[] = [];
-    let length = Math.abs(-44.6 - pontoon[1]);
-    let [x, z] = pontoon;
-    const byId = new Map(OBJECTS.map((o) => [o.id, o]));
+    let length = 0;
+    const go = (x: number, y: number, z: number) => {
+        const last = points[points.length - 1];
+        if (last) length += Math.hypot(x - last[0], y - last[1], z - last[2]);
+        points.push([x, y, z]);
+    };
     for (const id of TOUR) {
-        const object = byId.get(id);
+        const object = OBJECTS.find((o) => o.id === id);
         if (!object) continue;
         const [tx, tz] = objectStandPoint(object);
-        for (const [wx, wz] of findPath(nav, x, z, tx, tz)) {
-            length += Math.hypot(wx - x, wz - z);
-            // Over the water and the terminal it floats a little higher than on land.
-            points.push([wx, wz < -23.2 ? WATER_Y : LAND_Y, wz]);
-            [x, z] = [wx, wz];
-        }
+        const last = points[points.length - 1];
+        // The two places have no path between them: out to Taipei's runway, and over as the plane flies it.
+        if (last && placeOf(last[0]) !== placeOf(tx)) {
+            for (const [x, y, z] of flightHome()) go(x, y + LAND_Y, z);
+            go(tx, LAND_Y, tz);
+        } else if (last) for (const [x, z] of findPath(nav, last[0], last[2], tx, tz)) go(x, LAND_Y, z);
+        else go(tx, LAND_Y, tz);
         stops.push(length);
     }
     // A strip: each point offset either side along the averaged direction, so corners join cleanly.
@@ -133,7 +133,7 @@ function build(nav: Nav): { geometry: BufferGeometry; stops: number[] } {
     let d = 0;
     for (let i = 0; i < points.length; i++) {
         const [px, py, pz] = points[i];
-        if (i > 0) d += Math.hypot(px - points[i - 1][0], pz - points[i - 1][2]);
+        if (i > 0) d += Math.hypot(px - points[i - 1][0], py - points[i - 1][1], pz - points[i - 1][2]);
         const a = points[Math.max(i - 1, 0)];
         const b = points[Math.min(i + 1, points.length - 1)];
         const tx = b[0] - a[0];

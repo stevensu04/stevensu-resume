@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { BoxGeometry, CanvasTexture, IcosahedronGeometry, MeshLambertMaterial, SRGBColorSpace, type BufferGeometry } from "three";
-import { TAIPEI_SHIFT } from "../layout2";
+import { ESUN } from "../land";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
@@ -16,13 +16,13 @@ import { withWorldShader } from "./worldShader";
  *
  * The teal fascia, the warm panes and downlights, and the ATM screens are lamp colours (shading.ts),
  * so they stay lit at night. The mark itself is Landmarks.tsx's (`EsunSign`); the lettering here.
- * It keeps the old building's footprint, so the walk grid, the hit area and the zone stay valid.
+ * Modelled round its own middle, and placed at `ESUN` in Taipei (land.ts).
  *
  * Draw calls: one merged static mesh, and two lettering planes.
  */
 
-/** Footprint of the building proper, metres. The front (z1) faces +z, towards the default camera. */
-export const ESUN_BANK = { x0: -34.6, x1: -27.4, z0: -21.6, z1: -14.2 };
+/** Footprint of the building proper, metres from `ESUN`. The front (z1) faces +z, towards the default camera. */
+export const ESUN_BANK = { x0: -3.6, x1: 3.6, z0: -3.9, z1: 3.5 };
 const CX = (ESUN_BANK.x0 + ESUN_BANK.x1) / 2;
 const W = ESUN_BANK.x1 - ESUN_BANK.x0;
 const H = 9;
@@ -156,7 +156,7 @@ export default function EsunBank() {
     );
     const { z1 } = ESUN_BANK;
     return (
-        <group position={[TAIPEI_SHIFT.x, 0, TAIPEI_SHIFT.z]}>
+        <group position={[ESUN.x, 0, ESUN.z]}>
             <mesh geometry={geometry} material={material} raycast={() => null} />
             <mesh position={[CX + 1.0, FASCIA_Y, z1 + 0.02]} raycast={() => null}>
                 <planeGeometry args={[3.7, 3.7 * (160 / 640)]} />

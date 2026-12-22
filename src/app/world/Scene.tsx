@@ -7,8 +7,8 @@ import { PCFShadowMap, Vector3 } from "three";
 import { GALLERY_CARD, type GalleryFilm, type WorldCard } from "@/lib/world";
 import { GALLERY_FRAME_OBJECTS, GALLERY_OPEN } from "./gallery";
 import { ZONES } from "./zones";
-import { OBJECTS, TOUR, objectStandPoint } from "./objects";
-import { LAYOUT2 } from "./layout2";
+import { OBJECTS, TOUR, objectStandPoint, type WorldObject } from "./objects";
+import { ARRIVALS, placeOf, type Place } from "./land";
 import { LOOK } from "./scene/look";
 import Lighting from "./scene/Lighting";
 import { NightSky, StreetLights } from "./scene/NightLife";
@@ -20,11 +20,11 @@ import Proximity from "./scene/Proximity";
 import Pedestrians from "./scene/Pedestrians";
 import JourneyLine from "./scene/JourneyLine";
 import { buildLocations, type Location } from "./scene/locations";
-import { canStandAt, findPath, type Nav } from "./scene/nav";
+import { canStandAt, findPath, nearestFree, type Nav } from "./scene/nav";
 import { clampToGround } from "./scene/walk";
-import { EMPTY_INPUT, KEY_MAP, type MovementInput } from "./scene/input";
+import { EMPTY_INPUT, KEY_MAP, RUN_SPEED, type MovementInput } from "./scene/input";
 import { EXPLORE_ZONE_IDS, worldUniforms } from "./scene/worldShader";
-import { Counter, EXPLORE_KEYS, ExploreControls, GLOBAL_KEYS, KeysHelp, LocationPanel, ModeSwitcher, OutLinks, RideBar, TourBar, ViewSwitcher } from "./ui";
+import { Counter, EXPLORE_KEYS, ExploreControls, GLOBAL_KEYS, KeysHelp, LocationPanel, ModeSwitcher, OutLinks, PlaneIcon, RideBar, TourBar, ViewSwitcher } from "./ui";
 import { NO_RIDE, type RideInfo, type RideState } from "./scene/ride";
 import FocusAnchor from "./scene/FocusAnchor";
 import PlayerAnchor from "./scene/PlayerAnchor";
@@ -33,8 +33,10 @@ import poster from "./poster.webp";
 
 /** During the tour Steven walks at 1.4× his normal pace, so he keeps up with the camera. */
 const TOUR_PACE = 1.4;
-/** Each tour stop: the camera's flight (~1.1 s) and time to read. Twelve stops ≈ 72 s (WORLD2.md §5). */
+/** Each tour stop: the camera's flight (~1.1 s) and time to read. Thirteen stops ≈ 78 s (WORLD2.md §5). */
 const TOUR_STOP_MS = 6000;
+/** Global view: Steven should reach the place that was opened within this. If it's further, he is set down on the way. */
+const ARRIVE_SECONDS = 5.5;
 /** A press that moves further than this is a drag (orbit), not a click. Pixels. */
 const DRAG_PX = 6;
 
@@ -80,12 +82,12 @@ export default function Scene({
     // island, in full colour, nothing moving, no UI. See WORLD.md "M5 results".
     const [posterMode] = useState(() => process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).has("poster"));
 
-    // Steven starts on the ferry landing's side of the street, where the career starts (§3).
+    // Steven starts outside the airport's terminal, where he came into the city (WORLD2.md §14, Phase 1).
     // `?at=x,z` (development only) starts him somewhere else, to test a spot without walking there.
     const [start] = useState(() => {
         const at = process.env.NODE_ENV === "development" ? new URLSearchParams(window.location.search).get("at") : null;
         const [x, z] = at?.split(",").map(Number) ?? [];
-        return Number.isFinite(x) && Number.isFinite(z) ? new Vector3(x, 0, z) : LAYOUT2 ? new Vector3(-4, 0, -9) : new Vector3(-26, 0, -10.8);
+        return Number.isFinite(x) && Number.isFinite(z) ? new Vector3(x, 0, z) : new Vector3(ARRIVALS.brisbane.x, 0, ARRIVALS.brisbane.z);
     });
     const position = useRef(start.clone());
     const target = useRef(start.clone());
@@ -98,6 +100,10 @@ export default function Scene({
     const [view, setView] = useState<View>("first");
     // What Explore offers to open: the object he's next to and facing (Proximity.tsx).
     const [facing, setFacing] = useState<string | null>(null);
+    // In the air between the two cities: nothing to open until he lands.
+    const [leaping, setLeaping] = useState(false);
+    const landing = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(landing.current), []);
     // The Brisbane Metro (ride.ts): a bus offering its door, or the ride itself. Transit decides both.
     const ride = useRef<RideState>({ ...NO_RIDE });
     const [rideInfo, setRideInfo] = useState<RideInfo | null>(null);
@@ -116,7 +122,6 @@ export default function Scene({
     const [explored, setExplored] = useState<string[]>(() => (posterMode ? EXPLORE_ZONE_IDS : []));
     const [tour, setTour] = useState<{ index: number } | null>(null);
     const [paused, setPaused] = useState(false);
-    const [skyline, setSkyline] = useState(true);
     // Day or night (WORLD2.md Phase 4). The poster is always day.
     const [night, setNight] = useState(false);
     // The racquet easter egg's bubble over Steven's head (§3).
@@ -141,15 +146,65 @@ export default function Scene({
     const viewAzimuth = useRef(Math.PI / 4);
     const rig = useRef<RigApi | null>(null);
     const labels = useRef(new Map<string, HTMLElement>());
+    const leaders = useRef<SVGPathElement>(null);
+    // Which of the two places he is in (land.ts); the way across is offered by it.
+    const [place, setPlace] = useState<Place>(() => placeOf(start.x));
     const pressAt = useRef<[number, number] | null>(null);
 
     const selectedLocation = selected ? (locations.find((l) => l.id === selected) ?? null) : null;
 
     const explore = (zone: string) => setExplored((prev) => (prev.includes(zone) || !EXPLORE_ZONE_IDS.includes(zone) ? prev : [...prev, zone]));
 
+    // Within the place he's in: there is no walking to the other island.
     const walkTo = (x: number, z: number) => {
-        const [cx, cz] = clampToGround(x, z);
+        const [cx, cz] = clampToGround(x, z, placeOf(position.current.x));
         target.current.set(cx, 0, cz);
+    };
+
+    /** Put him down at (x, z), or the nearest spot he can stand on, with nowhere to go. */
+    const setDown = (x: number, z: number) => {
+        const free = navRef.current && !canStandAt(navRef.current, x, z) ? nearestFree(navRef.current, x, z) : null;
+        position.current.set(free?.[0] ?? x, 0, free?.[1] ?? z);
+        target.current.copy(position.current);
+    };
+
+    // Aboard a bus, Transit moves him, and setting him down waits for its own (`leaveBus`, then `onAlight`).
+    const afterRide = useRef<(() => void) | null>(null);
+    const onFoot = (then: () => void) => {
+        if (ride.current.bus >= 0) afterRide.current = then;
+        else then();
+    };
+
+    /**
+     * Global view: he goes to what was opened. He walks if he can be there in a few seconds; if not, he is
+     * set down that far short of it and runs in, and from the other island he starts where people arrive.
+     */
+    const sendTo = (object: WorldObject) =>
+        onFoot(() => {
+            const nav = navRef.current;
+            const [x, z] = objectStandPoint(object);
+            const p = position.current;
+            const crossing = placeOf(p.x) !== placeOf(x);
+            const from = crossing ? ARRIVALS[placeOf(x)] : p;
+            const route: [number, number][] = [[from.x, from.z], ...(nav ? findPath(nav, from.x, from.z, x, z) : [])];
+            const spot = backAlong(route, RUN_SPEED * pace.current * ARRIVE_SECONDS);
+            if (crossing || spot[0] !== p.x || spot[1] !== p.z) setDown(...spot);
+            walkTo(x, z);
+        });
+
+    /** Explore: across to the other city, in one leap (CameraRig.tsx `leap`). */
+    const travel = (to: Place) => {
+        closePanel();
+        endTour();
+        leaveBus();
+        onFoot(() => {
+            const { x, z, yaw } = ARRIVALS[to];
+            const seconds = rig.current?.leap(yaw) ?? 0;
+            setLeaping(true);
+            clearTimeout(landing.current);
+            landing.current = setTimeout(() => setLeaping(false), seconds * 1000);
+            setDown(x, z);
+        });
     };
 
     /**
@@ -163,7 +218,7 @@ export default function Scene({
         explore(l.id);
         // In Global view Steven walks over (ambient); in Explore the visitor is driving, so he stays put.
         const object = OBJECT_BY_ID.get(cardId ?? l.cards[0]);
-        if (object && fly) walkTo(...objectStandPoint(object));
+        if (object && fly) sendTo(object);
         if (fly) ask({ kind: "focus", location: l });
     };
 
@@ -249,6 +304,7 @@ export default function Scene({
     // E (or the prompt button): get off, board, or open what he faces, in that order. A bus's door is
     // only ever in reach while it stands at its stop, so it can't shadow a building for long.
     const interact = () => {
+        if (leaping) return;
         if (rideInfo) ride.current.command = rideInfo.kind === "riding" ? "alight" : "board";
         else if (facing?.startsWith("gallery/")) {
             // A frame in the Gallery: its card, at that photo, or at the film the screen shows.
@@ -404,7 +460,7 @@ export default function Scene({
     // Phase 3 checks (walls and water block him; every location can be walked to). See WORLD2.md §12.
     useEffect(() => {
         if (process.env.NODE_ENV !== "development" || !new URLSearchParams(window.location.search).has("debug")) return;
-        (window as unknown as { __world?: unknown }).__world = { position, target, navRef, rig, ride, viewAzimuth, findPath, canStandAt, objects: OBJECTS, standPoint: objectStandPoint };
+        (window as unknown as { __world?: unknown }).__world = { position, target, navRef, rig, ride, viewAzimuth, findPath, canStandAt, nearestFree, objects: OBJECTS, standPoint: objectStandPoint };
     }, []);
 
     // Leaving the page with an object hovered must not leave the pointer cursor stuck on <body>.
@@ -412,19 +468,22 @@ export default function Scene({
 
     // The one thing E does right now, as the prompt's button reads.
     const prompt =
-        rideInfo?.kind === "riding"
-            ? { label: rideInfo.here ? "Get off here" : rideInfo.requested ? "Cancel stop request" : "Request stop" }
-            : rideInfo?.kind === "offer"
-              ? { label: "Board the Brisbane Metro" }
-              : facing?.startsWith("gallery/")
-                ? { label: facing === "gallery/screen" ? "Play the film" : "Open the photo" }
-                : facing && cardById.get(facing)
-                  ? { label: `Open ${cardById.get(facing)!.title}` }
-                  : null;
+        leaping
+            ? null
+            : rideInfo?.kind === "riding"
+              ? { label: rideInfo.here ? "Get off here" : rideInfo.requested ? "Cancel stop request" : "Request stop" }
+              : rideInfo?.kind === "offer"
+                ? { label: "Board the Brisbane Metro" }
+                : facing?.startsWith("gallery/")
+                  ? { label: facing === "gallery/screen" ? "Play the film" : "Open the photo" }
+                  : facing && cardById.get(facing)
+                    ? { label: `Open ${cardById.get(facing)!.title}` }
+                    : null;
 
     const hoverLocation = hover ? locations.find((l) => l.id === hover) : undefined;
     const routeIndex = selectedLocation ? locations.indexOf(selectedLocation) : -1;
     const ui = !posterMode;
+    const otherPlace: Place = place === "taipei" ? "brisbane" : "taipei";
 
     return (
         <div
@@ -451,7 +510,7 @@ export default function Scene({
                 shadows={SHADOWS}
                 dpr={posterMode ? 2 : [1, 1.5]}
                 gl={{ preserveDrawingBuffer: posterMode }}
-                camera={{ fov: FOV, near: 1.5, far: LAYOUT2 ? 2400 : 1500, position: [200, 240, 200] }}
+                camera={{ fov: FOV, near: 1.5, far: 2400, position: [200, 240, 200] }}
                 aria-hidden
                 onCreated={(state) => {
                     // `?debug` (development only): the renderer and scene, for per-mesh draw-call counts.
@@ -469,7 +528,6 @@ export default function Scene({
                     <Stage
                         still={still}
                         navRef={navRef}
-                        skyline={skyline}
                         night={night}
                         onGround={(x, z) => {
                             closePanel();
@@ -506,9 +564,9 @@ export default function Scene({
                     panelOpen={!!selectedLocation}
                     viewAzimuthRef={viewAzimuth}
                     apiRef={rig}
-                    onSkyline={setSkyline}
                     locations={locations}
                     labels={labels}
+                    leaders={leaders}
                 />
                 <Player
                     position={position}
@@ -547,13 +605,18 @@ export default function Scene({
                             viewBeforeRide.current = null;
                         }
                     }}
-                    onAlight={(x, z) => target.current.set(x, 0, z)}
+                    onAlight={(x, z) => {
+                        target.current.set(x, 0, z);
+                        const then = afterRide.current;
+                        afterRide.current = null;
+                        then?.();
+                    }}
                 />
                 <FocusAnchor object={focused ? (OBJECT_BY_ID.get(focused) ?? null) : null} ring={ring} />
                 {!posterMode && <Watchdog onSlow={onFallback} />}
                 <Pedestrians still={still} />
-                {!LAYOUT2 && <JourneyLine navRef={navRef} active={!!tour} stop={tour?.index ?? 0} still={still} />}
-                <ZoneWatcher position={position} paused={riding} onEnter={explore} />
+                <JourneyLine navRef={navRef} active={!!tour} stop={tour?.index ?? 0} still={still} />
+                <ZoneWatcher position={position} paused={riding} onEnter={explore} onPlace={setPlace} />
                 <ExploreFade explored={explored} still={still} />
             </Canvas>
 
@@ -563,6 +626,10 @@ export default function Scene({
                         object list below is the keyboard and screen-reader way in. */}
                     {mode === "global" && ready && (
                         <div aria-hidden className="pointer-events-none absolute inset-0">
+                            {/* From a label that had to make room back to its building (CameraRig.tsx). */}
+                            <svg className={`absolute inset-0 h-full w-full transition-colors duration-1000 ${night ? "text-white/60" : "text-gray-700/55"}`}>
+                                <path ref={leaders} fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+                            </svg>
                             {locations.map((l) => (
                                 <div
                                     key={l.id}
@@ -586,7 +653,7 @@ export default function Scene({
                                         }`}
                                     >
                                         <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1 ${selected === l.id || hover === l.id ? "bg-white/20" : "bg-blue-600 text-white"}`}>
-                                            {l.number ?? (l.id === "gallery" ? <PictureIcon /> : "→")}
+                                            {l.number ?? (l.id === "gallery" ? <PictureIcon /> : l.id === "airport" ? <PlaneIcon className="h-3 w-3" /> : "→")}
                                         </span>
                                         <span className="hidden sm:inline">{l.name}</span>
                                     </button>
@@ -719,6 +786,15 @@ export default function Scene({
                                 ▶ Quick tour
                             </button>
                         )}
+                        {mode === "explore" && place === "taipei" && (
+                            <button
+                                type="button"
+                                onClick={() => travel("brisbane")}
+                                className="pointer-events-auto rounded-full bg-white/95 px-4 py-1.5 text-xs font-semibold text-gray-800 shadow-sm hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                            >
+                                Back to Brisbane
+                            </button>
+                        )}
                     </div>
                     {mode === "explore" && (
                         <ExploreControls
@@ -727,6 +803,7 @@ export default function Scene({
                             rigRef={rig}
                             view={view}
                             target={prompt}
+                            raised={place === "taipei"}
                             panelOpen={!!selectedLocation}
                             onInteract={interact}
                         />
@@ -750,6 +827,11 @@ export default function Scene({
                             focusMedia={focusMedia}
                             prev={routeIndex > 0 ? locations[routeIndex - 1] : null}
                             next={routeIndex >= 0 && routeIndex < locations.length - 1 ? locations[routeIndex + 1] : null}
+                            travel={
+                                mode === "explore" && (selectedLocation.id === "airport" || selectedLocation.id === "ferry")
+                                    ? { to: otherPlace, onTravel: () => travel(otherPlace) }
+                                    : null
+                            }
                             onGo={(l) => {
                                 endTour();
                                 openLocation(l, null, mode === "global");
@@ -787,10 +869,29 @@ function Ready({ onReady }: { onReady: () => void }) {
     return null;
 }
 
-/** Walking into a content zone explores it (§2). Fires only when the zone underfoot changes. */
-function ZoneWatcher({ position, paused, onEnter }: { position: RefObject<Vector3>; paused: boolean; onEnter: (zone: string) => void }) {
+/** The point `metres` back from the end of a route, or its start if it's shorter. */
+function backAlong(route: [number, number][], metres: number): [number, number] {
+    let left = metres;
+    for (let i = route.length - 1; i > 0; i--) {
+        const [ax, az] = route[i - 1];
+        const [bx, bz] = route[i];
+        const len = Math.hypot(bx - ax, bz - az);
+        if (len >= left) return [bx + ((ax - bx) * left) / len, bz + ((az - bz) * left) / len];
+        left -= len;
+    }
+    return route[0];
+}
+
+/** Walking into a content zone explores it (§2), and which place he's in. Both fire only on a change. */
+function ZoneWatcher({ position, paused, onEnter, onPlace }: { position: RefObject<Vector3>; paused: boolean; onEnter: (zone: string) => void; onPlace: (place: Place) => void }) {
     const last = useRef<string | null>(null);
+    const lastPlace = useRef<Place | null>(null);
     useFrame(() => {
+        const place = placeOf(position.current.x);
+        if (place !== lastPlace.current) {
+            lastPlace.current = place;
+            onPlace(place);
+        }
         // A bus passing by hasn't walked in (and `last` stays, so stepping off at the same zone doesn't re-fire).
         if (paused) return;
         const { x, z } = position.current;

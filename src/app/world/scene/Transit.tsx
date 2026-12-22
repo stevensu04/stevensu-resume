@@ -8,7 +8,7 @@ import { withWorldShader } from "./worldShader";
 import { PALETTE } from "./Props";
 import { nearestFree, type Nav } from "./nav";
 import { BUS_BODY, BUS_FLOOR, type RideInfo, type RideState } from "./ride";
-import { AIRPORT, LAYOUT2, busA2 } from "../layout2";
+import { STOPS, busAWay } from "../land";
 import { RING } from "../zones";
 
 /**
@@ -20,7 +20,8 @@ import { RING } from "../zones";
  *
  * Two buses run the ring that the north street, the south street and the two connectors make
  * (zones.ts `RING`), one each way, driving on the left as Brisbane does: bus A goes clockwise in the
- * outer lane, bus B anticlockwise in the inner lane. Each stops at a shelter on both streets, pulling
+ * outer lane, and crosses the Story Bridge to the airport and South Bank on the way (since 22 Dec 2026);
+ * bus B goes anticlockwise in the inner lane. Each stops at a shelter on both streets, pulling
  * in with its front door at the shelter, and waits for Steven if he is in its lane ahead. The three
  * cars follow the road separately, so the bus bends round the corners instead of swinging wide.
  * Under reduced motion each stands at its first stop.
@@ -134,16 +135,11 @@ function makeRoute(way: Pt[], r: number): Route {
 }
 
 const { west, east, north, south } = RING;
-/** Bus A: clockwise, in the outer lanes (the left-hand side of the road for it). */
-const ROUTE_A = makeRoute(
-    LAYOUT2 ? busA2(RING, LANE) : [
-        [west - LANE, north - LANE],
-        [east + LANE, north - LANE],
-        [east + LANE, south + LANE],
-        [west - LANE, south + LANE],
-    ],
-    BEND.a,
-);
+/**
+ * Bus A: clockwise, in the outer lanes (the left-hand side of the road for it), and from the night street
+ * over the Story Bridge, round the southern island's loop and back.
+ */
+const ROUTE_A = makeRoute(busAWay(RING, LANE), BEND.a);
 /** Bus B: anticlockwise, in the inner lanes. */
 const ROUTE_B = makeRoute(
     [
@@ -157,21 +153,16 @@ const ROUTE_B = makeRoute(
 
 /**
  * A shelter at each stop, facing the road. `face` is +1 when the road is to its south (+z), −1 when
- * it is to its north. The two on the north street stood alone before the ring; the two on the night
- * street are new.
+ * it is to its north; `turn` turns it for a road that runs north to south.
  */
 const SHELTERS: { x: number; z: number; face: number; name: string; turn?: number }[] = [
     { x: -14, z: north - 5.3, face: 1, name: "North Street · UQ corner" }, // eastbound: bus A
     { x: -20, z: north + 5.3, face: -1, name: "North Street · Open-source shed" }, // westbound: bus B
     { x: 6, z: south - 5.3, face: 1, name: "Night Street · Seoul Garden" }, // eastbound: bus B
     { x: 16, z: south + 5.3, face: -1, name: "Night Street · D.W. Steakhouse" }, // westbound: bus A
-    // The second layout's two stops past the bridge. The airport's road runs north to south, to the shelter's west.
-    ...(LAYOUT2
-        ? [
-              { ...AIRPORT.stop, face: 1, name: "Airport Drive · Brisbane Airport", turn: -Math.PI / 2 },
-              { ...AIRPORT.southBankStop, face: -1, name: "South Bank · Streets Beach" },
-          ]
-        : []),
+    // Past the bridge: bus A. The airport's road is to its shelter's west.
+    { ...STOPS.airport, face: 1, name: "Airport Drive · Brisbane Airport", turn: -Math.PI / 2 },
+    { ...STOPS.southBank, face: -1, name: "South Bank · Streets Beach" },
 ];
 type Shelter = (typeof SHELTERS)[number];
 
@@ -489,7 +480,7 @@ function shelterGeometry(): BufferGeometry {
         SHELTERS.flatMap(({ x, z, face, turn }) =>
             [
                 box(3, 0.12, 1.2, 0, 2.5, 0, PALETTE.slate),
-                box(2.9, 2.1, 0.06, 0, 1.4, -face * 0.55, "#9fc4e8"),
+                box(2.8, 2.1, 0.06, 0, 1.4, -face * 0.55, "#9fc4e8"), // ends inside the posts, not flush with them
                 box(0.1, 2.5, 0.1, -1.4, 1.25, -face * 0.5, PALETTE.slate),
                 box(0.1, 2.5, 0.1, 1.4, 1.25, -face * 0.5, PALETTE.slate),
                 box(2.2, 0.1, 0.45, 0, 0.5, -face * 0.25, PALETTE.wood),

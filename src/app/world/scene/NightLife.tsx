@@ -31,7 +31,7 @@ import { useKit } from "./useKit";
  * None of it is a real light. Moonlight is the scene's directional light (Lighting.tsx, from the same
  * direction as the day's sun, so the baked shadows fit); a point light per lamp would cost a lit
  * pass each. The lamps are additive sprites and one instanced disc each, which cost two draw calls
- * for all eleven. Everything fades with the same ~1.2 s ease as the lights (at once under reduced motion).
+ * for all of them. Everything fades with the same ~1.2 s ease as the lights (at once under reduced motion).
  */
 
 /** Eases 0 (day) to 1 (night) like Lighting.tsx does, one step per frame. */
@@ -59,7 +59,7 @@ const glow = (g: CanvasRenderingContext2D, s: number, stops: [number, string][])
 
 /* ---------------------------------------------------------------- the moon and stars */
 
-/** Out past the island but inside the camera's far plane (1500 m). */
+/** Out past the islands but inside the camera's far plane (Scene.tsx: 2400 m). */
 const SKY_DISTANCE = 1000;
 const MOON_AT = new Vector3(...LOOK.sunDirection).normalize().multiplyScalar(SKY_DISTANCE);
 const MOON_SIZE = 300;

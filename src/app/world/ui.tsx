@@ -7,6 +7,7 @@ import { EXIT_FOOTNOTE, type GalleryFilm, type WorldCard } from "@/lib/world";
 import GalleryMedia from "./GalleryMedia";
 import { site } from "@/lib/site";
 import type { MovementInput } from "./scene/input";
+import type { Place } from "./land";
 
 /** The DOM half of /world: the location panel, the mode switcher, the tour bar, the counter and the d-pad. */
 
@@ -31,6 +32,7 @@ export function LocationPanel({
     focusMedia,
     prev,
     next,
+    travel,
     onGo,
     onClose,
 }: {
@@ -43,6 +45,8 @@ export function LocationPanel({
     focusMedia: string | null;
     prev: Location | null;
     next: Location | null;
+    /** Explore, at the airport and in Taipei: the way to the other city. */
+    travel: { to: Place; onTravel: () => void } | null;
     onGo: (l: Location) => void;
     onClose: () => void;
 }) {
@@ -93,6 +97,7 @@ export function LocationPanel({
                 {cards.map((card) => (
                     <CardSection key={card.id} card={card} focused={card.id === focusId} films={films} focusMedia={focusMedia} />
                 ))}
+                {travel && <TravelChoice {...travel} />}
             </div>
             {(prev || next) && (
                 <nav aria-label="Other stops" className="flex justify-between gap-2 border-t border-gray-100 px-4 py-2.5 text-xs font-semibold">
@@ -111,6 +116,36 @@ export function LocationPanel({
                 </nav>
             )}
         </div>
+    );
+}
+
+/** The way to Taipei, and back, as a choice in the panel (WORLD2.md §14). Taipei is a look back, so it's dated, not a trip (WORLD.md §4). */
+function TravelChoice({ to, onTravel }: { to: Place; onTravel: () => void }) {
+    const back = to === "brisbane";
+    return (
+        <button
+            type="button"
+            onClick={onTravel}
+            data-testid="world-travel"
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 ring-gray-200 hover:bg-blue-50 hover:ring-blue-600/40 ${focusRing}`}
+        >
+            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+                <PlaneIcon className={`h-4 w-4 ${back ? "" : "-scale-x-100"}`} />
+            </span>
+            <span>
+                {!back && <span className="block text-xs text-gray-500">Look back</span>}
+                <span className="block text-sm font-semibold text-gray-900">{back ? "Back to Brisbane" : "Taipei · 2022–2024"}</span>
+            </span>
+        </button>
+    );
+}
+
+/** A plane seen from above, nose to the upper right: the airport's badge, and the way between the two cities. */
+export function PlaneIcon({ className = "" }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+            <path d="M21.4 2.6c-1-1-2.7-.8-3.9.4l-3.6 3.6-9.7-2.8-1.7 1.7 7.9 4.6-3.6 3.6-2.6-.4-1.4 1.4 3.5 2 2 3.5 1.4-1.4-.4-2.6 3.6-3.6 4.6 7.9 1.7-1.7-2.8-9.7L21 6.5c1.2-1.2 1.4-2.9.4-3.9z" />
+        </svg>
     );
 }
 
@@ -386,6 +421,7 @@ export function ExploreControls({
     rigRef,
     view,
     target,
+    raised,
     panelOpen,
     onInteract,
 }: {
@@ -395,6 +431,8 @@ export function ExploreControls({
     view: View;
     /** What the prompt offers, as its button reads: "Open Club Velvet", "Board the Brisbane Metro"… */
     target: { label: string } | null;
+    /** The bottom-left buttons take two rows on a phone (Taipei's "Back to Brisbane"): stay above them. */
+    raised: boolean;
     panelOpen: boolean;
     onInteract: () => void;
 }) {
@@ -528,7 +566,7 @@ export function ExploreControls({
                 </div>
             </div>
             {target && !panelOpen && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center">
+                <div className={`pointer-events-none absolute inset-x-0 bottom-16 flex justify-center ${raised ? "max-sm:bottom-24" : ""}`}>
                     <button
                         type="button"
                         onClick={onInteract}

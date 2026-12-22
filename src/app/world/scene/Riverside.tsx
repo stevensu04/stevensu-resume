@@ -25,11 +25,14 @@ import {
     type Mesh,
     type Points,
 } from "three";
-import { RIVERSIDE } from "../zones";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
+ * **Not mounted since 22 Dec 2026.** The Story Bridge crosses to the southern island now and The Star has its
+ * own lot (WORLD2.md §14); plain blocks stand there until Phases 2 and 3 (StandIns.tsx). Phase 2 takes this
+ * bridge's lamps and their reflection from here, and Phase 3 The Star's facade; then this file goes.
+ *
  * The riverside landmarks (27 Nov 2026, Steven's request), in the island's north-east corner.
  * Scenery only, like Taipei 101 (WORLD.md §4 rule 4): no zone, no card, nothing to walk on.
  *
@@ -53,6 +56,12 @@ const ASPHALT = "#4a4f5c";
 
 /* ---------------------------------------------------------------- the bridge */
 
+/** Where they stood. */
+const RIVERSIDE = {
+    bridge: { x: 41, z0: -21.5, z1: -44.6, width: 3.2 },
+    star: { x: 42.6, z: -13.8, r: 3.8 },
+    riverwalk: { minX: 32.5, maxX: 47.5, minZ: -25.4 },
+};
 const { bridge } = RIVERSIDE;
 /** Deck top, metres. The ferry's wheelhouse tops out near 4.8 m. */
 const DECK_Y = 6.5;

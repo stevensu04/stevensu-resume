@@ -13,7 +13,7 @@ export type WorldLink = { label: string; href: string };
 export type WorldCard = {
     /** Matches an object in `src/app/world/objects.ts`. */
     id: string;
-    zone: WorldZone | "gallery" | "exit";
+    zone: WorldZone | "airport" | "gallery" | "exit";
     /** Line 1, bold: the name. */
     title: string;
     /** Line 1, after the name: `status.label` for projects; org · place · dates for career cards. */
@@ -63,7 +63,7 @@ const ALL_WORLD_CARDS: WorldCard[] = [
     },
     {
         id: "crossing",
-        zone: "ferry",
+        zone: "airport",
         title: "The crossing",
         subtitle: "Taipei → Brisbane",
         // The one card over the §7 limits, which it earns: it answers the question interviewers ask.

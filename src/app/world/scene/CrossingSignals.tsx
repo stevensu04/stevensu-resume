@@ -9,7 +9,7 @@ import { withWorldShader } from "./worldShader";
 /**
  * Pedestrian crossing signals (27 Nov 2026, Steven's request): an Australian push-button pole at
  * each end of the two zebra crossings (placements.ts: the street at x = 4, the night street at
- * x = −4). Anyone who has lived here knows the button: press it, it answers with a beep, the green
+ * x = −12). Anyone who has lived here knows the button: press it, it answers with a beep, the green
  * man comes on with the rapid "tick-tick-tick", then the red man flashes and it's back to red.
  *
  * Click a pole (Global view or Explore) and that crossing runs the cycle. The sound is synthesised
@@ -23,7 +23,7 @@ import { withWorldShader } from "./worldShader";
 /** Kenney's crossing tile: footpaths 3.2–4 m either side of the road's centre line, 0.16 m tall. */
 const CROSSINGS = [
     { x: 4, z: -4 },
-    { x: -4, z: 52 },
+    { x: -12, z: 52 },
 ];
 const FOOTPATH = 3.55;
 const KERB = 0.16;

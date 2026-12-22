@@ -18,7 +18,7 @@ in full).
 | Where does it live? | **`/world`, its own route.** `/` is untouched. | `PLAN.md` §9 rejected Three.js on the hero for bundle, LCP and accessibility reasons. A lazy-loaded separate route doesn't contradict that. The recruiter with 45 seconds still gets the fast page. |
 | How do you move? | **Steer the avatar**, plus a 60-second guided tour. | Steering is the game feel. The tour is for people who won't steer. Same scene, two drivers. |
 | Mobile? | **Full interaction.** Tap-to-move is the primary touch input; a d-pad is secondary. | Tap-to-move behaves the same with a mouse and a finger and doesn't cover the screen. |
-| How big? | **One riverside block**, about 80 × 60 m. Not two cities. **Grown to 80 × 88 m on 26 Nov 2026** by one street to the south (§3, zone 8). | One finished block beats three rough districts. Taipei is a backdrop, not a destination. The growth is one street, not a second district: +37.5% of slab, and its only stop is Club Velvet. |
+| How big? | **One riverside block**, about 80 × 60 m. Not two cities. **Grown to 80 × 88 m on 26 Nov 2026** by one street to the south (§3, zone 8). | One finished block beats three rough districts. The growth is one street, not a second district: +37.5% of slab, and its only stop is Club Velvet. **Three islands since 22 Dec 2026** (`WORLD2.md` §14): Brisbane, a southern island with South Bank and the airport, and Taipei. The stops are still 11. |
 | Where do the models come from? | **Kenney, CC0:** City Kit Commercial, Suburban and Roads, plus the Watercraft Kit. A few hand-made blocks fill the gaps. Chosen 11 Nov 2026 after a side-by-side test (§6). | No Meshy subscription. Each kit is shaded through one small palette texture, which is the cheapest route to a consistent art direction for a non-artist. |
 | Which avatar? | **The DECO7381 Steven rig**, reused with Team 41's permission. | Rigged, animated and already meshopt-compressed. See §9. |
 | Real photos? | **In the Gallery**, unlocked by exploring. | Photos are the reward, never the gate. |
@@ -64,38 +64,48 @@ reward.
 
 ## 3. The map
 
+Since 22 Dec 2026 there are three islands (`WORLD2.md` §14 has the plan to scale). North is up, and the
+default view looks from the south-east.
+
 ```
-   ~ ~ ~ ~ ~   Taipei skyline — backdrop, visible, not walkable   ~ ~ ~ ~ ~
-   ══════════════════════  Brisbane River  ═══════════════════════════════
-   ┌───────────────┐     ┌───────────────┐     ┌───────────────┐
-   │ 1 Ferry       │ ──► │ 2 UQ corner   │ ──► │ 3 Government  │
-   │   landing     │     │               │     │   tower       │
-   └───────────────┘     └───────────────┘     └───────┬───────┘
-                                                       ▼
-   ┌───────────────┐     ┌───────────────┐     ┌───────────────┐
-   │ 6 Open-source │ ◄── │ 5 Skyveil     │ ◄── │ 4 Shopfront   │
-   │   shed        │     │   garage      │     │               │
-   └───────┬───────┘     └───────────────┘     └───────────────┘
-           ▼
-   ┌───────────────┐     ┌───────────────┐     ┌───────────────┐
-   │ 7 Prototype   │ ──► │   Gallery     │ ──► │   Exit        │
-   │   park        │     │   (unlocks)   │     │   noticeboard │
-   └───────────────┘     └───────────────┘     └───────────────┘
+   ┌────────────────┐    ┌───────────────────────────────────────────────┐
+   │ TAIPEI         │    │ BRISBANE                                      │
+   │                │    │  The Star       2 UQ Library     3 Government │
+   │ skyline and    │    │                                    tower      │
+   │ Taipei 101     │    │ ════════════ north street ═══════════════════ │
+   │ (not walkable) │    │  6 Open-source  5 Skyveil        4 Shopfront  │
+   │          ║     │    │    shed           museum                      │
+   │          ║     │    │  7 Prototype    Gallery         11 Transit    │
+   │        runway  │    │    park                            control    │
+   │          ║     │    │  8 Club Velvet  9 Seoul Garden     centre     │
+   │ 1 E.SUN and    │    │                10 D.W. Steakhouse  → Exit     │
+   │   StarLens     │    │ ════════════ night street ═══════════════════ │
+   └────────────────┘    └──────────────────────╥────────────────────────┘
+      ~ ~ ~ ~ ~ ~ ~   Brisbane River   ~ ~   Story Bridge  ~ ~  ferry ~ ~
+                         ┌──────────────────────╨────────────────────────┐
+                         │ SOUTHERN ISLAND                               │
+                         │  Wheel, Streets Beach,   bus loop   ✈ Airport │
+                         │  BRISBANE letters                   terminal  │
+                         │ ════════════════ runway ═════════════════════ │
+                         └───────────────────────────────────────────────┘
 ```
 
-- **Eight content zones** count towards the explorer counter (seven until 26 Nov 2026, when zone 8 was added on the night street below the back row). The Gallery and the exit are
-  facilities, not zones. The Gallery can't count towards its own unlock.
+- **Eight content zones** count towards the explorer counter (seven until 26 Nov 2026, when zone 8 was added on the night street below the back row). There are
+  **eleven** now. The Gallery, the airport and the exit are facilities, not zones: they have no number and
+  don't count.
 - **Scale:** Steven is rigged at 1.72 m. At about 2.2 m/s, the whole route takes 70–90 seconds at
   an easy pace.
 - **The snake route is a suggestion, not a rail.** The block is open, so visitors can walk straight to
   any zone. Following it front to back simply tells the career in order.
-- **Taipei is past tense only.** The skyline, with Taipei 101 standing over it, and the E.SUN sign
-  tell the visitor where he came from.
-  Nothing anywhere suggests going back (`PLAN.md` §1, "Not on the site").
+- **Taipei is past tense only.** It is a place since 22 Dec 2026 (`WORLD2.md` §14, decision A1): stop 1,
+  where the tour starts, with E.SUN, StarLens and the skyline behind them. The rule still holds. The words
+  say arrival and look back (*Look back · Taipei · 2022–2024*, and *Back to Brisbane* once there), never a
+  trip home. Nothing anywhere suggests moving back (`PLAN.md` §1, "Not on the site").
 
 | # | Zone | Objects (cards) | Source |
 | --- | --- | --- | --- |
-| 1 | Ferry landing | E.SUN teller counter · StarLens shuttered door · the crossing | `/about`, `starlens.md`, **new** |
+| 1 | Taipei (*Ferry landing* until 22 Dec 2026; the id is still `ferry`) | E.SUN Commercial Bank · StarLens, closed door | `/about`, `starlens.md` |
+| — | Airport | The crossing · the way to Taipei and back in Explore | **new** |
 | 2 | UQ corner | Degree · volunteer noticeboard · EventNow stall | `/about`, **mostly new**, `eventnow.md` |
 | 3 | Government tower | Finance Forms (frosted, padlocked) | `finance-forms.md` |
 | 4 | Shopfront | Formosa Bauhaus · "one more thing" (on a fitting mirror) | `formosa-bauhaus.md`, **new** |
@@ -139,7 +149,7 @@ Rules:
    Trade's mark (the bolt alone, no Chinese name and no wordmark, at his request) joined them on
    27 Nov 2026, on the StarLens building. They mark where he studied and worked, and nothing else. There are still no government crests
    (Finance Forms stays frosted), and no mark goes on a project that isn't Steven's own. A city
-   landmark is not a brand: Taipei 101 on the far bank implies nobody's endorsement, so it is
+   landmark is not a brand: Taipei 101 implies nobody's endorsement, so it is
    modelled as itself.
 5. **If BrisPulse's walking skeleton ships** (`PLAN.md` §5), it moves from the blueprint table to a
    building. That move is the reward for doing the real work. **Done 26 Nov 2026:** BrisPulse is live,
@@ -166,7 +176,7 @@ ends the conversation. **Make the interaction playful and keep the text plain.**
 
 > **Superseded in part by `WORLD2.md` (26 Nov 2026).** The world is now **lit**: real light and baked
 > soft shadows, Lambert materials, lamps that glow (D2). It's a **floating island** with Taipei on an
-> islet (D4), and the camera plan moves to perspective with free orbit (D3, Phase 2). The rules below
+> islet (D4; an island of its own since 22 Dec 2026), and the camera plan moves to perspective with free orbit (D3, Phase 2). The rules below
 > about unlit `MeshBasicMaterial`, "no real-time lights, no shadow maps" and "no free orbit" no
 > longer apply. The rest (kit first, palette discipline, bring the avatar down to the world's
 > style, occlusion fade, idle motion) still does.
@@ -245,7 +255,9 @@ through the §6 camera, with `MeshBasicMaterial` standing in for the shipped loo
 - **Banned words** from `PLAN.md` §1 still apply: no "student", "passionate about" or "freelancer".
   "UQ Graduate Union of Taiwanese Students" is a proper noun and is fine.
 
-### 1 · Ferry landing
+### 1 · Taipei
+
+*Ferry landing* until 22 Dec 2026. The crossing moved to the airport then, with its words unchanged.
 
 > **E.SUN Commercial Bank** · Taipei · Aug 2022 – Apr 2024
 > Two years on the customer side of workflows somebody else had designed. I worked with the digital
@@ -258,6 +270,8 @@ through the §6 camera, with `MeshBasicMaterial` standing in for the shipped loo
 > of two: I built nightly Airflow pipelines into MongoDB and took page latency from 4s to under 2s.
 > The interface is proprietary, so this door stays shut.
 > → Read the case study
+
+### Airport
 
 > **The crossing** · Taipei → Brisbane
 > Banking was stable and structured, and after a while it stopped pulling me forward — so I went
@@ -280,6 +294,13 @@ approved. At four sentences and ~73 words it's over the card limits, which this 
   write the code that replaces it").
 - The word "passion" is deliberately absent. `PLAN.md` §1 bans "passionate about", and "it stopped
   pulling me forward" shows the same thing without the cliché.
+
+Below the card, in Explore only, a button to the other city (22 Dec 2026):
+
+> Look back
+> **Taipei · 2022–2024**
+
+From Taipei the same button reads **Back to Brisbane**, and it also stays on screen at the bottom left.
 
 ### 2 · UQ corner
 
@@ -1521,3 +1542,10 @@ Three things Steven found walking the new world:
   whole island; now it is a few metres. Its zone, object, walk-grid obstacle and model moved
   together (`zones.ts`, `objects.ts`, `placements.ts`, `Props.tsx`). The vegetation keeps clear of
   zones and objects by itself, so the old corner grows trees again and the new spot is clear.
+
+### Three islands (22 Dec 2026)
+
+The layout changed: see §3 above and `WORLD2.md` §14. Entries before this one describe the world as it was
+on their date, with the river to the north and Taipei on its far bank. `SLAB`, `FAR_BANK`, `RIVER`,
+`WALKABLE`, `SOUTH_BANK`, `RIVERSIDE` and the pontoon in Explore are gone. The islands, the roads and the
+walkable ground are in `land.ts`, and the airport's clock is in `airport.ts`.

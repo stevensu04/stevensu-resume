@@ -2,11 +2,21 @@
 
 import { useMemo } from "react";
 import { BoxGeometry, CanvasTexture, ExtrudeGeometry, MeshLambertMaterial, SRGBColorSpace, Shape, Vector2, type BufferGeometry } from "three";
-import { TERMINAL } from "../placements";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
+/** Where it stood, on the north bank. */
+const TERMINAL = {
+    gangway: { x: -26, w: 2.6, minZ: -29.4, maxZ: -24 },
+    pontoon: { minX: -34, maxX: -19, minZ: -33.4, maxZ: -29.4 },
+    pylon: { x: -33, z: -31.4 },
+    roofX: -27,
+};
+
 /**
+ * **Not mounted since 22 Dec 2026:** the ferry stops under Brisbane's south cliff now (WORLD2.md §14), at a
+ * plain pontoon (StandIns.tsx) until Phase 2 rebuilds this terminal there.
+ *
  * 1 · The ferry landing's terminal (WORLD.md §3): the UQ St Lucia CityCat terminal on the Brisbane
  * River, from the photograph Steven chose on 26 Nov 2026, in place of the plain timber pier it was.
  *
@@ -17,7 +27,7 @@ import { withWorldShader } from "./worldShader";
  * vertical letters ("UQ ST LUCIA"). Steven chose to show the name, as he chose the UQ crest (§4 rule 4).
  *
  * The ferry (Props.tsx) docks along the pontoon's river side, in a lane clear of it, so it no longer
- * sails through anything. Steven can walk out along the gangway and onto the pontoon (walk.ts).
+ * sails through anything.
  *
  * Draw calls: one merged static mesh and the fin's lettering (on both faces).
  */

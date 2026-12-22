@@ -1,15 +1,13 @@
 "use client";
 
-import { lazy, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { PLACEMENTS, PROP_SOLIDS, SKYLINE, TAIPEI_101 } from "../placements";
-import { LAYOUT2 } from "../layout2";
 import Taipei101 from "./Taipei101";
 import Landmarks from "./Landmarks";
 import Formosa from "./Formosa";
 import ClubVelvet from "./ClubVelvet";
 import ControlCentre from "./ControlCentre";
 import SkyveilMuseum from "./SkyveilMuseum";
-import FerryTerminal from "./FerryTerminal";
 import { DwSteakhouse, SeoulGarden } from "./Restaurants";
 import DataCentre from "./DataCentre";
 import EsunBank from "./EsunBank";
@@ -18,33 +16,29 @@ import GreatCourt from "./GreatCourt";
 import Roads from "./Roads";
 import CrossingSignals from "./CrossingSignals";
 import SouthBank from "./SouthBank";
-import Riverside from "./Riverside";
+import StandIns from "./StandIns";
 import Island from "./Island";
 import Ground from "./Ground";
 import Vegetation, { blockVegetation, scatterVegetation } from "./Vegetation";
 import { OBJECTS, type WorldObject } from "../objects";
 import { InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
 import KitInstances, { placementTransform } from "./KitInstances";
-import { buildNav, type Nav } from "./nav";
+import { CELL, buildNav, type Nav } from "./nav";
 import Props, { PALETTE } from "./Props";
 import { useKit } from "./useKit";
 import { useStaticShadows } from "./Lighting";
 import { LOOK } from "./look";
 import { useStaticBatch } from "./batch";
 
-// The second layout's plain blocks (WORLD2.md §14, phase 0): never in the production bundle.
-const Layout2 = process.env.NODE_ENV === "development" ? lazy(() => import("./Layout2")) : null;
-
-// The skyline is haze across the water: pale by day, blue by night (Phase 4).
+// Taipei's skyline is haze: pale by day, blue by night (Phase 4).
 const SKY_TINT = { color: LOOK.skyline, opacity: 0.7 };
 const SKY_TINT_NIGHT = { color: LOOK.night.skyline, opacity: 0.7 };
 
 /**
- * The block (WORLD.md §3, §6): the slab, the Kenney kit, the hand-made props and an invisible hit
+ * The block (WORLD.md §3, §6): the islands, the Kenney kit, the hand-made props and an invisible hit
  * area per tappable object (objects.ts). Scenery never takes part in picking; only the ground and the objects do.
  */
 export default function Stage({
-    skyline,
     night = false,
     still,
     navRef,
@@ -52,8 +46,6 @@ export default function Stage({
     onObject,
     onHover,
 }: {
-    /** Draw Taipei across the river. Off when the camera looks from the river side (see Scene). */
-    skyline: boolean;
     /** Night: the skyline's haze turns blue. */
     night?: boolean;
     still: boolean;
@@ -64,11 +56,11 @@ export default function Stage({
     onHover: (object: WorldObject | null) => void;
 }) {
     const kit = useKit();
-    // The block is static: its shadows are baked once, and again when the skyline shows or hides.
+    // The block is static: its shadows are baked once.
     const root = useRef<Group>(null);
     // Static batching first (it decides which meshes are drawn), then the shadow flags.
     useStaticBatch(root, kit);
-    useStaticShadows(root, skyline);
+    useStaticShadows(root);
 
     // `?nav` (development only) draws the blocked cells, to check the grid against the models.
     const [showNav] = useState(() => process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).has("nav"));
@@ -99,8 +91,8 @@ export default function Stage({
             <Vegetation set={vegetation} still={still} />
             <KitInstances kit={kit} placements={PLACEMENTS} />
             {showNav && <NavCells nav={nav} />}
-            {skyline && <KitInstances kit={kit} placements={SKYLINE} tint={night ? SKY_TINT_NIGHT : SKY_TINT} />}
-            {skyline && <Taipei101 x={TAIPEI_101.x} z={TAIPEI_101.z} />}
+            <KitInstances kit={kit} placements={SKYLINE} tint={night ? SKY_TINT_NIGHT : SKY_TINT} />
+            <Taipei101 x={TAIPEI_101.x} z={TAIPEI_101.z} />
             <Props still={still} />
             <Landmarks still={still} />
             <Formosa still={still} />
@@ -108,15 +100,13 @@ export default function Stage({
             <Roads />
             <CrossingSignals still={still} />
             <SouthBank still={still} />
-            {!LAYOUT2 && <Riverside night={night} still={still} />}
-            {LAYOUT2 && Layout2 && <Layout2 still={still} />}
+            <StandIns still={still} />
             <GreatCourt />
             <GovTower />
             <DataCentre still={still} />
             <EsunBank />
             <ControlCentre still={still} />
             <SkyveilMuseum still={still} />
-            {!LAYOUT2 && <FerryTerminal />}
             <SeoulGarden />
             <DwSteakhouse />
 
@@ -177,8 +167,9 @@ function ObjectHit({
 function NavCells({ nav }: { nav: Nav }) {
     const mesh = useMemo(() => {
         const cells: [number, number][] = [];
-        for (let j = 0; j < nav.rows; j++)
-            for (let i = 0; i < nav.cols; i++) if (nav.blocked[j * nav.cols + i]) cells.push([nav.minX + (i + 0.5) * 0.5, nav.minZ + (j + 0.5) * 0.5]);
+        for (const g of nav.grids)
+            for (let j = 0; j < g.rows; j++)
+                for (let i = 0; i < g.cols; i++) if (g.blocked[j * g.cols + i]) cells.push([g.minX + (i + 0.5) * CELL, g.minZ + (j + 0.5) * CELL]);
         const m = new InstancedMesh(new PlaneGeometry(0.44, 0.44).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: "#ef4444", transparent: true, opacity: 0.45, depthWrite: false }), cells.length);
         cells.forEach(([x, z], k) => m.setMatrixAt(k, new Matrix4().makeTranslation(x, 0.08, z)));
         m.raycast = () => {};

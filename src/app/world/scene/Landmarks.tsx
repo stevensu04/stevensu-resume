@@ -28,7 +28,7 @@ import { PALETTE } from "./Props";
 import { OLIE_PERCH } from "./SkyveilMuseum";
 import GalleryInterior, { galleryShell } from "./Gallery";
 import { GALLERY_OPEN } from "../gallery";
-import { TAIPEI_SHIFT } from "../layout2";
+import { ESUN, STARLENS } from "../land";
 
 /**
  * The things that say whose building it is (WORLD.md §3, §4), added at Steven's request:
@@ -55,10 +55,11 @@ import { TAIPEI_SHIFT } from "../layout2";
  * only Olie's head, the flags and the jacarandas move, and all of them stop under reduced motion.
  */
 
-const STARLENS = { x: -22 + TAIPEI_SHIFT.x, z: -18 + TAIPEI_SHIFT.z, roof: 9.62 };
+/** The height of StarLens's roof (Kenney's building-a). */
+const STARLENS_ROOF = 9.62;
 const UQ = { x: 2, front: -12.08, crestY: 9.4 };
 /** The round mark sits on the bank's teal fascia (EsunBank.tsx), at its left end. */
-const ESUN = { x: -33.5 + TAIPEI_SHIFT.x, front: -14.2 + TAIPEI_SHIFT.z, y: 5.8, r: 0.95 };
+const ESUN_MARK = { x: ESUN.x - 2.5, front: ESUN.z + 3.5, y: 5.8, r: 0.95 };
 /** The Australian flag on the viewer's left, as protocol puts it; the Aboriginal flag beside it. */
 export const FLAGPOLES = { australian: { x: 7.4, z: -10.7 }, aboriginal: { x: 10.4, z: -10.7 } };
 export const JACARANDAS = [
@@ -95,7 +96,7 @@ function solarPanels(): BufferGeometry[] {
     // Two rows of three, tilted to face north (−z): Brisbane is in the southern hemisphere. Raised
     // on frames so they clear the parapet and read from the street.
     const tilt = -0.25;
-    const y = STARLENS.roof + 1.1;
+    const y = STARLENS_ROOF + 1.1;
     for (const row of [-1.7, 1.7])
         for (const col of [-2.15, 0, 2.15]) {
             const x = STARLENS.x + col;
@@ -107,8 +108,8 @@ function solarPanels(): BufferGeometry[] {
             parts.push(onPanel(2.02, 0.05, 0, 0, 0.02, "#a9c1ea"));
             for (const dx of [-0.5, 0.5]) parts.push(onPanel(0.05, 1.52, dx, 0, 0.02, "#a9c1ea"));
             for (const dx of [-0.85, 0.85]) {
-                parts.push(box(0.1, 1.25, 0.1, x + dx, STARLENS.roof + 0.62, z + 0.6, PALETTE.slate));
-                parts.push(box(0.1, 0.85, 0.1, x + dx, STARLENS.roof + 0.42, z - 0.6, PALETTE.slate));
+                parts.push(box(0.1, 1.25, 0.1, x + dx, STARLENS_ROOF + 0.62, z + 0.6, PALETTE.slate));
+                parts.push(box(0.1, 0.85, 0.1, x + dx, STARLENS_ROOF + 0.42, z - 0.6, PALETTE.slate));
             }
         }
     return parts;
@@ -339,13 +340,13 @@ function EsunSign() {
     const mat = useMemo(() => {
         return withWorldShader(new MeshLambertMaterial({ map: asColour(texture) }));
     }, [texture]);
-    const plate = useMemo(() => mergeParts([paint(new CircleGeometry(ESUN.r + 0.1, 36).translate(ESUN.x, ESUN.y, ESUN.front + 0.05), "#ffffff")]), []);
+    const plate = useMemo(() => mergeParts([paint(new CircleGeometry(ESUN_MARK.r + 0.1, 36).translate(ESUN_MARK.x, ESUN_MARK.y, ESUN_MARK.front + 0.05), "#ffffff")]), []);
     const plateMat = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
     return (
         <>
             <mesh geometry={plate} material={plateMat} raycast={() => null} />
-            <mesh position={[ESUN.x, ESUN.y, ESUN.front + 0.08]} material={mat} raycast={() => null}>
-                <circleGeometry args={[ESUN.r, 36]} />
+            <mesh position={[ESUN_MARK.x, ESUN_MARK.y, ESUN_MARK.front + 0.08]} material={mat} raycast={() => null}>
+                <circleGeometry args={[ESUN_MARK.r, 36]} />
             </mesh>
         </>
     );
@@ -358,7 +359,7 @@ function EsunSign() {
  * wordmark, and Steven asked for neither: the mark alone, on a white plate. StarLens is confidential,
  * so the shutter stays down below it; the mark says whose building it is, nothing more.
  */
-const STAR_TRADE = { x: -22 + TAIPEI_SHIFT.x, y: 5.4, front: -14.15 + TAIPEI_SHIFT.z, size: 2.1 };
+const STAR_TRADE = { x: STARLENS.x, y: 5.4, front: STARLENS.z + 3.85, size: 2.1 };
 
 function starTradeTexture(): CanvasTexture {
     const S = 256;

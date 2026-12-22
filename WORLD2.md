@@ -1378,9 +1378,10 @@ exist.
 
 ## 14. A second island, an airport, and Taipei on the west (proposal, 22 Dec 2026)
 
-**Status:** all six decisions made on 22 Dec 2026. **Phase 0, the spike, is built** on branch
-`feat/airport`, and Steven approved it. **Phase 1 is next**: see *Handoff: Phase 1* below. The
-first drawings are a massing model at true positions; the ones named *spike* are the real scene.
+**Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is built**
+on branch `feat/airport` and waits for Steven's review: see *Phase 1 results* below. **Phase 2 is next**, once
+they approve: see *Handoff: Phase 2*. The first drawings are a massing model at true positions; the ones named
+*spike* and *land* are the real scene.
 
 ![Overview, default camera](docs/world-airport/overview.webp)
 ![Plan, to scale](docs/world-airport/plan.webp)
@@ -1640,6 +1641,9 @@ same files.
 ![Bus A on the bridge, the ferry at its terminal](docs/world-airport/spike-bridge.webp)
 ![The tug pulling the plane on to the runway](docs/world-airport/spike-tow.webp)
 
+*(Phase 1 removed the flag described here and renamed the files: `layout2.ts` is now `land.ts` and `airport.ts`,
+`Layout2.tsx` is `StandIns.tsx`.)*
+
 **To see it:** run the dev server and open `/world?layout=2`. Add `&air=<seconds>` to freeze the airport's
 clock (its cycle is 89 s here), or `&shadow` for a 4096 shadow map. Without the parameter, and in every
 production build, `/world` is today's layout: the `?poster` frame is identical pixel for pixel before
@@ -1772,6 +1776,142 @@ stay as stand-ins until phases 2–6.
 | Still builds | Type-check, lint, `next build`, and no page errors in the pictures |
 
 `tsc` reports errors in `.next/types/* 2.ts`. Those are copies iCloud makes of generated files, not ours.
+
+### Phase 1 results (22 Dec 2026)
+
+![The default view](docs/world-airport/land-overview.webp)
+![The southern island](docs/world-airport/land-south.webp)
+![Where Steven arrives in Taipei](docs/world-airport/land-taipei.webp)
+![Where Explore starts](docs/world-airport/land-start.webp)
+![The tour's gold line](docs/world-airport/land-line.webp)
+![On a phone](docs/world-airport/land-phone.webp)
+
+**To see it:** open `/world`. It is the only layout now, in every build; `?layout=2` is gone. `?air=<seconds>`
+still freezes the airport's clock in development. The first picture on the page is the old layout until Phase 7.
+
+**What works**
+
+- **Stop 1 is Taipei**, and *The crossing* stands at the airport, a facility without a number. Still 11 stops.
+- **The tour has 13 steps** and starts at E.SUN. When a leg is too long to walk, or can't be walked, Steven is
+  set down on its route at most 5.5 s of running from the next stop, so he still arrives on foot.
+- **Explore starts outside the airport terminal**, looking at the Wheel, the bridge and the city. That was the
+  open question; it is one line, `ARRIVALS` in `land.ts`.
+- **Taipei and back:** the airport's panel offers *Look back · Taipei · 2022–2024* in Explore, and the camera
+  flies there in 2.4 s. Taipei's panel and a button at the bottom left bring him back.
+- **The gold line** runs from E.SUN down Taipei's runway, through the air to the southern one, and on foot from
+  the terminal over the bridge.
+- **Labels** move apart instead of stacking, with a thin line to their building when they had to move far.
+- **Taipei no longer hides** from any side. Turned by quarters, the overview keeps all three islands in view.
+- **Trees, bushes and rocks** grow on all three lands, clear of the runways. Nine new lamps light the new ground.
+- **Bus A's lap** takes 78 s, with four stops, and Steven can ride it over the bridge.
+
+**What is still a plain block**, all of it in `scene/StandIns.tsx`: the Story Bridge, the roads past it, the
+ferry terminal, The Star, the airport's buildings, the plane, the tug and the three crates on the apron.
+
+| Measured (production build) | Before §14 | Phase 0 | Phase 1 | Limit |
+| --- | --- | --- | --- | --- |
+| Draw calls, day, default view | 95 | 94 | **93** | 100 |
+| Draw calls, night | 105 | 101 | **100** | 100 |
+| Triangles | 82,017 | 103,564 | **108,372** | none set |
+| Scene JS, on top of shared | 343.6 kB | 355.2 kB | **346.0 kB** | 350 kB |
+| Walk grid | 48,384 cells | 67,584 | **67,584 + 1,920** for Taipei | none set |
+| Slowest path found, on this Mac | not measured | 16 ms | **13 ms** on its own, 24 ms with other tests running | none set |
+
+**Tested by running it** in headless Chrome: a path to every object, the 13-step tour from start to finish, the
+trip to Taipei and back in first and third person, a ride over the bridge, the tour and the trip started from
+inside a bus, a walk across the bridge, label clicks between the islands, reduced motion, a phone-sized window,
+night, all four sides. No page errors. **Not tested:** a real phone, and Safari.
+
+**Found by running it, and fixed**
+
+- The plane's wing swept over the new fence and came within 0.1 m of the footpath. The loop moved 1 m north, the
+  stand 0.5 m south and the fence with them. The closest things are now the fence at 1.05 m and StarLens at 1.1 m.
+- Steven's first starting spot was within 2 m of the bus's lane, so bus A waited for ever. **Anything
+  that sets Steven down must keep more than 2 m from a lane's centreline.**
+- `layout.ts` can't be a file name inside `app/`: Next.js takes it for a page layout. Hence `land.ts`.
+- The shadow bias had to double (−0.0012), because the shadow camera covers more depth. Below that, walls stripe.
+
+**Left for later phases**
+
+- The skyline towers are 70% opaque. That was right for a backdrop, but up close you see trees through them.
+- The plane's shadow is a plain disc, too large and too dark (Phase 5).
+- On a phone the airport step of the tour shows mostly the terminal's plain wall, and the tour's bar covers its label.
+- `content/projects/world.md` still says "one small island" and "about 80 calls" (Phase 7, with the poster).
+- The welcome card covers part of Taipei at 1024 px (Phase 7).
+
+### Handoff: Phase 2, bridge, bus and ferry
+
+**Goal:** the Story Bridge in its final shape, a proper junction and loop, and the ferry terminal under the
+cliff. **Done when** a full ride works, Steven can walk across, and the ferry passes under. All three already
+work with the blocks, so this phase is mostly modelling: don't break them.
+
+**Read first:** *The river, the bridge and the ferry* and *The bus loop* above.
+
+**Where things are now**
+
+| File | What it holds |
+| --- | --- |
+| `land.ts` | Every number: `BRIDGE` and `chordAt` (the top edge's curve), `LOOP`, `ROAD_HALF`, `busAWay`, `STOPS`, `FERRY`, `WALK`. No imports, so scripts can read it |
+| `airport.ts` | The runways, the stand, the fences and the plane's clock. Not needed here, except that the loop must stay clear of the wing |
+| `scene/StandIns.tsx` | `roads()`, `bridge()`, `ferryTerminal()`: the blocks to replace. Take each one out of here as its model lands |
+| `scene/Riverside.tsx` | Not mounted. The old bridge's lamps, halos and reflection, and The Star's textures |
+| `scene/FerryTerminal.tsx` | Not mounted. The UQ St Lucia terminal, still at its old coordinates on a north bank |
+| `scene/Transit.tsx` | Both buses, the six shelters (`turn` for a road that runs north to south), `alightPoint` |
+| `scene/Roads.tsx` | The ring road only |
+
+**1. The bridge → `scene/StoryBridge.tsx`**
+
+- `bridge()` already has the right curve, 26 panels, the cross-beams, the pale piers with their arch and the two
+  footpaths. Compare it with Steven's photo and `docs/world-airport/bridge-river.webp`, then add what is missing:
+  the cross-bracing between the peaks, the bearings, the ends where the footpaths meet the ground.
+- Keep the lowest cross-beam at 4.9 m, and keep the steel out of the bus's way (0.59 m at the closest).
+- Keep it one static mesh in the shared vertex-coloured material, so `batch.ts` folds it in.
+- `WALK.brisbane.areas` has the two footpaths as rectangles. The trusses need no solids of their own: between
+  the paths and the road the grid is simply closed.
+
+**2. The bridge at night**
+
+- Take `lampPoints`, `reflectionTexture`, `haloTexture` and the frame loop from `Riverside.tsx`. The old bridge ran
+  along z too, so they mostly need `BRIDGE.x`, `chordAt` and `WATER_LEVEL` in place of the old constants.
+- They cost **3 draw calls at night, and night is at 100 already**. Win them back first: see 5.
+- Reduced motion: the lamps stay lit and the colours stop.
+
+**3. The junction and the loop**
+
+- `roads()` draws flat rectangles with square corners. The ring has kerbs, gutters and round corners
+  (`Roads.tsx`): match them. The bus rounds its corners, so check that its wheels stay on the asphalt.
+- The junction replaces the kit's crossing tile at x −4 (`placements.ts`). The zebra and its signals moved to x −12.
+- The grass inside the loop is walkable, and so are the roads.
+
+**4. The ferry terminal**
+
+- Rebuild `FerryTerminal.tsx` at `FERRY.pontoon`, on the water at `WATER_LEVEL` (−7), with stairs up Brisbane's
+  cliff (z 61.5). The land is **north** of it now; it was to the south.
+- It is scenery: the walk grid has one level. Nothing opens there any more.
+- The ferry docks on the pontoon's river side at `FERRY.dockX`. Rocks and trees keep clear of the pontoon already
+  (`Vegetation.tsx`).
+- The name on its fin says UQ ST LUCIA, but the spot is Howard Smith Wharves. **Ask Steven which name to show.**
+
+**5. Draw calls**
+
+- 93 by day and 100 at night now. Instancing the two identical buses should win back about 3. Measure before and
+  after; the lamps at night then bring it back to about 100.
+
+**6. Then delete** what Phase 3 doesn't need from `Riverside.tsx`: the bridge, the Riverwalk and the lamps. Keep
+`finTexture`, `podiumTexture` and the crown for The Star.
+
+**Checks**
+
+| What | How |
+| --- | --- |
+| The plane still misses everything | `node --experimental-strip-types scripts/world-air-check.mjs` (needed if the loop, a stop or a fence moves) |
+| Bus A's lap | `/world?debug`, then `window.__buses()`. About 78 s; it must not stop anywhere but its four stops |
+| A ride | Start at the airport stop with `/world?debug&at=22.9,100`, Explore, E when the doors open |
+| Walking across | `/world?debug&at=2,91`, then walk north to z 58 |
+| Every stop still reachable | `window.__world.findPath(window.__world.navRef.current, x0, z0, x1, z1)` |
+| Pictures | `scripts/world-snap.mjs`. For a phone pass `"size":"390x844"` |
+| Draw calls and JS | `scripts/world-measure.mjs` against `next start`, by day and at night. Compare with the table above |
+| Still builds | Type-check, lint, `next build`, no page errors |
 
 ### Decisions
 

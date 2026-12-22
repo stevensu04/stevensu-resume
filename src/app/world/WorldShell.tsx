@@ -59,7 +59,7 @@ function Poster({ loading = false, onTour, onEnter, onList }: { loading?: boolea
         <div className="relative h-[calc(100svh-5rem)] min-h-[480px] w-full overflow-hidden bg-[#eef1f5]">
             <Image
                 src={poster}
-                alt="A small floating island seen from above, Brisbane on the main island and Taipei's skyline on an islet across the water: a ferry pier, a university building, a government tower, a two-shop storefront with a banyan tree, a museum with a theatre behind it, a data centre, a small park, a transit control centre with a dish on its roof, and a nightclub with a queue outside on a street of its own beside two restaurants."
+                alt="Three small islands seen from above. Brisbane, in the middle: a university building, a government tower, a casino hotel, a two-shop storefront with a banyan tree, a museum with a theatre behind it, a data centre, a small park, a transit control centre with a dish on its roof, and a nightclub with a queue outside on a street of its own beside two restaurants. A steel bridge crosses the river to a second island with an airport, a city beach and a big wheel. Taipei is on a third, across the water to the west: a bank, a second office building, a runway and the skyline behind them."
                 fill
                 preload
                 sizes="100vw"

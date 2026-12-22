@@ -1,5 +1,6 @@
 import { GALLERY_SOLIDS } from "./gallery";
-import { FERRY2, LAYOUT2, SOLIDS2, TAIPEI_SHIFT } from "./layout2";
+import { TERMINAL, TOWER } from "./airport";
+import { BEACH, ESUN, LETTERS, STAR, STARLENS, STOPS, WHEEL } from "./land";
 
 /**
  * What stands on the block: every Kenney model placement and every hand-made obstacle, in metres
@@ -31,14 +32,15 @@ const street: Placement[] = [-36, -28, -20, -12, -4, 4, 12, 20, 28, 36].map((x) 
     solid: false,
 }));
 
-// The night street along the south edge (zone 8). The zebra crossing is by the club.
-const nightStreet: Placement[] = [-36, -28, -20, -12, -4, 4, 12, 20, 28, 36].map((x) => ({
-    model: x === -4 ? "road-crossing" : "road-straight",
+// The night street along the south edge (zone 8). The road to the Story Bridge meets it at x = −4, so
+// there is no tile there (scene/StandIns.tsx draws the junction), and the zebra crossing is by the club,
+// one tile west of it.
+const nightStreet: Placement[] = [-36, -28, -20, -12, 4, 12, 20, 28, 36].map((x) => ({
+    model: x === -12 ? "road-crossing" : "road-straight",
     x,
     z: 52,
     solid: false,
-    // The second layout's road to the bridge meets the night street here (scene/Layout2.tsx).
-})).filter((p) => !LAYOUT2 || p.x !== -4);
+}));
 
 // The ring road's two connectors, at the slab's east and west margins, joining the streets' ends. Their
 // four corners are hand-made (scene/Roads.tsx): the kit has no bend.
@@ -51,10 +53,10 @@ export const PLACEMENTS: Placement[] = [
     ...nightStreet,
     ...connectors,
 
-    // 1 · Ferry landing: E.SUN is hand-made (EsunBank.tsx; its round mark is in Landmarks) and StarLens (shuttered, see Props).
-    // Turned round on 27 Nov 2026: the kit model's glass doors are on its −z side, so at rot 0 they faced
-    // the river. At rot 2 they face the street, under StarLens's shutter (Props.tsx), and its mark (Landmarks.tsx).
-    { model: "building-a", x: -22 + TAIPEI_SHIFT.x, z: -18 + TAIPEI_SHIFT.z, rot: 2, solid: true },
+    // 1 · Taipei: E.SUN is hand-made (EsunBank.tsx; its round mark is in Landmarks) and StarLens (shuttered, see Props).
+    // The kit model's glass doors are on its −z side, so at rot 2 they face south, under StarLens's shutter
+    // (Props.tsx) and its mark (Landmarks.tsx).
+    { model: "building-a", ...STARLENS, rot: 2, solid: true },
 
     // 2 · UQ corner, with the EventNow stall out front (live, so open and lit, §4).
     // The sandstone building is hand-made (GreatCourt.tsx), in place of Kenney's building-j.
@@ -128,72 +130,47 @@ export const PLACEMENTS: Placement[] = [
     { model: "light-square", x: -4, z: 46.8 },
     { model: "light-square", x: 12, z: 46.8 },
     { model: "light-square", x: 34, z: 46.8 },
+
+    // The southern island: the loop road, the airport's stop, the Wheel's plaza and either end of the letters.
+    { model: "light-square", x: 10, z: 87.9 },
+    { model: "light-square", x: 25.2, z: 94.4, rot: 3 },
+    { model: "light-square", x: 10.5, z: 110.6, rot: 2 },
+    { model: "light-square", x: -9.4, z: 98, rot: 1 },
+    { model: "light-square", x: -31.4, z: 109, rot: 3 },
+    { model: "light-square", x: -35, z: 124, rot: 1 },
+    { model: "light-square", x: -5.8, z: 120.5, rot: 3 },
+    // Taipei: between the two buildings, and at the forecourt's west end.
+    { model: "light-square", x: -99.8, z: 50.4 },
+    { model: "light-square", x: -109.7, z: 54.6, rot: 1 },
 ];
 
 /**
- * Taipei, on the far bank (§3: "visible, not walkable"), right across the river from the ferry
- * landing so it's in view while you're there, not only in the overview. Kenney's 188-triangle
- * low-detail towers and a row of trees, tinted towards the sky so the far side reads as another
- * place, with Taipei 101 (hand-made, scene/Taipei101.tsx) standing over them at TAIPEI_101.
- * Past tense only: nothing over there can be walked to or opened.
+ * Taipei's skyline, north of the two buildings and west of its runway: Kenney's 188-triangle low-detail
+ * towers, tinted towards the sky so they read as further off than they are, with Taipei 101 (hand-made,
+ * scene/Taipei101.tsx) standing over them. Past tense (§3): none of it opens, and Steven's ground stops
+ * at the two buildings (land.ts WALK).
  */
-export const TAIPEI_101 = LAYOUT2 ? { x: -102, z: 4 } : { x: -13, z: -48.6 };
+export const TAIPEI_101 = { x: -102, z: 4 };
+export const SKYLINE: Placement[] = (
+    [
+        ["m", -36, 6], ["a", -28, 6], ["e", -20, 6.6], ["c", -11.5, 6], ["g", 13.5, 6.6], ["i", 21.5, 6.6], ["k", 29.5, 6], ["c", 37, 5.4],
+    ] as const
+).map(([kind, z, scale]) => ({ model: `low-detail-building-${kind}`, x: TAIPEI_101.x, z, rot: 1 as const, scale }));
 
-const SKYLINE_NORTH: Placement[] = [
-    { model: "low-detail-building-m", x: -44, z: -48.4, scale: 6 },
-    { model: "low-detail-building-a", x: -35, z: -48.5, scale: 6 },
-    { model: "low-detail-building-e", x: -27, z: -49.5, scale: 6.6 },
-    { model: "low-detail-building-c", x: -21, z: -48, scale: 6 },
-    { model: "low-detail-building-wide-a", x: 0, z: -49, scale: 6 },
-    { model: "low-detail-building-g", x: 10, z: -48.5, scale: 6.6 },
-    { model: "low-detail-building-i", x: 20, z: -49.5, scale: 6.6 },
-    { model: "low-detail-building-k", x: 30, z: -48, scale: 6 },
-    { model: "low-detail-building-c", x: 38, z: -49.5, scale: 5.4 },
-    { model: "low-detail-building-a", x: 45, z: -48.5, scale: 5.6 },
-    // A line of trees along the water's edge.
-    ...[-46, -38, -31, -26, -19, -7.5, 5, 14.5, 25, 34, 42].map((x, i) => ({ model: i % 2 ? "tree-small" : "tree-large", x, z: -45.4, scale: 7 })),
-];
-/** In the second layout Taipei runs north to south, behind its runway. */
-const SKYLINE_WEST: Placement[] = [
-    ...(
-        [
-            ["m", -36, 6], ["a", -28, 6], ["e", -20, 6.6], ["c", -11.5, 6], ["g", 13.5, 6.6], ["i", 21.5, 6.6], ["k", 29.5, 6], ["c", 37, 5.4],
-        ] as const
-    ).map(([kind, z, scale]) => ({ model: `low-detail-building-${kind}`, x: -102, z, rot: 1 as const, scale })),
-    ...[-33, -25, -17, -9, 0, 9, 17, 25, 33].map((z, i) => ({ model: i % 2 ? "tree-small" : "tree-large", x: -93.5, z, scale: 7 })),
-];
-export const SKYLINE = LAYOUT2 ? SKYLINE_WEST : SKYLINE_NORTH;
 /**
  * The easter egg (WORLD.md §3): a tennis racquet leaning on the fence by the UQ corner, for the
  * Tamkang Tennis Club president. No card, doesn't count; Steven turns to it and hops, and that's all.
  */
 export const RACQUET = { x: 16.5, z: -12.6 };
 
-/**
- * The ferry terminal (scene/FerryTerminal.tsx), where the plain pier was until 26 Nov 2026: a gangway
- * from the bank out to a floating pontoon, with a wing roof and a fin at the pontoon's west end.
- * Steven can walk on the gangway and the pontoon (walk.ts). The ferry docks on the pontoon's river
- * side: `lane` is its centreline, clear of the pontoon whose edge is at minZ, and `dockX` is where its
- * middle stops. Metres.
- */
-export const TERMINAL = {
-    gangway: { x: -26, w: 2.6, minZ: -29.4, maxZ: -24 },
-    pontoon: { minX: -34, maxX: -19, minZ: -33.4, maxZ: -29.4 },
-    pylon: { x: -33, z: -31.4 },
-    roofX: -27,
-    lane: LAYOUT2 ? FERRY2.lane : -36.8,
-    dockX: LAYOUT2 ? FERRY2.dockX : -18,
-};
-
 /** Hand-made solids (metres, XZ footprint), so Steven walks round them. Built in Props.tsx. */
-const SOLIDS: { x: number; z: number; w: number; d: number }[] = [
+export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 26.25, z: 7.5, w: 13.6, d: 7.2 }, // the Formosa Bauhaus shopfront (Formosa.tsx)
     { x: 27.9, z: 11.6, w: 0.7, d: 0.7 }, // its two planters
     { x: 30.6, z: 11.6, w: 0.7, d: 0.7 },
     { x: 33.75, z: 12, w: 1.1, d: 0.5 }, // and the fitting mirror out front
     { x: 2, z: -17.5, w: 16.8, d: 10.9 }, // the UQ sandstone building (GreatCourt.tsx)
     { x: 27, z: -17.5, w: 10.4, d: 11.3 }, // the government tower's podium (GovTower.tsx)
-    { x: -31, z: -17.7, w: 7.2, d: 8.0 }, // E.SUN's branch, with its steps and planters (EsunBank.tsx)
     { x: -26, z: 7, w: 9.2, d: 7.6 }, // the data centre (DataCentre.tsx)
     { x: -20.1, z: 11.4, w: 0.8, d: 0.8 }, // and its wind turbine
     { x: -16, z: 41.75, w: 14, d: 9.5 }, // Club Velvet (ClubVelvet.tsx)
@@ -207,9 +184,6 @@ const SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: -24.1, z: 43.5, w: 1.2, d: 2 }, // the dumpster, and the cat on it
     ...[-24.2, -22.9, -21.6, -20.3, -19].map((x) => ({ x, z: 48.8, w: 0.7, d: 0.6 })), // the queue, at its start
     { x: 4.5, z: -10.6, w: 2.6, d: 0.6 }, // volunteer noticeboard
-    { x: -33, z: -31.4, w: 1.9, d: 1.1 }, // the ferry terminal's fin (FerryTerminal.tsx)
-    ...[-30.3, -23.7].flatMap((x) => [-30.2, -32.6].map((z) => ({ x, z, w: 0.3, d: 0.3 }))), // its roof posts
-    { x: -27, z: -31.8, w: 2.5, d: 0.6 }, // and the bench
     { x: 3.5, z: 13.2, w: 1, d: 1 }, // arcade cabinet
     { x: 0, z: 7, w: 11.8, d: 8.4 }, // Skyveil's museum and theatre (SkyveilMuseum.tsx)
     { x: -4.1, z: 12.6, w: 1.2, d: 1 }, // its two archery targets
@@ -217,15 +191,6 @@ const SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: -25, z: 24.5, w: 2, d: 2 }, // ParkEase plinth
     { x: -20, z: 24.5, w: 2, d: 2 }, // JourneyMate plinth
     { x: 31, z: 42.5, w: 4.4, d: 0.6 }, // exit noticeboard, in front of the transit control centre
-    // South Bank and the riverside (27 Nov 2026; SouthBank.tsx, Riverside.tsx). The sand is walkable; the lagoon isn't.
-    { x: -6, z: 68.5, w: 22.4, d: 10.4 }, // Streets Beach's lagoon
-    { x: 25.3, z: 75, w: 19, d: 1 }, // the BRISBANE letters
-    { x: -30.4, z: 65.4, w: 3.6, d: 3.6 }, // the Wheel's feet, east pair
-    { x: -39.6, z: 74.6, w: 3.6, d: 3.6 }, // and west pair
-    { x: -28.5, z: 75.5, w: 2.6, d: 1.8 }, // its ticket booth
-    { x: 41, z: -21.9, w: 4.6, d: 2.2 }, // the Story Bridge's Brisbane abutment
-    { x: 42.6, z: -13.8, w: 10.1, d: 7 }, // The Star's round podium, as a cross rather than a square,
-    { x: 42.6, z: -13.8, w: 7, d: 10.1 }, // so its corners don't block the way down to the bridge
     // The gallery: one block while it's shut, its walls and bench once it opens (gallery.ts).
     ...GALLERY_SOLIDS,
     { x: -4.6, z: 29.1, w: 1.7, d: 1.7 }, // its sculpture
@@ -241,6 +206,17 @@ const SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: -20, z: 1.3, w: 3.2, d: 1.2 }, // bus stop, westbound
     { x: 6, z: 46.7, w: 3.2, d: 1.2 }, // bus stop on the night street, eastbound
     { x: 16, z: 57.3, w: 3.2, d: 1.2 }, // and westbound
+    { x: STAR.x, z: STAR.z + 1, w: 24, d: 13 }, // The Star
+    // Taipei.
+    { ...ESUN, w: 7.2, d: 8 }, // E.SUN's branch, with its steps and planters (EsunBank.tsx)
+    // The southern island: the airport, and South Bank (SouthBank.tsx). The sand is walkable; the lagoon isn't.
+    TERMINAL,
+    TOWER,
+    { ...STOPS.airport, w: 1.2, d: 3.2 },
+    { ...STOPS.southBank, w: 3.2, d: 1.2 },
+    { x: WHEEL.x + 4.6, z: WHEEL.z - 4.6, w: 3.6, d: 3.6 }, // the Wheel's feet, east pair
+    { x: WHEEL.x - 4.6, z: WHEEL.z + 4.6, w: 3.6, d: 3.6 }, // and west pair
+    { x: WHEEL.x + 6.5, z: WHEEL.z + 5.5, w: 2.6, d: 1.8 }, // its ticket booth
+    { x: BEACH.x - 1, z: BEACH.z, w: 10.4, d: 22.4 }, // Streets Beach's lagoon
+    { x: LETTERS.x0 + 9.5, z: LETTERS.z, w: 19, d: 1 }, // the BRISBANE letters
 ];
-/** The second layout drops what stood on the river, at South Bank and by the old bridge, and adds its own. */
-export const PROP_SOLIDS = LAYOUT2 ? [...SOLIDS.filter((s) => s.z > -21 && s.z < 58 && s.x !== 42.6 && s.x !== -31), ...SOLIDS2] : SOLIDS;
