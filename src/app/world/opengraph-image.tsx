@@ -68,8 +68,15 @@ export default async function Image() {
                     >
                         Walk around my career
                     </div>
-                    <div style={{ display: "flex", fontSize: 22, color: "#4b5563", marginTop: 14, lineHeight: 1.35 }}>
-                        Eleven stops, from a bank in Taipei to a 3D storefront in Brisbane — a 3D city you can walk through.
+                    {/* satori measures some words wider than it draws them, "storefront" most of all, which left what
+                        looked like two spaces after it. So the lines are broken here, and that one gap is set by hand. */}
+                    <div style={{ display: "flex", flexDirection: "column", fontSize: 22, color: "#4b5563", marginTop: 14, lineHeight: 1.35 }}>
+                        <div style={{ display: "flex" }}>Eleven stops, from a bank in Taipei to a</div>
+                        <div style={{ display: "flex", gap: 1 }}>
+                            <div style={{ display: "flex" }}>3D storefront</div>
+                            <div style={{ display: "flex" }}>in Brisbane — a 3D city</div>
+                        </div>
+                        <div style={{ display: "flex" }}>you can walk through.</div>
                     </div>
                 </div>
             </div>
