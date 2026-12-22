@@ -12,7 +12,7 @@ import WorldList from "./WorldList";
  *
  * 1. **Poster first.** A still of the block (rendered from the scene itself with `?poster` in
  *    development), the headline and two buttons. Nothing 3D is downloaded until a button is pressed,
- *    so a phone visitor who never taps pays for one ~90 kB image.
+ *    so a phone visitor who never taps pays for one image.
  * 2. **WebGL2 probe** on the press. If it fails, stay here and show the list instead.
  * 3. **The scene**, lazily, behind `ssr: false`. Nothing outside `src/app/world/` imports `./Scene`,
  *    which keeps `/`, `/projects` and `/about` free of three.
@@ -63,9 +63,9 @@ function Poster({ loading = false, onTour, onEnter, onList }: { loading?: boolea
                 fill
                 preload
                 sizes="100vw"
-                className="object-cover"
+                className="object-cover object-[58%_50%] lg:object-center"
             />
-            <div className="absolute inset-x-3 bottom-6 mx-auto max-w-sm rounded-2xl bg-white/95 p-6 shadow-lg ring-1 ring-black/5 sm:inset-x-auto sm:bottom-auto sm:left-10 sm:top-10">
+            <div className="absolute inset-x-3 bottom-6 mx-auto max-w-sm rounded-2xl bg-white/95 p-6 shadow-lg ring-1 ring-black/5 lg:inset-x-auto lg:bottom-auto lg:left-10 lg:top-10 lg:max-w-xs xl:max-w-sm">
                 <h1 className="text-lg font-bold text-gray-900">Walk around my career</h1>
                 <p className="mt-2 text-sm leading-relaxed text-gray-600">
                     Eleven stops, from a bank in Taipei to a 3D storefront, a live transit dashboard and a nightclub queue in Brisbane, plus two part-time jobs. Everything here is on my CV except those two.

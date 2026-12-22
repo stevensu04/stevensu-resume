@@ -3,8 +3,9 @@
 //
 //   src/app/world/poster.webp          2560 × 1600 WebP q80, what /world paints first
 //   public/projects/World.webp         the same file, the World project's image
-//   src/app/world/og-background.jpg    1200 wide, centre-cropped to 630, JPEG q82: the link preview's
-//                                      background (satori can't read WebP; see opengraph-image.tsx)
+//   src/app/world/og-background.jpg    1200 × 630, JPEG q82: the link preview's background, with the
+//                                      islands moved right, clear of its text (satori can't read WebP;
+//                                      see opengraph-image.tsx)
 //
 //   PLAYWRIGHT=<path to playwright> node scripts/world-poster.mjs [origin]   # default http://localhost:3000
 //
@@ -35,5 +36,10 @@ await browser.close();
 const poster = await sharp(shot).resize(2560, 1600, { fit: "cover" }).webp({ quality: 80 }).toBuffer();
 await sharp(poster).toFile("src/app/world/poster.webp");
 await sharp(poster).toFile("public/projects/World.webp");
-const og = await sharp(poster).resize({ width: 1200 }).resize(1200, 630, { fit: "cover", position: "centre" }).jpeg({ quality: 82 }).toFile("src/app/world/og-background.jpg");
+// The sky is the same all the way across, so its left edge can be drawn out to move the islands right.
+const [OG_WIDTH, OG_SHIFT] = [1140, 155];
+const og = await sharp(await sharp(poster).resize({ width: OG_WIDTH }).extend({ left: OG_SHIFT, extendWith: "copy" }).png().toBuffer())
+    .extract({ left: 0, top: Math.round((OG_WIDTH / 1.6 - 630) / 2), width: 1200, height: 630 })
+    .jpeg({ quality: 82 })
+    .toFile("src/app/world/og-background.jpg");
 console.log(`poster 2560×1600 ${(poster.length / 1024).toFixed(0)} kB; link preview ${og.width}×${og.height} ${(og.size / 1024).toFixed(0)} kB`);

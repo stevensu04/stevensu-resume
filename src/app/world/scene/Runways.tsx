@@ -11,13 +11,13 @@ import {
     Vector3,
     type BufferGeometry,
 } from "three";
-import { APRON, FENCES, RUNWAY_B, RUNWAY_T, TRACKS } from "../airport";
+import { APRON, FENCES, RUNWAY_B, RUNWAY_LIGHTS, RUNWAY_T, TRACKS } from "../airport";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
- * The airfield's ground (WORLD2.md §14): both runways, the apron and its yellow line, the paving people arrive on,
- * and the fences. The buildings and the vehicles' yard are in Airport.tsx, and what moves is in Airfield.tsx.
+ * The airfield's ground (WORLD2.md §14): both runways and their lights, the apron and its yellow line, the paving
+ * people arrive on, and the fences. The buildings and the vehicles' yard are in Airport.tsx, and what moves is in Airfield.tsx.
  *
  * It all goes into the block's one batched mesh (batch.ts).
  */
@@ -75,6 +75,8 @@ function ground(): BufferGeometry[] {
         polygon(APRON, 0.05, CONCRETE),
         ...PAVING.map((p) => polygon(p, 0.04, PAVED)),
         ...FENCES.flatMap(fence),
+        // The lamps themselves; NightLife.tsx makes them shine.
+        ...RUNWAY_LIGHTS.flatMap(([x, z, green]) => [box(0.24, 0.14, 0.24, x, 0.07, z, "#5b616d"), box(0.16, 0.12, 0.16, x, 0.2, z, green ? "#6fcf97" : "#fbfdff")]),
     ];
     // The yellow line the plane follows to its stand, then the tug to the runway.
     for (const track of [TRACKS.LEAD_IN, TRACKS.TOW])

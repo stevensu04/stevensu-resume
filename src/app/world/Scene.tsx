@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { PCFShadowMap, Vector3 } from "three";
 import { GALLERY_CARD, type GalleryFilm, type WorldCard } from "@/lib/world";
 import { GALLERY_FRAME_OBJECTS, GALLERY_OPEN } from "./gallery";
@@ -10,6 +10,7 @@ import { ZONES } from "./zones";
 import { OBJECTS, TOUR, objectStandPoint, type WorldObject } from "./objects";
 import { ARRIVALS, placeOf, type Place } from "./land";
 import { LOOK } from "./scene/look";
+import WorldCanvas from "./scene/WorldCanvas";
 import Lighting from "./scene/Lighting";
 import { NightSky, StreetLights } from "./scene/NightLife";
 import Stage from "./scene/Stage";
@@ -582,13 +583,12 @@ export default function Scene({
             </div>
             {/* The poster stays behind the transparent canvas until the island has loaded. */}
             {!ready && <Image src={poster} alt="" fill sizes="100vw" className="object-cover" />}
-            <Canvas
+            <WorldCanvas
                 frameloop={onScreen ? "always" : "never"}
                 shadows={SHADOWS}
                 dpr={posterMode ? 2 : [1, 1.5]}
                 gl={{ preserveDrawingBuffer: posterMode }}
                 camera={{ fov: FOV, near: 1.5, far: 2400, position: [200, 240, 200] }}
-                aria-hidden
                 onCreated={(state) => {
                     // `?debug` (development only): the renderer and scene, for per-mesh draw-call counts.
                     if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).has("debug"))
@@ -689,7 +689,7 @@ export default function Scene({
                 <JourneyLine navRef={navRef} active={!!tour} stop={tour?.index ?? 0} still={still} />
                 <ZoneWatcher position={position} paused={riding} onEnter={explore} onPlace={setPlace} />
                 <ExploreFade explored={explored} still={still} />
-            </Canvas>
+            </WorldCanvas>
             <div aria-hidden className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${night ? "bg-[#141b33]" : "bg-[#e4ebf0]"} ${veiled ? "opacity-100" : "opacity-0"}`} />
 
             {ui && (

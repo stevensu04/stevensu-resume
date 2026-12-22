@@ -1380,8 +1380,8 @@ exist.
 
 **Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is approved**
 and on branch `feat/airport`, and so are **Phase 2, the bridge, the bus and the ferry**, **Phase 3, The Star**, and
-**Phase 4, the airport's buildings**. Phase 5 was built early. **Phase 6, the flight, is built** and waits for Steven's
-review: see *Phase 6 results*. **Phase 7, the release, is next**, once they approve: see *Handoff: Phase 7*. The first drawings are a massing
+**Phase 4, the airport's buildings**, and **Phase 6, the flight** (Phase 5 was built early). **Phase 7, the release, is
+ready**: what only Steven can do, and the way to `main`, are in *Phase 7 results*. The first drawings are a massing
 model at true positions; the ones named *spike*, *land* and *built* are the real scene.
 
 ![Overview, default camera](docs/world-airport/overview.webp)
@@ -2346,6 +2346,54 @@ the button from inside a bus; reduced motion; a phone-sized window. The air chec
 | A real phone, and Safari | Walk, ride the bus, fly both ways, the tour, day and night |
 
 **Then:** build, `world-measure.mjs` by day and with `NIGHT=1`, merge to `main` and push. Only with Steven's word: a push to `main` deploys.
+
+### Phase 7 results (22 Dec 2026)
+
+![Night, with the runway lights](docs/world-airport/built-release-night.webp)
+![Beside the runway](docs/world-airport/built-release-runway.webp)
+![The tour on a phone-sized screen](docs/world-airport/built-release-tour-phone.webp)
+![The link preview](docs/world-airport/built-release-preview.webp)
+
+Everything in the handoff is done except what needs Steven.
+
+| What | Change |
+| --- | --- |
+| **Script size** | `scene/WorldCanvas.tsx` replaces React Three Fiber's `<Canvas>`, which registers all of three.js, so none of it could be left out. The new one registers the 18 kinds of element the scene uses. **32 kB less**, and under the target again |
+| **The tour on small screens** | A stop's name always comes up below the controls, and a phone stands further back, so more of the building shows (`focusPose` in `CameraRig.tsx`) |
+| **The first screen** | The welcome card is narrower from 1024 to 1279 px and sits at the bottom below that, so Taipei shows. On a phone the poster is cropped a little further right |
+| **Runway lights** | White along the edges, green across the ends, none where the plane crosses (`RUNWAY_LIGHTS` in `airport.ts`). They share the street lamps' draw call |
+| **The poster and the link preview** | Rendered from the three islands. The preview's islands are moved right, clear of its text; `world-poster.mjs` does that now |
+| **The case study** | New wording in `content/projects/world.md`, approved by Steven on 22 Dec 2026 |
+
+| Measured (production build) | Phase 6 | Phase 7 | Limit |
+| --- | --- | --- | --- |
+| Scene JS, on top of shared | 372.7 kB | **341.1 kB** | about 350 kB |
+| Draw calls, day / night | 89 / 97 | **89 / 97** | 100 |
+| Triangles, day / night | 138,561 / 141,925 | **140,145 / 143,641** | 150,000 (`WORLD.md` §9) |
+| Frames a second, this Mac | 60 | **60**, in the air too | |
+
+**Tested by running it** in headless Chrome: every name on the tour's 13 stops against the controls and the panel, at 360 × 640,
+390 × 844, 1024 × 768 and 1280 × 800; the first screen at five sizes; the new canvas (hovering, clicking, resizing, pausing off screen,
+leaving the page and coming back); every way in and out of the plane, the bus and reduced motion; both flights on the production build.
+The air check, the bus check, type-check, lint and `next build` pass.
+
+**Not tested: a real phone, and Safari.** Xcode isn't installed on this Mac, so there was no iPhone simulator to use.
+
+**Worth knowing**
+
+- **A new kind of element has to be added to `extend` in `WorldCanvas.tsx`**, or it fails with "… is not part of the THREE namespace".
+  Anything made with `new` needs nothing.
+- The frame rate falls when something else keeps the graphics chip busy. Measure again before believing a low number.
+
+### Going live
+
+1. **On a phone**, on the same Wi-Fi as the Mac: `npm run build`, then `npm run start -- -p 3001`, and open
+   `http://<the Mac's address>:3001/world`. Walk, ride the bus, fly both ways, take the tour, by day and at night. Safari on the Mac too.
+2. **Steven approves** the words still open: Phase 6's buttons and bar, and the name on the ferry terminal's fin (Phase 2). The case
+   study's are approved.
+3. **The Gallery** goes out with it, still hidden until its photos exist.
+4. **Commit, merge `feat/airport` into `main`, push.** A push to `main` deploys, so only with Steven's word.
+5. **Look at the live page**, and share the link once to see the new preview. Some sites keep the old picture for a while.
 
 ### Decisions
 

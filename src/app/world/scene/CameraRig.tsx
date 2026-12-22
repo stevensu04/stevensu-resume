@@ -81,6 +81,11 @@ const TURN_SPEED = 1.9; // rad/s for held arrow keys
 const HOME_AIM = { wide: new Vector3(-23, -1, 86), tall: new Vector3(-4, -1, 66) };
 /** Half of what the home view must fit, metres: up and down, and across (wide screens, tall ones). */
 const HOME_FIT = { v: 98, wide: 127, tall: 111 };
+/**
+ * A stop's name has to come below the controls at the top, pixels from the top of the view: over a tall screen, and on
+ * one too narrow for the building to stand to the right of them (`narrow`, its width). On a phone it also stands back.
+ */
+const CLEAR = { tall: 172, wide: 128, narrow: 1060, back: 1.25 };
 /** The aim point stays over the islands. */
 const AIM_BOUNDS = { minX: -116, maxX: 56, minZ: -45, maxZ: 156, maxY: 12 };
 /** Global view has no fog; at eye level it starts 70 m out. */
@@ -254,15 +259,29 @@ export default function CameraRig({
     const focusPose = (l: Location, from: Pose): Pose => {
         const f = framing(l);
         const polar = from.fov > 40 ? ISO_POLAR : Math.min(Math.max(from.polar, 0.78), 1.0);
-        const pose = { target: new Vector3(f.x, f.y, f.z), r: f.distance, polar, az: from.az, fov: FOV };
+        const cam = camera as PerspectiveCamera;
+        const wide = cam.aspect > 1.1;
+        const pose = { target: new Vector3(f.x, f.y, f.z), r: f.distance * (wide ? 1 : CLEAR.back), polar, az: from.az, fov: FOV };
         // Make room for the panel: aim to one side (desktop, panel on the right) or below (phone sheet).
         if (live.current.panelOpen) {
-            const cam = camera as PerspectiveCamera;
-            const halfH = pose.r * Math.tan(((FOV / 2) * Math.PI) / 180);
-            const halfW = halfH * cam.aspect;
+            const tan = Math.tan(((FOV / 2) * Math.PI) / 180);
+            const halfH = pose.r * tan;
             basis(pose);
-            if (cam.aspect > 1.1) pose.target.addScaledVector(scratch.right, halfW * 0.32);
+            if (wide) pose.target.addScaledVector(scratch.right, halfH * cam.aspect * 0.32);
             else pose.target.addScaledVector(scratch.up, -halfH * 0.38);
+            // And for the controls: if its name would come up under them, everything moves down.
+            const { clientWidth: w, clientHeight: h } = gl.domElement;
+            if (!wide || w < CLEAR.narrow) {
+                const back = scratch.v.setFromSphericalCoords(1, pose.polar, pose.az);
+                const name = scratch.offset.set(...labelPoint(l)).sub(pose.target);
+                const near = pose.r - name.dot(back); // its distance, along the view
+                const over = name.dot(scratch.up) - (1 - (2 * (wide ? CLEAR.wide : CLEAR.tall)) / h) * near * tan;
+                if (over > 0) pose.target.addScaledVector(scratch.up, over);
+                // The aim has a ceiling (AIM_BOUNDS): slide it down the line of sight, which leaves the picture as it is.
+                const high = Math.max(0, pose.target.y - AIM_BOUNDS.maxY) / back.y;
+                pose.target.addScaledVector(back, -high);
+                pose.r += high;
+            }
         }
         return pose;
     };

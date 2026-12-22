@@ -173,6 +173,25 @@ const BACK = track(RUNWAY_T.x, TAIPEI_Z.lift, 0, [
 /** It joins the runway facing west; the tug lets go there. */
 export const TRACKS = { LEAD_IN, TOW, OUT, BACK };
 
+/**
+ * The runway lights, [x, z, green at an end]: white along both edges, green across both ends, just off the tarmac,
+ * and none where the plane and the tug cross the edge. They shine after dark (NightLife.tsx).
+ */
+export const RUNWAY_LIGHTS: [number, number, boolean][] = [];
+{
+    const lights: [u: number, across: number, green: boolean, alongX: boolean][] = [];
+    for (const [a0, a1, half, alongX] of [[RUNWAY_B.x0, RUNWAY_B.x1, RUNWAY_B.half, true], [RUNWAY_T.z0, RUNWAY_T.z1, RUNWAY_T.half, false]] as const) {
+        const n = Math.round((a1 - a0) / 7.7);
+        for (let i = 0; i <= n; i++) for (const side of [-1, 1]) lights.push([a0 + ((a1 - a0) * i) / n, side * (half + 0.35), false, alongX]);
+        for (const u of [a0 - 0.35, a1 + 0.35]) for (const k of [-0.6, -0.2, 0.2, 0.6]) lights.push([u, k * half, true, alongX]);
+    }
+    const crossed = (x: number, z: number) => [LEAD_IN, TOW].some((t) => Array.from({ length: Math.ceil(t.length) }, (_, s) => t.at(s)).some((p) => Math.hypot(p.x - x, p.z - z) < 4));
+    for (const [u, across, green, alongX] of lights) {
+        const [x, z] = alongX ? [u, RUNWAY_B.z + across] : [RUNWAY_T.x + across, u];
+        if (!crossed(x, z)) RUNWAY_LIGHTS.push([x, z, green]);
+    }
+}
+
 export const smooth = (k: number) => {
     const c = Math.min(Math.max(k, 0), 1);
     return c * c * (3 - 2 * c);
