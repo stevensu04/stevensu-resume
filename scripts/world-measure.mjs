@@ -5,6 +5,7 @@
 //   node scripts/world-measure.mjs <origin> [query] [shotPrefix]
 //   node scripts/world-measure.mjs http://localhost:3001                     # production baseline
 //   DSF=2 node scripts/world-measure.mjs http://localhost:3000 "?poster" out  # clean 2x overview (dev only)
+//   NIGHT=1 node scripts/world-measure.mjs http://localhost:3001             # the same, after dark
 //
 // Playwright isn't a dependency of the site. Point PLAYWRIGHT at any installed copy (an npx cache
 // works), e.g. PLAYWRIGHT=~/.npm/_npx/<hash>/node_modules/playwright. It drives the installed
@@ -71,6 +72,7 @@ await page.reload({ waitUntil: "networkidle" }); // second navigation (WORLD.md 
 const before = await scriptBytes();
 await page.getByRole("button", { name: "Enter the world" }).click();
 await page.waitForFunction(() => ![...document.querySelectorAll('[role="status"]')].some((n) => /Loading the/.test(n.textContent || "")), null, { timeout: 60000 });
+if (process.env.NIGHT) await page.getByRole("button", { name: "Switch to night" }).click();
 await page.waitForTimeout(5000);
 const after = await scriptBytes();
 const follow = await sample();

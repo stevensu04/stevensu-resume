@@ -62,7 +62,7 @@ await Promise.all(
                 s.camera.updateProjectionMatrix();
                 s.camera.updateMatrixWorld();
                 s.gl.render(s.scene, s.camera);
-                document.querySelectorAll("button, [class*=absolute]").forEach((e) => !e.querySelector("canvas") && (e.style.visibility = "hidden"));
+                document.querySelectorAll("button, [class*=absolute]").forEach((e) => !e.querySelector("canvas") && !e.style.background && (e.style.visibility = "hidden"));
             }, cam);
         else await page.waitForTimeout(1200);
         await page.screenshot({ path: join(outDir, `${name}.png`) });

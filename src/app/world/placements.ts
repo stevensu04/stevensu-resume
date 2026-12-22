@@ -121,7 +121,7 @@ export const PLACEMENTS: Placement[] = [
     { model: "tree-small", x: -31, z: 45, solid: true },
     { model: "tree-small", x: -4.5, z: 46.2, solid: true },
     // The margins the ring road runs through, north of the streets: a few trees so they aren't bare.
-    // (Two trees stood here at x 43 and 45.5 until The Star took the north-east corner: Riverside.tsx.)
+    // (Two trees stood here at x 43 and 45.5 until The Star took the north-east corner, from 27 Nov to 22 Dec 2026.)
     { model: "tree-large", x: -43, z: -15, solid: true },
     { model: "tree-small", x: -45.5, z: -20, solid: true },
     // Street furniture along the night street's north footpath.
@@ -205,7 +205,8 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: -20, z: 1.3, w: 3.2, d: 1.2 }, // bus stop, westbound
     { x: 6, z: 46.7, w: 3.2, d: 1.2 }, // bus stop on the night street, eastbound
     { x: 16, z: 57.3, w: 3.2, d: 1.2 }, // and westbound
-    { x: STAR.x, z: STAR.z + 1, w: 24, d: 13 }, // The Star
+    // The Star (TheStar.tsx): its two towers, then the half-ellipse in steps along its curve.
+    ...[[28.4, -4.9, 1.8], [20.8, 1.8, 3.2], [16, 3.2, 5.2], [8.6, 5.2, 7.2]].map(([w, back, front]) => ({ x: STAR.x + (w > 21 ? 0.3 : 0), z: STAR.z + (back + front) / 2, w, d: front - back })),
     // Taipei.
     { ...ESUN, w: 7.2, d: 8 }, // E.SUN's branch, with its steps and planters (EsunBank.tsx)
     // The southern island: the airport, and South Bank (SouthBank.tsx). The sand is walkable; the lagoon isn't.

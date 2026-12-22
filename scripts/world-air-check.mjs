@@ -51,8 +51,9 @@ const solids = [
     box("E.SUN", ESUN.x, ESUN.z, 7.2, 8, 9.4),
     box("Taipei 101", -102, 4, 6.4, 6.4, 28),
     box("skyline", -102, 0, 8, 80, 16),
-    box("The Star", STAR.x, STAR.z, 26, 14, 9),
-    box("The Star's tall tower", STAR.x + 10.5, STAR.z - 1.6, 8, 7, 31),
+    box("The Star", STAR.x, STAR.z + 1.5, 26, 13, 10),
+    box("The Star's tall tower", STAR.x + 10.5, STAR.z - 1.6, 8.1, 6.9, 30),
+    box("The Star's shorter tower", STAR.x - 9.7, STAR.z - 1.6, 8.6, 6, 20.7),
     box("Wheel", WHEEL.x, WHEEL.z, 20, 20, 23),
     box("letters", LETTERS.x0 + 9.5, LETTERS.z, 19, 1.2, 3),
     // The fences, a post every half metre.

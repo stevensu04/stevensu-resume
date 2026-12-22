@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import {
     BoxGeometry,
     CylinderGeometry,
-    ExtrudeGeometry,
     MeshLambertMaterial,
     Quaternion,
     Shape,
@@ -14,14 +13,13 @@ import {
     type BufferGeometry,
 } from "three";
 import { APRON, FENCES, GATE, RUNWAY_B, RUNWAY_T, TERMINAL, TOWER, TRACKS } from "../airport";
-import { STAR } from "../land";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
- * **Stand-ins (WORLD2.md §14).** Plain blocks for what isn't modelled yet: The Star (Phase 3) and the
- * airport's buildings (Phase 4). Each phase takes its own blocks out of here. The runways, the apron and the
- * fences round them are drawn here too. What moves at the airport is in Airfield.tsx.
+ * **Stand-ins (WORLD2.md §14).** Plain blocks for what isn't modelled yet: the airport's buildings (Phase 4,
+ * which takes them out of here). The runways, the apron and the fences round them are drawn here too. What moves
+ * at the airport is in Airfield.tsx.
  *
  * It all goes into the block's one batched mesh (batch.ts).
  */
@@ -36,35 +34,6 @@ function bar(a: Vector3, b: Vector3, t: number, color: string): BufferGeometry {
     return paint(g.translate(m.x, m.y, m.z), color);
 }
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-
-/* ---------------------------------------------------------------- The Star */
-
-function theStar(): BufferGeometry[] {
-    const { x, z } = STAR;
-    const GOLD = "#d9ae62";
-    // A half-ellipse, flat to the north and curved to the south, where the camera is.
-    const half = (rx: number, rz: number, h: number, y: number, color: string) => {
-        const s = new Shape();
-        s.moveTo(-rx, 2.2);
-        for (let i = 0; i <= 32; i++) s.lineTo(-Math.cos((i / 32) * Math.PI) * rx, -Math.sin((i / 32) * Math.PI) * rz);
-        s.lineTo(rx, 2.2);
-        s.closePath();
-        return paint(new ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(x, y, z), color);
-    };
-    const oval = (rx: number, rz: number, h: number, dx: number, y: number, color: string) => paint(new CylinderGeometry(1, 1, h, 32).scale(rx, 1, rz).translate(x + dx, y + h / 2, z - 1.6), color);
-    return [
-        half(12, 8.2, 2.4, 0, "#c9a86a"),
-        half(10.6, 7, 6.4, 2.4, "#4d3e30"),
-        ...[4, 5.6, 7.2].map((y) => half(10.75, 7.12, 0.28, y, GOLD)),
-        half(11.2, 7.5, 0.5, 8.8, "#d9d2c2"),
-        oval(4, 3, 19.5, -9.5, 0, "#2b3e52"),
-        ...[6, 9.5, 13, 16.5].map((y) => oval(4.06, 3.06, 0.22, -9.5, y, GOLD)),
-        oval(4.1, 3.1, 0.5, -9.5, 19.4, GOLD),
-        oval(3.9, 3.3, 30, 10.5, 0, "#274a63"),
-        ...[6, 10, 14, 18, 22, 26].map((y) => oval(3.96, 3.36, 0.22, 10.5, y, GOLD)),
-        oval(4.1, 3.5, 1.4, 10.5, 29, GOLD),
-    ];
-}
 
 /* ---------------------------------------------------------------- the airport */
 
@@ -129,7 +98,7 @@ function airport(): BufferGeometry[] {
 }
 
 export default function StandIns() {
-    const statics = useMemo(() => mergeParts([...theStar(), ...airport()]), []);
+    const statics = useMemo(() => mergeParts(airport()), []);
     const material = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
     return <mesh geometry={statics} material={material} raycast={() => null} />;
 }

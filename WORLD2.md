@@ -1379,9 +1379,10 @@ exist.
 ## 14. A second island, an airport, and Taipei on the west (proposal, 22 Dec 2026)
 
 **Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is approved**
-and on branch `feat/airport`. **Phase 2, the bridge, the bus and the ferry, is built** and waits for Steven's
-review: see *Phase 2 results*. **Phase 3, The Star, is next**, once they approve: see *Handoff: Phase 3*. The first
-drawings are a massing model at true positions; the ones named *spike*, *land* and *built* are the real scene.
+and on branch `feat/airport`, and so is **Phase 2, the bridge, the bus and the ferry**. **Phase 3, The Star, is
+built** and waits for Steven's review: see *Phase 3 results*. **Phase 4, the airport's buildings, is next**, once
+they approve: see *Handoff: Phase 4*. The first drawings are a massing model at true positions; the ones named
+*spike*, *land* and *built* are the real scene.
 
 ![Overview, default camera](docs/world-airport/overview.webp)
 ![Plan, to scale](docs/world-airport/plan.webp)
@@ -1492,6 +1493,8 @@ first drawing both had straight-sided peaks.
 ### The Star
 
 ![The Star, rebuilt](docs/world-airport/star.webp)
+
+*(Built in Phase 3, in more detail than this drawing: see* Phase 3 results*.)*
 
 - **Three parts, as in Steven's photo:** a tall tower on the right (30 m), a shorter one on the left
   (20 m), and a 9 m half-ellipse in front, its curve facing the river. The towers keep the real ratio:
@@ -2080,6 +2083,81 @@ night. **Done when** Steven agrees it looks like the photo.
 
 **Checks:** the air check and the bus check (`node --experimental-strip-types scripts/world-bus-check.mjs`),
 `world-measure.mjs` by day and at night, pictures from the default camera, from the street and at night, type-check, lint, build.
+
+### Phase 3 results (22 Dec 2026)
+
+![The Star](docs/world-airport/built-star.webp)
+![The Star at night](docs/world-airport/built-star-night.webp)
+![From the footpath across the street](docs/world-airport/built-star-street.webp)
+
+Modelled on both of Steven's photos (27 Nov and 22 Dec 2026; not in the repo), which show much more than the
+drawing above did. It is all in `scene/TheStar.tsx`.
+
+| Part | What it is |
+| --- | --- |
+| Tall tower, 30 m | Blue glass, 28 floors, with a gold crown open to the sky |
+| Shorter tower, 20 m | Nearly black glass, two pale lines round it, a pale seam up the front, and a blade at its west end, 0.7 m taller than the roof |
+| Half-ellipse, 9 m | From the ground up: a lobby behind white columns, a white ramp, a podium of three ribbon windows, an open garden deck, a drum of staggered gold fins, two white-lit floors, and the white sky deck with a glass rail |
+| The slot | 2 m wide, 3 m deep, left of the middle, from the garden deck up to the two top floors, which bridge it |
+| Night | Windows are lit mostly on the lower floors. The fins go from gold to lilac towards the east, and a slow wave of light runs along them |
+
+- **No name or logo**, though the photo shows one on the shorter tower (`WORLD.md` §4 rule 4).
+- **One draw call.** All the glass and the fins are one mesh with one texture, and a second texture for what shines at
+  night. The slabs, crowns and planting are painted, so `batch.ts` folds them in.
+- **From the old Star** came the idea of a day and a night texture. `Riverside.tsx` is deleted.
+
+**Found by running it, and fixed**
+
+- **Lit windows came out pink** on the blue tower: the moonlit glass was added to the lamp. A lit pane now hides the
+  glass behind it.
+- **The walk grid didn't match.** Its block was 24 m wide and the towers reach 28 m, so Steven could walk into their ends, while
+  the lawn beside the curve was closed. It now follows the building in four steps (`placements.ts`). One tree beside the
+  tall tower went; no other plant moved.
+- **The flight check didn't know the shorter tower.** It does now, and the plane still clears everything.
+
+| Measured (production build) | Phase 2 | Phase 3 | Limit |
+| --- | --- | --- | --- |
+| Draw calls, day / night | 87 / 95 | **88 / 96** | 100 |
+| Triangles, day / night | 135,478 / 138,842 | **135,921 / 139,285** | 150,000 (`WORLD.md` §9) |
+| Scene JS, on top of shared | 361.2 kB | **364.1 kB** | about 350 kB |
+
+JS is measured by day. After dark the bridge's lamps add 2 kB.
+
+**Tested by running it** in headless Chrome: day and night from the default camera, the street, the doors, the bridge's
+footpath and behind (by day); a phone-sized window; no glow by day; under reduced motion the lights come on at once and
+two pictures of the fins 1.5 s apart don't differ; a path from Steven's starting place to the doors. The air check, the bus check,
+type-check, lint and `next build` pass. **Not tested:** a real phone, and Safari.
+
+**Worth knowing:** in the default view the *Open-source shed* label covers part of the half-ellipse. It did with the blocks too.
+
+### Handoff: Phase 4, the airport's buildings
+
+**Goal:** the terminal, the control tower and the vehicles' yard as proper models, by day and at night. **Done when** it
+looks right by day, at night and at eye level. The plane, its vehicles and the passengers work already: don't break them.
+
+**Read first:** *The plane* and *The turnaround* above, and `docs/world-airport/turnaround.webp`.
+
+| File | What it holds |
+| --- | --- |
+| `airport.ts` | Every number: `TERMINAL` (x 35, z 101.5, 18 × 7 m, 5.5 m high), `TOWER` (x −42, z 121, 14 m high), `GATE` (the gap in the fence), `APRON`, `FENCES`, the runways |
+| `scene/StandIns.tsx` | `airport()`: the last blocks, with the runways, apron, paving, fences and yellow line, which are nearly final. When the buildings have their own file, rename or empty this one |
+| `turnaround.ts` | `HOME_AT`: where each vehicle waits, side by side in the apron's north-east corner (x 38–44, z 108–120), the only ground the wings never cross. Mark the yard's bays there; don't move them |
+| `scene/Airfield.tsx` | All that moves. Not part of this phase |
+| `placements.ts` | The solids: `TERMINAL` and `TOWER` as they are. Change them if a model grows |
+| `zones.ts`, `objects.ts` | The *Airport* label and the tappable terminal, both sized from `TERMINAL` |
+| `scripts/world-air-check.mjs` | Boxes for both buildings. The plane climbs once round the Wheel, near the tower: run it if either grows |
+
+- **Passengers** walk through the gap in the fence (x 28, z 106.6) to the door in the terminal's **south** wall. Keep a door there.
+- **Steven starts at (24.7, 105.2)**, just outside the terminal's south-west corner, and the bus stop is at (13.4, 91.8). The west and north
+  sides are seen from close by; the default camera sees the roof, the south and the east.
+- **Signs** say *Arrivals · Taipei*. No departures board, no airline name or logo, no runway numbers.
+- **Draw calls:** 88 by day and 96 at night, so 4 to spare at night. `scene/TheStar.tsx` shows how to get any number of
+  lit windows for one: one texture for all the glass, and a second one that only shines after dark.
+- **Triangles:** about 10,700 left at night. **JS** is 14 kB over its target: prefer code that replaces code.
+- **Lamp colours** in `shading.ts` glow by day too. Runway lights would be a use for them only if they may be lit all day.
+
+**Checks:** the air check and the bus check, `world-measure.mjs` by day and at night (`NIGHT=1`), pictures from the default
+camera, the starting place, the bus stop and the apron, by day and at night, type-check, lint, build.
 
 ### Decisions
 

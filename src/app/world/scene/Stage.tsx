@@ -17,6 +17,7 @@ import Roads from "./Roads";
 import CrossingSignals from "./CrossingSignals";
 import SouthBank from "./SouthBank";
 import StandIns from "./StandIns";
+import TheStar from "./TheStar";
 import StoryBridge from "./StoryBridge";
 import FerryTerminal from "./FerryTerminal";
 import { Shelters } from "./Transit";
@@ -110,6 +111,7 @@ export default function Stage({
             <CrossingSignals still={still} />
             <SouthBank still={still} />
             <StandIns />
+            <TheStar night={night} still={still} />
             <Suspense fallback={null}>
                 <Airfield still={still} night={night} />
             </Suspense>
