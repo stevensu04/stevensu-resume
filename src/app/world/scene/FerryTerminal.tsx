@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { BoxGeometry, CanvasTexture, CylinderGeometry, ExtrudeGeometry, MeshLambertMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Shape, Vector2, Vector3, type BufferGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BRISBANE, FERRY, WATER_LEVEL } from "../land";
-import { mergeParts, paint } from "./shading";
+import { atNight, mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
@@ -17,6 +17,9 @@ import { withWorldShader } from "./worldShader";
  * gangway, from a gate by the night street. It is scenery: Steven walks at street level only, and the gate is shut.
  *
  * The ferry (Props.tsx) docks along the pontoon's river side, in a lane clear of it.
+ *
+ * After dark two lamps on the pontoon, a strip under the roof and the gate's own light come on, the stairs are lit all the
+ * way down, and the fin glows behind its name (`atNight`; the halos and the light on the ground are NightLife.tsx's).
  *
  * Draw calls: the fin's lettering, on both faces. The rest is batched with the other models.
  */
@@ -68,11 +71,17 @@ function pontoon(): BufferGeometry[] {
     const out = [
         // The hull's top is 0.05 m under the deck's: faces in the same plane flickered between the two colours.
         box(w, 0.9, d, x, DECK - 0.5, MID_Z, C.hull),
-        box(w - 0.3, 0.1, d - 0.3, x, DECK - 0.05, MID_Z, C.deck),
+        atNight(box(w - 0.3, 0.1, d - 0.3, x, DECK - 0.05, MID_Z, C.deck), 0.4),
         // A yellow edge where the ferry comes alongside, and fenders below it.
         box(w - 3, 0.02, 0.16, x + 1.2, DECK + 0.01, P.maxZ - 0.35, "#f2c230"),
     ];
     for (let i = 0; i < 6; i++) out.push(box(0.5, 0.42, 0.16, P.minX + 3.4 + i * 2.35, DECK - 0.4, P.maxZ + 0.06, C.dark));
+    // Two lamps: by the gangway, and at the far end.
+    const { h, at } = FERRY.lamps;
+    for (const [lx, lz] of at) {
+        out.push(paint(new CylinderGeometry(0.05, 0.08, h, 8).translate(lx, DECK + h / 2, lz), C.post));
+        out.push(atNight(paint(new CylinderGeometry(0.26, 0.18, 0.4, 10).translate(lx, DECK + h + 0.18, lz), "#fff0cc"), 1));
+    }
     // The piles it rides up and down on.
     for (const px of [P.minX + 0.5, P.maxX - 0.5]) {
         out.push(paint(new CylinderGeometry(0.22, 0.22, 4, 10).translate(px, WATER_LEVEL + 1.5, P.minZ - 0.25), C.post));
@@ -107,7 +116,9 @@ function shelter(): BufferGeometry[] {
         box(2.6, 0.08, 0.5, x - 0.6, DECK + 0.5, z - 0.6, C.wood),
         box(2.6, 0.45, 0.4, x - 0.6, DECK + 0.23, z - 0.6, C.post),
         box(1.1, 1.5, 0.1, x + 2, DECK + 1.15, z - 0.9, C.dark),
-        box(0.9, 0.9, 0.12, x + 2, DECK + 1.3, z - 0.9, C.light),
+        atNight(box(0.9, 0.9, 0.12, x + 2, DECK + 1.3, z - 0.9, C.light), 0.9),
+        // A strip of light under the roof.
+        atNight(paint(new BoxGeometry(7.4, 0.05, 0.16).translate(0, -0.13, 0).rotateZ(tilt).translate(x, y, z), "#fff0cc"), 1),
     ];
     for (const dx of [-1.4, 1.4]) out.push(box(0.1, 0.45, 0.1, x + dx + 1.6, y + 0.4, z, C.post));
     for (const px of [-3.4, 3.4]) {
@@ -158,7 +169,7 @@ function stairs(): BufferGeometry[] {
     const flight = (x0: number, y0: number, x1: number, y1: number) => {
         const n = Math.round((y0 - y1) / 0.29);
         const [run, rise] = [(x1 - x0) / n, (y0 - y1) / n];
-        for (let i = 0; i < n; i++) out.push(box(Math.abs(run) + 0.06, 0.12, d - 0.2, x0 + run * (i + 0.5), y0 - rise * (i + 1) + rise * 0.5 - 0.06, zm, C.deck));
+        for (let i = 0; i < n; i++) out.push(atNight(box(Math.abs(run) + 0.06, 0.12, d - 0.2, x0 + run * (i + 0.5), y0 - rise * (i + 1) + rise * 0.5 - 0.06, zm, C.deck), 0.45));
         for (const z of [minZ + 0.05, maxZ - 0.05]) {
             // The strings either side, under the handrails.
             const s = new Shape([new Vector2(x0, y0 - 0.45), new Vector2(x0, y0 + 0.02), new Vector2(x1, y1 + 0.02), new Vector2(x1, y1 - 0.45)]);
@@ -191,7 +202,7 @@ function stairs(): BufferGeometry[] {
         out.push(box(0.2, 2.6, 0.2, x, 1.3, gate, C.post), box(0.06, 2.6, 0.22, x - side * 0.12, 1.3, gate, C.steel));
         out.push(...railing(v(x + side * 0.1, 0, gate), v(x + side * 1.9, 0, gate)));
     }
-    out.push(box(2.9, 0.42, 0.16, FERRY.stairs, 2.5, gate, C.roof), box(2.1, 0.08, 0.06, FERRY.stairs, 1.05, gate, C.steel), box(2.1, 0.08, 0.06, FERRY.stairs, 0.25, gate, C.steel));
+    out.push(atNight(box(2, 0.05, 0.1, FERRY.stairs, 2.26, gate, "#fff0cc"), 1), box(2.9, 0.42, 0.16, FERRY.stairs, 2.5, gate, C.roof), box(2.1, 0.08, 0.06, FERRY.stairs, 1.05, gate, C.steel), box(2.1, 0.08, 0.06, FERRY.stairs, 0.25, gate, C.steel));
     for (let i = 0; i < 9; i++) out.push(box(0.05, 0.85, 0.05, FERRY.stairs - 1 + i * 0.25, 0.65, gate, C.rail));
     return out;
 }
@@ -202,7 +213,7 @@ function fin(): BufferGeometry[] {
     const side = (points: [number, number][], depth: number, color: string) => prism(points, depth, color).translate(FIN.x, DECK, FIN.z);
     return [
         side([[-0.9, 0], [0, 0], [0, h], [-0.45, h - 0.6]], 0.8, C.dark),
-        side([[0, 0], [0.9, 0], [0.45, h - 0.6], [0, h]], 0.8, C.light),
+        atNight(side([[0, 0], [0.9, 0], [0.45, h - 0.6], [0, h]], 0.8, C.light), 0.85),
         side([[-0.95, 0], [-0.78, 0], [-0.38, h - 0.65], [-0.5, h - 0.55]], 0.9, C.steel),
         side([[0.78, 0], [0.95, 0], [0.55, h - 0.65], [0.38, h - 0.55]], 0.9, C.steel),
     ];

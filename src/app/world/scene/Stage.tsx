@@ -126,7 +126,7 @@ export default function Stage({
                 <Airfield still={still} night={night} player={player} rideRef={rideRef} apiRef={airRef} />
             </Suspense>
             <GreatCourt />
-            <GovTower />
+            <GovTower night={night} still={still} />
             <DataCentre still={still} />
             <EsunBank />
             <ControlCentre still={still} />

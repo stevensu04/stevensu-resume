@@ -19,8 +19,8 @@ import {
     type BufferGeometry,
     type Group,
 } from "three";
-import { BEACH, LETTERS, WHEEL } from "../land";
-import { mergeParts, paint } from "./shading";
+import { BEACH, BEACH_LAMPS, LETTERS, WHEEL } from "../land";
+import { atNight, mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
@@ -37,6 +37,10 @@ import { withWorldShader } from "./worldShader";
  * - **The Wheel of Brisbane** on the river at the west end, white, its gondolas staying level as it turns
  *   (one turn in two minutes; still under reduced motion). West, because the camera looks from the
  *   south-east: a 23 m wheel at the east end would stand between the camera and the city.
+ *
+ * After dark (22 Dec 2026, after Steven's two night photographs): the Wheel is lit white from rim to hub, tall lamps
+ * light the sand, the lagoon glows, and so do the letters. `atNight` lights the surfaces, for no draw call; the halos and
+ * the light on the ground are NightLife.tsx's.
  *
  * Draw calls: one merged static mesh, the turning wheel, its gondolas (instanced) and the swimmers.
  */
@@ -141,11 +145,11 @@ const MIDDLE = { x: (SAND_BOX.minX + SAND_BOX.maxX) / 2, z: (SAND_BOX.minZ + SAN
 function beach(): BufferGeometry[] {
     const [sand, lagoon] = [SAND_BOX, LAGOON_BOX];
     const out: BufferGeometry[] = [
-        pad(sand.minX, sand.maxX, sand.minZ, sand.maxZ, 3.5, 0.04, SAND),
+        atNight(pad(sand.minX, sand.maxX, sand.minZ, sand.maxZ, 3.5, 0.04, SAND), 0.32),
         // The lagoon: a stone rim, then the water in two depths.
-        pad(lagoon.minX - 0.6, lagoon.maxX + 0.6, lagoon.minZ - 0.6, lagoon.maxZ + 0.6, 3, 0.07, STONE),
-        pad(lagoon.minX, lagoon.maxX, lagoon.minZ, lagoon.maxZ, 2.6, 0.09, LAGOON),
-        pad(lagoon.minX + 3, lagoon.maxX - 3, lagoon.minZ + 2.2, lagoon.maxZ - 2.2, 1.8, 0.1, LAGOON_DEEP),
+        atNight(pad(lagoon.minX - 0.6, lagoon.maxX + 0.6, lagoon.minZ - 0.6, lagoon.maxZ + 0.6, 3, 0.07, STONE), 0.45),
+        atNight(pad(lagoon.minX, lagoon.maxX, lagoon.minZ, lagoon.maxZ, 2.6, 0.09, LAGOON), 0.6),
+        atNight(pad(lagoon.minX + 3, lagoon.maxX - 3, lagoon.minZ + 2.2, lagoon.maxZ - 2.2, 1.8, 0.1, LAGOON_DEEP), 0.6),
     ];
     // Palms round the sand's edge, leaning out a little, as on the river side of the real beach.
     const palms: [number, number, number, number][] = [
@@ -158,6 +162,7 @@ function beach(): BufferGeometry[] {
         [9.2, 62, 0.3, 2.2],
         [9.5, 71, 0.2, 1.4],
     ];
+    const onSand = out.length;
     palms.forEach(([x, z, lean, turn], i) => out.push(...palm(x, z, lean, turn, 4.8 + (i % 3) * 0.6)));
     // Umbrellas and towels on the sand along both of the lagoon's long sides.
     out.push(...umbrella(-13, 61.2, "#e85a4f", WHITE, "#2f80ed"));
@@ -172,7 +177,15 @@ function beach(): BufferGeometry[] {
     out.push(...sunbather(-15.5, 76.4, -0.1, "#2f80ed", "#c98d64"));
     out.push(...sunbather(6.5, 66, 1.4, "#f2c230", "#e8b48f"));
     out.push(...sunbather(7, 69.5, 1.6, "#3fb37f", "#a8724c"));
+    // The lamps reach what stands on the sand, too.
+    out.slice(onSand).forEach((g) => atNight(g, 0.3));
     out.forEach((g) => g.translate(-MIDDLE.x, 0, -MIDDLE.z).rotateY(Math.PI / 2).translate(BEACH.x, 0, BEACH.z));
+    // A slim pole with a round lamp on top.
+    for (const [x, z] of BEACH_LAMPS.at) {
+        const { h } = BEACH_LAMPS;
+        out.push(paint(new CylinderGeometry(0.06, 0.1, h, 8).translate(x, h / 2, z), "#5d6472"));
+        out.push(atNight(paint(new SphereGeometry(0.3, 12, 8).translate(x, h + 0.2, z), "#fff3d6"), 1));
+    }
     return out;
 }
 
@@ -224,14 +237,16 @@ function letters(): BufferGeometry[] {
                 if (on !== "1") return;
                 // A checker of the letter's two colours, so each reads as a decorated panel, not a block.
                 const colour = (r + c) % 2 ? b : a;
-                out.push(box(CELL, CELL, DEPTH, x + c * CELL + CELL / 2, 0.25 + (4 - r) * CELL + CELL / 2, z, colour));
+                out.push(atNight(box(CELL, CELL, DEPTH, x + c * CELL + CELL / 2, 0.25 + (4 - r) * CELL + CELL / 2, z, colour), 0.85));
             }),
         );
         x += rows[0].length * CELL + 0.45;
     });
     // The low mint plinth the letters stand on, as the real sign's.
     const len = x - x0 - 0.45;
-    out.push(box(len + 1.6, 0.25, 2.2, x0 + len / 2, 0.125, z, "#bfe3cf"));
+    out.push(atNight(box(len + 1.6, 0.25, 2.2, x0 + len / 2, 0.125, z, "#bfe3cf"), 0.4));
+    // A strip of light along the front of it, shining up at them.
+    out.push(atNight(box(len + 0.6, 0.07, 0.1, x0 + len / 2, 0.285, z + 0.85, WHITE), 1));
     return out;
 }
 
@@ -239,26 +254,26 @@ function letters(): BufferGeometry[] {
 
 const GONDOLAS = 24;
 /** The wheel's plane faces the default camera: local +z turned 45° towards +x. */
-const WHEEL_TURN = Math.PI / 4;
+const WHEEL_TURN = WHEEL.turn;
 const TURN_SECONDS = 120;
 
 /** The parts that turn: the rim (two rings), the spokes and the hub, built in the wheel's own plane. */
 function wheelRotor(): BufferGeometry {
     const { radius } = WHEEL;
     const parts: BufferGeometry[] = [];
-    for (const dz of [-0.6, 0.6]) parts.push(paint(new TorusGeometry(radius, 0.16, 5, 64).translate(0, 0, dz), WHITE));
+    for (const dz of [-0.6, 0.6]) parts.push(atNight(paint(new TorusGeometry(radius, 0.16, 5, 64).translate(0, 0, dz), WHITE), 1));
     for (let i = 0; i < GONDOLAS; i++) {
         const a = (i / GONDOLAS) * Math.PI * 2;
         for (const dz of [-0.5, 0.5]) {
             const spoke = new BoxGeometry(0.07, radius, 0.07).translate(0, radius / 2, dz).rotateZ(a);
-            parts.push(paint(spoke, "#e6e8ec"));
+            parts.push(atNight(paint(spoke, "#e6e8ec"), 0.95));
         }
         // A cross-tie between the two rims at each gondola.
-        parts.push(paint(new BoxGeometry(0.1, 0.1, 1.3).translate(Math.sin(-a) * radius, Math.cos(a) * radius, 0), WHITE));
+        parts.push(atNight(paint(new BoxGeometry(0.1, 0.1, 1.3).translate(Math.sin(-a) * radius, Math.cos(a) * radius, 0), WHITE), 1));
     }
     // The hub, red and black like the real one's.
     parts.push(paint(new CylinderGeometry(0.9, 0.9, 1.6, 12).rotateX(Math.PI / 2), "#1d1f24"));
-    parts.push(paint(new CylinderGeometry(0.55, 0.55, 1.75, 12).rotateX(Math.PI / 2), "#c8312b"));
+    parts.push(atNight(paint(new CylinderGeometry(0.55, 0.55, 1.75, 12).rotateX(Math.PI / 2), "#c8312b"), 1));
     return mergeParts(parts);
 }
 
@@ -272,12 +287,12 @@ function wheelBase(): BufferGeometry[] {
             const len = Math.hypot(foot, hub);
             // Stand it up from the foot, then lean its top in to the hub at (0, hub).
             const leg = new BoxGeometry(0.4, len, 0.4).translate(0, len / 2, 0).rotateZ(Math.atan2(foot, hub)).translate(foot, 0, side);
-            local.push(paint(leg, WHITE));
+            local.push(atNight(paint(leg, WHITE), 0.85));
         }
     // The axle between the two A-frames.
     local.push(paint(new CylinderGeometry(0.25, 0.25, 3.6, 8).rotateX(Math.PI / 2).translate(0, hub, 0), "#cfd3da"));
     const out = local.map((g) => g.rotateY(WHEEL_TURN).translate(x, 0, z));
-    out.push(paint(new CircleGeometry(9.5, 28).rotateX(-Math.PI / 2).translate(x, 0.05, z), "#d8d4cc"));
+    out.push(atNight(paint(new CircleGeometry(9.5, 28).rotateX(-Math.PI / 2).translate(x, 0.05, z), "#d8d4cc"), 0.35));
     // The ticket booth, with a window on the side facing the plaza and the side facing south: a lit
     // window (the lamp colour, so it glows at night), a counter under it and a blue band over it.
     const bx = x + 6.5;
@@ -296,7 +311,7 @@ function wheelBase(): BufferGeometry[] {
 /** One gondola: a white capsule with a dark window band, hanging from a short hanger. */
 function gondola(): BufferGeometry {
     return mergeParts([
-        paint(new SphereGeometry(0.62, 10, 8).scale(1, 0.85, 0.8), WHITE),
+        atNight(paint(new SphereGeometry(0.62, 10, 8).scale(1, 0.85, 0.8), WHITE), 0.8),
         paint(new CylinderGeometry(0.63, 0.63, 0.32, 10).scale(1, 1, 0.81).translate(0, 0.05, 0), "#2a3140"),
         paint(new BoxGeometry(0.08, 0.5, 0.08).translate(0, 0.72, 0), "#cfd3da"),
     ]);
@@ -312,9 +327,9 @@ export default function SouthBank({ still }: { still: boolean }) {
     const swimmerGeo = useMemo(
         () =>
             mergeParts([
-                paint(new SphereGeometry(0.17, 8, 6).translate(0, 0.32, 0), "#e2ad86"),
-                paint(new SphereGeometry(0.3, 8, 6).scale(1, 0.5, 0.8).translate(0, 0.12, 0), "#e2ad86"),
-                paint(new CircleGeometry(0.5, 14).rotateX(-Math.PI / 2).translate(0, 0.02, 0), "#9fe6e3"),
+                atNight(paint(new SphereGeometry(0.17, 8, 6).translate(0, 0.32, 0), "#e2ad86"), 0.5),
+                atNight(paint(new SphereGeometry(0.3, 8, 6).scale(1, 0.5, 0.8).translate(0, 0.12, 0), "#e2ad86"), 0.5),
+                atNight(paint(new CircleGeometry(0.5, 14).rotateX(-Math.PI / 2).translate(0, 0.02, 0), "#9fe6e3"), 0.6),
             ]),
         [],
     );

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Shape, Vector2 } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, MeshLambertMaterial, RepeatWrapping, ShapeGeometry, Shape, Vector2 } from "three";
+import { nightGlass, picture, useNightGlow } from "./facade";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
@@ -15,6 +16,8 @@ import { withWorldShader } from "./worldShader";
  * It's a real building, but the project is confidential (§4), so the door stays shut: the frosted
  * glass and the padlock are in Props.tsx, at the podium's front. There are no crests (§4 rule 4):
  * a city landmark isn't a brand, and nothing here says which department.
+ *
+ * After dark its floors light up in long rows, most of them, as in Steven's night photograph from the beach (facade.ts).
  *
  * Draw calls: the podium and roof details in one merged mesh, the glass shaft, and the roof rim.
  */
@@ -121,27 +124,32 @@ function cap(inset: number, lift: number, color: string): BufferGeometry {
     return paint(geo, color);
 }
 
-/** Dark blue glass with a fine vertical mullion, and two darker plant floors, as the photograph has. */
-function glassTexture(): CanvasTexture {
-    const c = document.createElement("canvas");
-    c.width = 64;
-    c.height = 512;
-    const g = c.getContext("2d")!;
-    g.fillStyle = "#2a4468";
-    g.fillRect(0, 0, 64, 512);
+/** How many mullions' widths the picture is wide: enough that the lit rows don't repeat in plain sight. */
+const BAYS = 10;
+/** Dark blue glass with a fine vertical mullion, and two darker plant floors, as the photograph has; or its lit floors. */
+function glassTexture(night: boolean): CanvasTexture {
+    const { fill, rand, texture } = picture(64 * BAYS, 512, night, "#2a4468");
+    const plant = (y: number) => (y > 512 * 0.5 - 24 && y < 512 * 0.5 + 4) || (y > 512 * 0.82 - 16 && y < 512 * 0.82 + 4);
     // Floor lines, so it reads as a glazed tower and not a blue slab.
-    g.fillStyle = "#223a5a";
-    for (let y = 0; y < 512; y += 12) g.fillRect(0, y, 64, 2);
-    g.fillStyle = "#3d5f8c";
-    g.fillRect(0, 0, 3, 512);
-    // The plant floors: a darker band about halfway up and another near the top.
-    g.fillStyle = "#121b2b";
-    g.fillRect(0, 512 * 0.5 - 20, 64, 22);
-    g.fillRect(0, 512 * 0.82 - 12, 64, 14);
-    const t = new CanvasTexture(c);
-    t.colorSpace = SRGBColorSpace;
+    for (let y = 0; y < 512; y += 12) {
+        if (!night) fill("#223a5a", 0, y, 64 * BAYS, 2);
+        else if (!plant(y))
+            for (let bay = 0; bay < BAYS; ) {
+                // Whole stretches of a floor are lit or dark.
+                const run = 1 + Math.floor(rand() * 4);
+                if (rand() < 0.72) fill(rand() < 0.7 ? "#ffe9bd" : "#ffd58f", bay * 64 + 3, y + 4, Math.min(run, BAYS - bay) * 64 - 3, 5);
+                bay += run;
+            }
+    }
+    if (!night) {
+        for (let bay = 0; bay < BAYS; bay++) fill("#3d5f8c", bay * 64, 0, 3, 512);
+        // The plant floors: a darker band about halfway up and another near the top.
+        fill("#121b2b", 0, 512 * 0.5 - 20, 64 * BAYS, 22);
+        fill("#121b2b", 0, 512 * 0.82 - 12, 64 * BAYS, 14);
+    } else for (let bay = 0; bay < BAYS; bay++) fill("#000", bay * 64, 0, 3, 512);
+    const t = texture();
     t.wrapS = RepeatWrapping;
-    t.anisotropy = 4;
+    t.repeat.x = 1 / BAYS;
     return t;
 }
 
@@ -167,18 +175,19 @@ function podiumParts(): BufferGeometry[] {
     return out;
 }
 
-export default function GovTower() {
+export default function GovTower({ night, still }: { night: boolean; still: boolean }) {
     const statics = useMemo(() => mergeParts(podiumParts()), []);
     const glass = useMemo(() => shaft(GOV_TOWER.podiumH + 0.3), []);
     const rim = useMemo(() => mergeParts([cap(0, 0.02, C.rim), cap(0.55, 0.1, C.panel)]), []);
     const staticMat = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
     // The roof's caps are one-sided shapes whose winding depends on the outline, so show both sides.
     const rimMat = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })), []);
-    const glassMat = useMemo(() => withWorldShader(new MeshLambertMaterial({ map: glassTexture(), vertexColors: true, side: DoubleSide })), []);
+    const glassMat = useMemo(() => Object.assign(nightGlass(glassTexture), { side: DoubleSide }), []);
+    const lit = useNightGlow(night, still);
     return (
         <>
             <mesh geometry={statics} material={staticMat} raycast={() => null} />
-            <mesh geometry={glass} material={glassMat} raycast={() => null} />
+            <mesh ref={lit} geometry={glass} material={glassMat} raycast={() => null} />
             <mesh geometry={rim} material={rimMat} raycast={() => null} />
         </>
     );

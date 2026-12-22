@@ -21,6 +21,7 @@ import {
     Vector3,
 } from "three";
 import { RUNWAY_LIGHTS } from "../airport";
+import { BEACH, BEACH_LAMPS, BRISBANE, FERRY, LETTERS, WATER_LEVEL, WHEEL } from "../land";
 import { PLACEMENTS } from "../placements";
 import { LOOK } from "./look";
 import { placementTransform } from "./KitInstances";
@@ -33,7 +34,8 @@ import { useKit } from "./useKit";
  * None of it is a real light. Moonlight is the scene's directional light (Lighting.tsx, from the same
  * direction as the day's sun, so the baked shadows fit); a point light per lamp would cost a lit
  * pass each. The lamps are additive sprites and one instanced disc each, which cost two draw calls
- * for all of them. The runways' lights are small discs of the same kind, in white and green. Everything fades with the same ~1.2 s ease as the lights (at once under reduced motion).
+ * for all of them. So do the runways' small white and green lights, the ring of light round the Wheel, the beach's
+ * lamps, the light on the BRISBANE letters and the ferry terminal's lamps (`more`). Everything fades with the same ~1.2 s ease as the lights (at once under reduced motion).
  */
 
 /** Eases 0 (day) to 1 (night) like Lighting.tsx does, one step per frame. */
@@ -147,8 +149,41 @@ const HEAD: Record<string, [number, number, number]> = {
 };
 const POOL_DIAMETER = 10;
 const POOL_Y = 0.1;
-/** A runway light's disc, and its colours: they are multiplied into the lamps' warm one, so they go past 1. */
-const RUNWAY_GLOW = { size: 2.6, y: 0.14, white: new Color(1.5, 1.6, 3.2), green: new Color(0.2, 1.9, 1.3) };
+/** Colours are multiplied into the lamps' warm one, so the cool ones go past 1. */
+const TINT = { warm: new Color(1, 1, 1), white: new Color(1.5, 1.6, 3.2), green: new Color(0.2, 1.9, 1.3), cool: new Color(0.42, 0.74, 3.1), red: new Color(1.4, 0.35, 0.3) };
+type Halo = [x: number, y: number, z: number, tint: Color];
+type Pool = [x: number, y: number, z: number, diameter: number, tint: Color];
+/** The ferry terminal's gate, just inside Brisbane's south edge. */
+const GATE_Z = BRISBANE.cz + BRISBANE.hd - 0.8;
+/** What shines besides the street lamps. */
+const more = (() => {
+    const halos: Halo[] = [];
+    const pools: Pool[] = RUNWAY_LIGHTS.map(([x, z, green]) => [x, 0.14, z, 2.6, green ? TINT.green : TINT.white]);
+    // Round the Wheel's rim and at its hub. The ring stays where it is while the Wheel turns inside it.
+    const { x, z, radius, hub, turn } = WHEEL;
+    for (let i = 0; i < 44; i++) {
+        const [across, up] = [Math.sin((i / 44) * Math.PI * 2) * radius, Math.cos((i / 44) * Math.PI * 2) * radius];
+        halos.push([x + across * Math.cos(turn), hub + up, z - across * Math.sin(turn), TINT.cool]);
+    }
+    for (const side of [-1, 1]) halos.push([x + side * Math.sin(turn), hub, z + side * Math.cos(turn), TINT.red]);
+    pools.push([x, 0.13, z, 26, TINT.white]);
+    for (const [lx, lz] of BEACH_LAMPS.at) {
+        halos.push([lx, BEACH_LAMPS.h + 0.2, lz, TINT.warm]);
+        pools.push([lx, 0.13, lz, 17, TINT.warm]);
+    }
+    pools.push([BEACH.x + 8, 0.12, BEACH.z, 17, TINT.warm]);
+    for (const k of [2.6, 7.6, 12.6, 17.4]) pools.push([LETTERS.x0 + k, 0.13, LETTERS.z + 1.6, 8, TINT.white]);
+    // The ferry terminal: its lamps on the deck and on the river, and the gate at the top of its stairs.
+    const deck = WATER_LEVEL + 0.46;
+    for (const [lx, lz] of FERRY.lamps.at) {
+        const y = deck + FERRY.lamps.h + 0.18;
+        halos.push([lx, y, lz, TINT.warm], [lx, y, lz, TINT.warm]);
+        pools.push([lx, deck + 0.03, lz + 1.4, 4, TINT.warm], [lx, WATER_LEVEL + 0.14, 70, 17, TINT.warm]);
+    }
+    halos.push([FERRY.stairs, 2.2, GATE_Z, TINT.warm]);
+    pools.push([FERRY.stairs, 0.13, GATE_Z - 1.6, 7, TINT.warm]);
+    return { halos, pools };
+})();
 const POOL_PLANE = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const ZERO = new Quaternion();
 
@@ -185,20 +220,21 @@ export function StreetLights({ night, still }: { night: boolean; still: boolean 
                 [1, "rgba(255,180,90,0)"],
             ]),
         );
-        const geometry = new BufferGeometry().setFromPoints(lamps);
+        const halos: Halo[] = [...lamps.map((l): Halo => [l.x, l.y, l.z, TINT.warm]), ...more.halos];
+        const geometry = new BufferGeometry()
+            .setAttribute("position", new Float32BufferAttribute(halos.flatMap(([x, y, z]) => [x, y, z]), 3))
+            .setAttribute("color", new Float32BufferAttribute(halos.flatMap(([, , , c]) => [c.r, c.g, c.b]), 3));
         return { haloTexture, poolTexture, geometry };
     }, [lamps]);
     useEffect(() => {
         const mesh = pools.current;
         if (!mesh) return;
         const m = new Matrix4();
-        const put = (i: number, x: number, y: number, z: number, d: number, tint: Color) => {
+        const all: Pool[] = [...lamps.map((l): Pool => [l.x, POOL_Y, l.z, POOL_DIAMETER, TINT.warm]), ...more.pools];
+        all.forEach(([x, y, z, d, tint], i) => {
             mesh.setMatrixAt(i, m.compose(new Vector3(x, y, z), ZERO, new Vector3(d, 1, d)));
             mesh.setColorAt(i, tint);
-        };
-        const plain = new Color(1, 1, 1);
-        lamps.forEach((l, i) => put(i, l.x, POOL_Y, l.z, POOL_DIAMETER, plain));
-        RUNWAY_LIGHTS.forEach(([x, z, green], i) => put(lamps.length + i, x, RUNWAY_GLOW.y, z, RUNWAY_GLOW.size, green ? RUNWAY_GLOW.green : RUNWAY_GLOW.white));
+        });
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }, [lamps, assets]);
@@ -220,9 +256,9 @@ export function StreetLights({ night, still }: { night: boolean; still: boolean 
     return (
         <>
             <points ref={halos} geometry={assets.geometry} frustumCulled={false} raycast={() => null}>
-                <pointsMaterial ref={haloMaterial} map={assets.haloTexture} size={3.4} sizeAttenuation transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} opacity={0} />
+                <pointsMaterial ref={haloMaterial} map={assets.haloTexture} vertexColors size={3.4} sizeAttenuation transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} opacity={0} />
             </points>
-            <instancedMesh ref={pools} args={[POOL_PLANE, undefined, lamps.length + RUNWAY_LIGHTS.length]} frustumCulled={false} raycast={() => null}>
+            <instancedMesh ref={pools} args={[POOL_PLANE, undefined, lamps.length + more.pools.length]} frustumCulled={false} raycast={() => null}>
                 <meshBasicMaterial ref={poolMaterial} map={assets.poolTexture} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} opacity={0} polygonOffset polygonOffsetFactor={-2} />
             </instancedMesh>
         </>

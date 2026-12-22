@@ -20,6 +20,20 @@ const LAMPS = new Set(["#f2d98a", "#f2c14e", "#d9dde2", "#fbfdff", "#2fb5e8", "#
 /** worldShader.ts treats `uv.y` below -50 as self-lit. */
 export const GLOW_UV = -100;
 
+/** And below -150 as lit at night only. */
+const NIGHT_UV = -200;
+
+/**
+ * Lit after dark: `share` is how much of its own colour it keeps whatever the light, from a floodlit wall (0.3) to a
+ * lamp (1). For a painted geometry; it costs no draw call.
+ */
+export function atNight(geo: BufferGeometry, share: number): BufferGeometry {
+    const n = geo.attributes.position.count;
+    const uv = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) uv.set([share, NIGHT_UV], i * 2);
+    return geo.setAttribute("uv", new BufferAttribute(uv, 2));
+}
+
 function markGlow(geo: BufferGeometry) {
     const n = geo.attributes.position.count;
     const uv = new Float32Array(n * 2);

@@ -29,7 +29,7 @@ import { withWorldShader } from "./worldShader";
  * The terminal is a glazed hall under three roof shells, each rising to the east over a strip of glass, with a low
  * wing beside it where the bags come in. People walk in from the plane through the door in its south wall, behind
  * the gap in the fence (airport.ts GATE), and out to the bus through the one in its west wall. Both have the one sign
- * this airport has, *Arrivals · Taipei*: no departures, no airline (WORLD.md §4 rule 4).
+ * this airport has, *Welcome to Brisbane*: no departures, no airline (WORLD.md §4 rule 4).
  *
  * Draw calls: one. Every window, both signs, the yard's paint and the light its floodlight throws are one picture,
  * with a second one for what shines at night (facade.ts); the rest is painted, and batched (batch.ts).
@@ -161,7 +161,7 @@ function facades(night: boolean): CanvasTexture {
     g.textBaseline = "middle";
     const font = (px: number) => (g.font = `600 ${px}px ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif`);
     font(44);
-    g.fillText("Arrivals · Taipei", sx + sh + (sw - sh) / 2, sy + sh / 2 + 2);
+    g.fillText("Welcome to Brisbane", sx + sh + (sw - sh) / 2, sy + sh / 2 + 2);
 
     panes(CLERESTORY, 9, 1, [6, 8], C.white, DAY, 1, ["#ffdca6", "#ffd395"]);
     panes(BASE, 4, 1, [5, 6], C.white, DAY, 0.8, ["#f3bf7a", "#ffd395"]);

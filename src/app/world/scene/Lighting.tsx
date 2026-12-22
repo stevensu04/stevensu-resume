@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Color, Mesh, MeshLambertMaterial, NeutralToneMapping, Object3D, Vector3, type DirectionalLight, type Fog, type HemisphereLight, type Material } from "three";
 import { LOOK } from "./look";
+import { worldUniforms } from "./worldShader";
 
 /**
  * The world's light (WORLD2.md §3, §7; decision D2, which replaces WORLD.md §6's unlit look).
@@ -44,6 +45,7 @@ export default function Lighting({ night = false, still = false }: { night?: boo
         const goal = night ? 1 : 0;
         const b = (blend.current = still ? goal : blend.current + Math.sign(goal - blend.current) * Math.min(Math.abs(goal - blend.current), dt / 1.2));
         const mixNum = (d: number, n: number) => d + (n - d) * b;
+        worldUniforms.uNight.value = b;
         if (hemi.current) {
             hemi.current.color.lerpColors(DAY.sky, NIGHT.sky, b);
             hemi.current.groundColor.lerpColors(DAY.ground, NIGHT.ground, b);
