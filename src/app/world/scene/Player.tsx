@@ -64,6 +64,8 @@ export default function Player({
     // The route being walked (nav.ts) and the target it was planned for.
     const path = useRef<[number, number][]>([]);
     const planned = useRef(new Vector3(Number.NaN, 0, Number.NaN));
+    // Where the last frame left him: anywhere else now, and he was set down there (Scene's `setDown`).
+    const left = useRef(new Vector3(Number.NaN, 0, Number.NaN));
     // The easter egg: seconds into the hop, or -1 when not reacting; re-arms once he walks away.
     const hop = useRef(-1);
     const hopArmed = useRef(true);
@@ -86,6 +88,12 @@ export default function Player({
             if (body.current) body.current.visible = false;
             worldUniforms.uCutRadius.value = 0;
             return;
+        }
+
+        // Set down somewhere else, he drops the route he was on (it starts from where he was) and plans anew.
+        if (!p.equals(left.current)) {
+            path.current = [];
+            planned.current.setX(Number.NaN);
         }
 
         // Keyboard directions are relative to the view.
@@ -178,6 +186,7 @@ export default function Player({
                 }
             }
         }
+        left.current.copy(p);
         motion.current.state = moved ? (speed > WALK_SPEED * pace.current ? "Run" : "Walk") : "Idle";
         motion.current.pace = pace.current;
 

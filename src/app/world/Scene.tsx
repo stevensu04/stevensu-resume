@@ -22,7 +22,7 @@ import JourneyLine from "./scene/JourneyLine";
 import { buildLocations, type Location } from "./scene/locations";
 import { canStandAt, findPath, nearestFree, type Nav } from "./scene/nav";
 import { clampToGround } from "./scene/walk";
-import { EMPTY_INPUT, KEY_MAP, RUN_SPEED, type MovementInput } from "./scene/input";
+import { EMPTY_INPUT, KEY_MAP, RUN_SPEED, TURN_KEYS, type KeyControl, type MovementInput } from "./scene/input";
 import { EXPLORE_ZONE_IDS, worldUniforms } from "./scene/worldShader";
 import { Counter, EXPLORE_KEYS, ExploreControls, GLOBAL_KEYS, KeysHelp, LocationPanel, ModeSwitcher, OutLinks, PlaneIcon, RideBar, TourBar, ViewSwitcher } from "./ui";
 import { NO_RIDE, type RideInfo, type RideState } from "./scene/ride";
@@ -39,6 +39,8 @@ const TOUR_STOP_MS = 6000;
 const ARRIVE_SECONDS = 5.5;
 /** A press that moves further than this is a drag (orbit), not a click. Pixels. */
 const DRAG_PX = 6;
+
+const CONTROLS: KeyControl[] = ["forward", "backward", "left", "right", "run"];
 
 const OBJECT_BY_ID = new Map(OBJECTS.map((o) => [o.id, o]));
 
@@ -149,7 +151,8 @@ export default function Scene({
     const leaders = useRef<SVGPathElement>(null);
     // Which of the two places he is in (land.ts); the way across is offered by it.
     const [place, setPlace] = useState<Place>(() => placeOf(start.x));
-    const pressAt = useRef<[number, number] | null>(null);
+    // The last press on the scene, and how far from where it began it has been, in pixels.
+    const press = useRef({ id: -1, x: 0, y: 0, far: 0 });
 
     const selectedLocation = selected ? (locations.find((l) => l.id === selected) ?? null) : null;
 
@@ -249,6 +252,9 @@ export default function Scene({
         if (next === "global") leaveBus();
         if (next === "explore") {
             endTour();
+            // He may still be on his way to what was opened in Global view (`sendTo`). From here the visitor
+            // is driving, so he is there already rather than walking on by himself.
+            onFoot(() => setDown(target.current.x, target.current.z));
             ask({ kind: "explore" });
         } else ask({ kind: "global", location: selectedLocation });
         setMode(next);
@@ -329,38 +335,42 @@ export default function Scene({
 
     // Keyboard (§10). Global view: Q and E turn the view, + and − zoom, and any walking key switches to
     // Explore. Explore: WASD and ↑↓ walk, ← → turn, Shift runs, E opens what he's facing, V swaps first
-    // and third person (L, mouse lock, is ExploreControls'). Escape closes the panel. Held keys are a
-    // set, so releasing one of two keys bound to the same move (W and ↑) doesn't stop him. Taking the
+    // and third person (L, mouse lock, is ExploreControls'). Escape closes the panel. Held keys are one
+    // set, so releasing one of two keys bound to the same move (W and ↑) doesn't stop him, and a key let
+    // go always leaves it, whatever has changed since it went down (← starts in Global view and ends in
+    // Explore; the focus may have moved to a text field): a key left behind walks him off by himself. Taking the
     // controls ends the tour. Shift alone takes nothing: it is also how shortcuts start (⇧⌘4, a
     // screenshot), so in Global view it neither switches to Explore nor ends the tour.
     useEffect(() => {
-        const pressed = new Set<string>();
-        const turning = new Set<string>();
+        const held = new Set<string>();
+        const steer = () => {
+            const moves = [...held].map((code) => KEY_MAP[code]);
+            for (const c of CONTROLS) input.current[c] = moves.includes(c);
+            rig.current?.setTurn([...held].reduce((sum, code) => sum + (TURN_KEYS[code] ?? 0), 0));
+        };
+        // Some keys are let go without a keyup: while the window is unfocused, and on a Mac while ⌘ is down.
+        const release = () => {
+            held.clear();
+            steer();
+            Object.assign(input.current, EMPTY_INPUT);
+        };
         const typing = (e: KeyboardEvent) =>
             e.target instanceof HTMLElement && !!e.target.closest("input, textarea, select, [contenteditable='true']");
         const onKey = (e: KeyboardEvent) => {
+            if (e.type === "keyup" && held.delete(e.code)) steer();
             if (typing(e)) return;
-            // A shortcut's keys do nothing here, but a key let go while ⌘ is down still lets go (no stuck run).
-            if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
+            if (e.key === "Meta") release();
+            if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return; // a shortcut's keys do nothing here
             const exploring = actions.current.mode === "explore";
-            if (exploring && (e.code === "ArrowLeft" || e.code === "ArrowRight")) {
-                e.preventDefault();
-                if (e.type === "keydown") turning.add(e.code);
-                else turning.delete(e.code);
-                rig.current?.setTurn(Number(turning.has("ArrowRight")) - Number(turning.has("ArrowLeft")));
-                return;
-            }
-            const control = KEY_MAP[e.code];
-            if (control) {
+            if (KEY_MAP[e.code] || TURN_KEYS[e.code]) {
                 e.preventDefault(); // arrows would scroll the page
-                if (e.type === "keydown") {
-                    pressed.add(e.code);
-                    if (control !== "run") {
-                        actions.current.endTour();
-                        if (actions.current.mode === "global") actions.current.switchMode("explore");
-                    }
-                } else pressed.delete(e.code);
-                input.current[control] = [...pressed].some((code) => KEY_MAP[code] === control);
+                if (e.type !== "keydown") return;
+                held.add(e.code);
+                steer();
+                if (KEY_MAP[e.code] !== "run") {
+                    actions.current.endTour();
+                    if (!exploring) actions.current.switchMode("explore");
+                }
                 return;
             }
             if (e.type !== "keydown") return;
@@ -373,13 +383,6 @@ export default function Scene({
             else if (e.key === "+" || e.key === "=") rig.current?.dolly(1.25);
             else if (e.key === "-" || e.key === "_") rig.current?.dolly(1 / 1.25);
             else if (e.key === "Escape") actions.current.closePanel();
-        };
-        // A key released while the window is unfocused never fires keyup: don't keep walking.
-        const release = () => {
-            pressed.clear();
-            turning.clear();
-            rig.current?.setTurn(0);
-            Object.assign(input.current, EMPTY_INPUT);
         };
         window.addEventListener("keydown", onKey);
         window.addEventListener("keyup", onKey);
@@ -436,8 +439,16 @@ export default function Scene({
         };
         // Safari's own pinch-to-zoom for the page.
         const onGesture = (e: Event) => e.preventDefault();
-        // Remember where a press started, so a drag (an orbit) isn't taken for a click on empty space.
-        const onDown = (e: PointerEvent) => void (pressAt.current = [e.clientX, e.clientY]);
+        // A drag is not a click, even one that ends where it began (a look round and back): the browser
+        // sends a click all the same, and in Explore he would walk to it.
+        const onDown = (e: PointerEvent) => void (press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 });
+        const onMove = (e: PointerEvent) => {
+            const p = press.current;
+            if (e.pointerId === p.id && e.buttons) p.far = Math.max(p.far, Math.hypot(e.clientX - p.x, e.clientY - p.y));
+        };
+        const onClick = (e: MouseEvent) => {
+            if (e.target instanceof HTMLCanvasElement && press.current.far > DRAG_PX) e.stopPropagation();
+        };
         el.addEventListener("wheel", onWheel, { passive: false });
         el.addEventListener("touchstart", onTouchStart, { passive: true });
         el.addEventListener("touchmove", onTouchMove, { passive: false });
@@ -445,6 +456,8 @@ export default function Scene({
         el.addEventListener("touchcancel", onTouchEnd);
         el.addEventListener("gesturestart", onGesture);
         el.addEventListener("pointerdown", onDown);
+        el.addEventListener("pointermove", onMove);
+        el.addEventListener("click", onClick, true);
         return () => {
             el.removeEventListener("wheel", onWheel);
             el.removeEventListener("touchstart", onTouchStart);
@@ -453,6 +466,8 @@ export default function Scene({
             el.removeEventListener("touchcancel", onTouchEnd);
             el.removeEventListener("gesturestart", onGesture);
             el.removeEventListener("pointerdown", onDown);
+            el.removeEventListener("pointermove", onMove);
+            el.removeEventListener("click", onClick, true);
         };
     }, []);
 
@@ -517,9 +532,8 @@ export default function Scene({
                     if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).has("debug"))
                         (window as unknown as { __r3f?: unknown }).__r3f = state;
                 }}
-                onPointerMissed={(e) => {
-                    const p = pressAt.current;
-                    if (!p || Math.hypot(e.clientX - p[0], e.clientY - p[1]) < DRAG_PX) closePanel();
+                onPointerMissed={() => {
+                    if (press.current.far <= DRAG_PX) closePanel();
                 }}
             >
                 <Lighting night={night} still={still} />

@@ -1904,6 +1904,20 @@ of driving. Steven chose to move South Bank's (22 Dec 2026):
   terminal; a full lap (78.7 s, four stops); every object still reachable. A bus waits up to 10 s for someone
   standing at its door, as at every stop, then leaves.
 
+**He walked by himself in Explore (22 Dec 2026).** Steven saw him move with no key held. Six ways to cause it
+were reproduced, all older than this phase, and fixed:
+
+| What the visitor did | Why he moved | Now |
+| --- | --- | --- |
+| Pressed ← or → in Global view | The press counted as a sidestep, but by the time the key was let go it meant "turn", so the sidestep never ended | ← and → only ever turn (`TURN_KEYS`), and a key let go is always forgotten |
+| Opened a building or took the tour, then Explore | He was still on his way there | He is there already; `Player` drops its route whenever he is set down |
+| Let go of a key while ⌘ was down | macOS sends no keyup then | ⌘ lets go of every key |
+| Let go of a key with the focus in a text field | That keyup was ignored | Every keyup counts |
+| Looked round by dragging, and let go near where it began | The browser sends a click, and a click on the ground walks | A press that has gone further than `DRAG_PX` is never a click |
+| Dragged, and let go over the header | The view went on following the mouse | It stops as soon as no button is down |
+
+A plain click on the ground still walks him there, on purpose.
+
 ### Handoff: Phase 2, bridge, bus and ferry
 
 **Goal:** the Story Bridge in its final shape, a proper junction and loop, and the ferry terminal under the

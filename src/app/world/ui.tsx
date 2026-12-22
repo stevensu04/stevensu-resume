@@ -496,7 +496,11 @@ export function ExploreControls({
                 rigRef.current?.look((e.clientX - lookTouch.x) * 0.006, -(e.clientY - lookTouch.y) * 0.006);
                 lookTouch.x = e.clientX;
                 lookTouch.y = e.clientY;
-            } else if (mouseDrag === e.pointerId) rigRef.current?.look(e.movementX * 0.0035, -e.movementY * 0.0035);
+            } else if (mouseDrag === e.pointerId) {
+                // Let go over the header or outside the window, where `up` never hears of it.
+                if (e.buttons === 0) mouseDrag = null;
+                else rigRef.current?.look(e.movementX * 0.0035, -e.movementY * 0.0035);
+            }
         };
         const up = (e: PointerEvent) => {
             if (document.pointerLockElement) {
