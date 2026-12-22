@@ -6,7 +6,11 @@
  * ring road with the camera inside, and press E again to get off at the stop (pulling the cord if the
  * bus is moving, as on a real one). Riding is an Explore thing: leaving for Global view or starting
  * the tour sets him down at the nearest stop.
+ *
+ * And a window seat on the plane between the two cities (WORLD2.md §14, Phase 6). Airfield.tsx owns the plane
+ * and carries him; Scene asks for the seat and sets him down (`AirApi`).
  */
+import type { Place } from "../land";
 
 /** What the UI asks Transit to do. Written by Scene's handlers, consumed by Transit on its next frame. */
 export type RideCommand = "board" | "alight" | "eject" | null;
@@ -18,9 +22,26 @@ export type RideState = {
     /** The camera yaw that faces the way the bus is going, written each frame while riding. */
     heading: number;
     command: RideCommand;
+    /** His window seat on the plane: 1 on its right, −1 on its left, 0 when he isn't on it. */
+    seat: -1 | 0 | 1;
+    /** How the plane tilts, radians: nose up, and right wing down. The seat's view tilts with it. */
+    pitch: number;
+    bank: number;
 };
 
-export const NO_RIDE: RideState = { bus: -1, heading: 0, command: null };
+export const NO_RIDE: RideState = { bus: -1, heading: 0, command: null, seat: 0, pitch: 0, bank: 0 };
+
+/** What carries him: a bus's index, the plane, or −1 on foot. */
+export const PLANE = 1000;
+export const carrier = (ride: RideState): number => (ride.seat ? PLANE : ride.bus);
+
+/** What Scene asks of the airport. Null until the plane has loaded, and under reduced motion, where nothing flies. */
+export type AirApi = {
+    /** Into the seat, just before take-off for `to`. `onLand` is called once the plane has landed and stopped. */
+    board: (to: Place, onLand: () => void) => void;
+    /** Out of the seat. Whoever calls it sets him down. */
+    leave: () => void;
+};
 
 /** What the HUD shows. Reported by Transit only when it changes, so it costs no per-frame render. */
 export type RideInfo =

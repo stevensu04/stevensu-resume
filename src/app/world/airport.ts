@@ -181,7 +181,7 @@ const altOut = (u: number) => 26 * Math.min(smooth(u / 90), smooth((OUT.length -
 const altBack = (u: number) => 26 * Math.min(smooth(u / 115), smooth((BACK.length - u) / 110));
 
 /** Speeds, m/s: out, back, and the taxi speed off the runway. */
-const [V_OUT, V_BACK, V_TAXI] = [21.8, 25.8, 6];
+const [V_OUT, V_BACK, V_TAXI] = [21.8, 21.8, 6];
 const TAKE_OFF = TOW.end.x - LIFT_X;
 const LANDING = LEAD_X - TOUCH_X;
 const T_LAND = TAIPEI_Z.touch - TAIPEI_Z.stop;
@@ -206,15 +206,32 @@ export type AirPhase = keyof typeof DURATION;
 export const AIR_PHASES = Object.entries(DURATION) as [AirPhase, number][];
 export const AIR_CYCLE = AIR_PHASES.reduce((sum, [, d]) => sum + d, 0);
 
+const startOf = (phase: AirPhase) => AIR_PHASES.slice(0, AIR_PHASES.findIndex(([name]) => name === phase)).reduce((sum, [, d]) => sum + d, 0);
+/**
+ * The window seat, each way: aboard from `from`, for `seconds`, on the side that looks into the big turn. On the way
+ * out that is the right, over South Bank's Wheel; on the way back the left, over Taipei 101 and then Brisbane.
+ */
+export const FLIGHTS = {
+    taipei: { from: startOf("takeOff") - 3, seconds: startOf("taipei") + 1 - (startOf("takeOff") - 3), side: 1 },
+    brisbane: { from: startOf("liftTaipei") - 2.5, seconds: AIR_CYCLE + 0.5 - (startOf("liftTaipei") - 2.5), side: -1 },
+} as const;
+
 export type PlanePose = { x: number; y: number; z: number; h: number; pitch: number; bank: number };
 export type AirState = { phase: AirPhase; k: number; plane: PlanePose; tug: { x: number; z: number; h: number } };
 
 const flat = (p: At): PlanePose => ({ x: p.x, y: 0, z: p.z, h: p.h, pitch: 0, bank: 0 });
-/** In the air: nose follows the climb, wings lean into the turn (both read off the path itself). */
+/** In the air: nose follows the climb, wings lean into the turn (both read off the path itself), and it eases into each turn. */
 function flying(t: Track, alt: (u: number) => number, u: number): PlanePose {
     const p = t.at(u);
-    return { ...flat(p), y: alt(u), pitch: Math.atan2(alt(Math.min(u + 1, t.length)) - alt(Math.max(u - 1, 0)), 2) * 0.7, bank: (t.at(u + 7).h - t.at(u - 7).h) * 1.1 };
+    return { ...flat(p), h: headingAt(t, u), y: alt(u), pitch: Math.atan2(alt(Math.min(u + 1, t.length)) - alt(Math.max(u - 1, 0)), 2) * 0.7, bank: (t.at(u + 7).h - t.at(u - 7).h) * 0.85 };
 }
+/** The path goes from straight to round at once. The nose takes 14 m over it (less at the end), or the view from the seat would jerk. */
+const headingAt = (t: Track, u: number) => {
+    const reach = Math.min(7, Math.max(t.length - u, 0)) / 7;
+    let sum = 0;
+    for (let k = -7; k <= 7; k++) sum += t.at(u + k * reach).h;
+    return sum / 15;
+};
 /** Straight along a runway, speeding up from rest or slowing from v0 to v1, over `len` metres. */
 const run = (k: number, len: number, v0: number, v1: number) => (len * (v0 * k + ((v1 - v0) * k * k) / 2)) / ((v0 + v1) / 2);
 
@@ -260,8 +277,13 @@ export function airAt(t: number): AirState {
     else if (phase === "taipei") plane = { ...stand, x: RUNWAY_T.x, z: TAIPEI_Z.stop, h: 0 };
     else if (phase === "liftTaipei") plane = { ...stand, x: RUNWAY_T.x, z: TAIPEI_Z.stop - run(k, T_LIFT, 0, V_BACK), h: 0 };
     else if (phase === "back") plane = flying(BACK, altBack, BACK.length * k);
-    else if (phase === "landing") plane = runway(TOUCH_X + run(k, LANDING, V_BACK, V_TAXI), Math.PI / 2);
-    else if (phase === "leadIn") plane = flat(LEAD_IN.at(run(k, LEAD_IN.length, V_TAXI, 0)));
+    else if (phase === "landing") {
+        const x = TOUCH_X + run(k, LANDING, V_BACK, V_TAXI);
+        plane = runway(x, headingAt(LEAD_IN, x - LEAD_X)); // it leaves the runway in a bend, which starts here
+    } else if (phase === "leadIn") {
+        const u = run(k, LEAD_IN.length, V_TAXI, 0);
+        plane = { ...flat(LEAD_IN.at(u)), h: headingAt(LEAD_IN, u) };
+    }
     return { phase, k, plane, tug };
 }
 

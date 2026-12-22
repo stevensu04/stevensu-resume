@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
     Bone,
@@ -24,11 +24,14 @@ import {
     Vector2,
     Vector3,
     Vector4,
-    type BufferGeometry,
+    BufferGeometry,
 } from "three";
-import { AIR_CYCLE, AIR_PHASES, airAt, type PlanePose } from "../airport";
+import { AIR_CYCLE, AIR_PHASES, FLIGHTS, airAt, type PlanePose } from "../airport";
+import { SOUTH_ISLAND, TAIPEI } from "../land";
 import { BAGS, DOORS, PEOPLE, STILL_AT, turnaroundAt, type Place, type Vehicle } from "../turnaround";
+import { cabinParts, eyeAt } from "./cabin";
 import { LOOK } from "./look";
+import type { AirApi, RideState } from "./ride";
 import { mergeParts, paint } from "./shading";
 
 /**
@@ -213,6 +216,8 @@ const personParts = (i: number) => [
 const GROUND_Y = 0.13;
 const [SUN_X, SUN_Y, SUN_Z] = LOOK.sunDirection;
 const SHADOW = { day: 0.42, night: 0.3 };
+/** The cabin's paint after dark: down, and warm against the moonlight. */
+const CABIN_NIGHT = [0.34, 0.24, 0.15];
 
 /**
  * The same skinned mesh, laid flat on the ground along the sun's direction. Where two parts overlap, the ground
@@ -285,13 +290,21 @@ function buildAirfield() {
     const belt = rig(beltParts());
     const bags = Array.from({ length: 2 * BAGS }, (_, i) => rig(bagParts(i)));
     const people = Array.from({ length: 2 * PEOPLE }, (_, i) => rig(personParts(i)));
+    // The cabin comes last, so that leaving it out is a shorter draw: only the lit mesh draws it, and only from the seat.
+    const outside = parts.reduce((sum, g) => sum + g.attributes.position.count, 0);
+    const cabin = rig(cabinParts());
 
     const geometry = mergeParts(parts);
+    const cabinPaint = (geometry.attributes.color.array as Float32Array).slice(outside * 3);
+    let dimmed = false;
+    const cast = new BufferGeometry();
+    for (const name in geometry.attributes) cast.setAttribute(name, geometry.attributes[name]);
+    for (const g of [geometry, cast]) g.setDrawRange(0, outside);
     const lit = new MeshLambertMaterial({ vertexColors: true });
     const { material: shade, ground, size, planeFade } = shadowMaterial();
     const skeleton = new Skeleton(bones, bones.map(() => new Matrix4()));
     const mesh = new SkinnedMesh(geometry, lit);
-    const shadow = new SkinnedMesh(geometry, shade);
+    const shadow = new SkinnedMesh(cast, shade);
     mesh.add(...bones);
     for (const m of [mesh, shadow]) {
         m.bind(skeleton, new Matrix4());
@@ -332,24 +345,57 @@ function buildAirfield() {
         now.bags.forEach((p, i) => put(bags[i], p));
         // They bob as they walk, each in their own time.
         now.people.forEach((p, i) => put(people[i], { ...p, y: p.y + Math.abs(Math.sin(t * 8 + i)) * 0.05 }));
-        // In the air its shadow is lost: there is water below, not ground.
-        planeFade.value = Math.min(Math.max((5 - air.plane.y) / 3.5, 0), 1);
+        // In the air its shadow is lost, and it goes at the island's edge too, or it would hang there over nothing.
+        const { x, y, z } = air.plane;
+        const inland = Math.max(...[SOUTH_ISLAND, TAIPEI].map((o) => Math.min(o.hw - Math.abs(x - o.cx), o.hd - Math.abs(z - o.cz))));
+        planeFade.value = Math.min(Math.max(Math.min((5 - y) / 3.5, inland / 6), 0), 1);
         shade.opacity = night ? SHADOW.night : SHADOW.day;
+        putPlane(cabin, air.plane);
+        // After dark the cabin's lights are down, for the view. It is one mesh with the plane, so its paint is dimmed.
+        if (night !== dimmed) {
+            dimmed = night;
+            const { color } = geometry.attributes;
+            cabinPaint.forEach((c, i) => (color.array[outside * 3 + i] = c * (night ? CABIN_NIGHT[i % 3] : 1)));
+            color.needsUpdate = true;
+        }
+        return air.plane;
     };
+    /** Draw the inside of the plane too. */
+    const aboard = (on: boolean) => geometry.setDrawRange(0, on ? Infinity : outside);
+    /** The eye of someone in the window seat, in the world. */
+    const eye = (side: number, out: Vector3) => out.set(...eyeAt(side)).applyEuler(plane.rotation).add(plane.position);
     const dispose = () => {
         geometry.dispose();
+        cast.dispose();
         lit.dispose();
         shade.dispose();
         skeleton.dispose();
     };
-    return { mesh, shadow, show, dispose };
+    return { mesh, shadow, show, aboard, eye, dispose };
 }
 
 /** The visit starts with the plane coming in to land, so the turnaround is the next thing to happen. */
 const START = AIR_CYCLE - AIR_PHASES.filter(([name]) => name === "landing" || name === "leadIn").reduce((sum, [, d]) => sum + d, 4);
 
+/** The camera's eye is this far over his feet (CameraRig.tsx EYE). */
+const EYE = 1.6;
+const seatEye = new Vector3();
+
 /** `?air=<seconds>` (development only) freezes the airport's clock there; so does reduced motion, mid-turnaround. */
-export default function Airfield({ still, night }: { still: boolean; night: boolean }) {
+export default function Airfield({
+    still,
+    night,
+    player,
+    rideRef,
+    apiRef,
+}: {
+    still: boolean;
+    night: boolean;
+    player: RefObject<Vector3>;
+    /** The window seat (ride.ts): written here, read by the camera and Steven. */
+    rideRef: RefObject<RideState>;
+    apiRef: RefObject<AirApi | null>;
+}) {
     const [frozen] = useState(() => {
         const at = process.env.NODE_ENV === "development" ? Number(new URLSearchParams(window.location.search).get("air") ?? NaN) : NaN;
         return Number.isFinite(at) ? at : null;
@@ -357,10 +403,48 @@ export default function Airfield({ still, night }: { still: boolean; night: bool
     const clock = useRef(START);
     const field = useMemo(() => buildAirfield(), []);
     useEffect(() => field.dispose, [field]);
-    useFrame((_, dt) => {
-        clock.current = (clock.current + Math.min(dt, 0.1)) % AIR_CYCLE;
-        field.show(frozen ?? (still ? STILL_AT : clock.current), night);
-    });
+    // How long until he has landed, and who to tell.
+    const trip = useRef<{ left: number; onLand: () => void } | null>(null);
+    useEffect(() => {
+        if (still) return;
+        const ride = rideRef.current;
+        const leave = () => {
+            trip.current = null;
+            ride.seat = 0;
+            field.aboard(false);
+        };
+        apiRef.current = {
+            board: (to, onLand) => {
+                const flight = FLIGHTS[to];
+                clock.current = flight.from;
+                trip.current = { left: flight.seconds, onLand };
+                ride.seat = flight.side;
+                field.aboard(true);
+            },
+            leave,
+        };
+        return () => {
+            leave();
+            apiRef.current = null;
+        };
+    }, [apiRef, field, rideRef, still]);
+
+    // Before the camera and Steven, as in Transit.tsx: the seat moves first, so the view never lags the plane.
+    useFrame((_, rawDt) => {
+        const dt = Math.min(rawDt, 0.1);
+        clock.current = (clock.current + dt) % AIR_CYCLE;
+        const plane = field.show(frozen ?? (still ? STILL_AT : clock.current), night);
+        const ride = rideRef.current;
+        if (!ride.seat) return;
+        field.eye(ride.seat, seatEye);
+        player.current.set(seatEye.x, seatEye.y - EYE, seatEye.z);
+        Object.assign(ride, { heading: -plane.h, pitch: plane.pitch, bank: plane.bank });
+        const t = trip.current;
+        if (t && frozen === null && (t.left -= dt) <= 0) {
+            trip.current = null;
+            t.onLand();
+        }
+    }, -2);
     return (
         <>
             <primitive object={field.mesh} />

@@ -1379,9 +1379,9 @@ exist.
 ## 14. A second island, an airport, and Taipei on the west (proposal, 22 Dec 2026)
 
 **Status:** all six decisions made on 22 Dec 2026. Phase 0, the spike, is approved. **Phase 1, Land, is approved**
-and on branch `feat/airport`, and so are **Phase 2, the bridge, the bus and the ferry**, and **Phase 3, The Star**.
-**Phase 4, the airport's buildings, is built** and waits for Steven's review: see *Phase 4 results*. Phase 5 was built
-early, so **Phase 6, the flight, is next**, once they approve: see *Handoff: Phase 6*. The first drawings are a massing
+and on branch `feat/airport`, and so are **Phase 2, the bridge, the bus and the ferry**, **Phase 3, The Star**, and
+**Phase 4, the airport's buildings**. Phase 5 was built early. **Phase 6, the flight, is built** and waits for Steven's
+review: see *Phase 6 results*. **Phase 7, the release, is next**, once they approve: see *Handoff: Phase 7*. The first drawings are a massing
 model at true positions; the ones named *spike*, *land* and *built* are the real scene.
 
 ![Overview, default camera](docs/world-airport/overview.webp)
@@ -1533,7 +1533,7 @@ first drawing both had straight-sided peaks.
 | Leg | Path | Length | Time |
 | --- | --- | --- | --- |
 | Brisbane → Taipei | Off to the west, one full right-hand circle round the Wheel, right turn, land northward | 408 m, 26 m high | 19 s |
-| Taipei → Brisbane | Off to the north, left round behind Taipei 101, land eastward | 335 m, 26 m high | 13 s |
+| Taipei → Brisbane | Off to the north, left round behind Taipei 101, land eastward | 335 m, 26 m high | 15 s (13 s before Phase 6) |
 
 The first version flew straight across, 131 m in 6 s. Steven found that too short (22 Dec 2026), so it now
 climbs once round South Bank's Wheel before it turns in to land. It stays in view from the default camera, on
@@ -1577,7 +1577,7 @@ times are read off its yellow bars, which the clip scores as within 1 s of the h
 | Passengers on | 31–50 | Another 12, out of the terminal and up both stairs |
 | Tug | 60–83 | Backs on to the nose wheel (5 s), tows for 9 s, drives home |
 
-The cycle is 151.6 s. The plane is out of Brisbane for about 50 s of it.
+The cycle is 155 s (151.6 s before Phase 6). The plane is out of Brisbane for about 52 s of it.
 
 ![The plane on its stand](docs/world-airport/turnaround.webp)
 ![Passengers boarding](docs/world-airport/turnaround-people.webp)
@@ -2263,6 +2263,89 @@ shares the code), and the button.
 
 **Left for Phase 7:** the poster and the link preview; JS over its target; runway lights, which `facade.ts` can light at night only;
 on a phone the tour's bar covers the airport's label.
+
+### Phase 6 results (22 Dec 2026)
+
+![Over the Wheel, from the window seat](docs/world-airport/built-flight-seat.webp)
+![The same after dark](docs/world-airport/built-flight-night.webp)
+![On the way back, Brisbane from the left window](docs/world-airport/built-flight-home.webp)
+![From outside, on V](docs/world-airport/built-flight-outside.webp)
+![On a phone-sized screen](docs/world-airport/built-flight-phone.webp)
+
+In Explore, the button in the airport's panel and in Taipei's now puts Steven in a window seat instead of leaping across.
+
+| Question | Decision |
+| --- | --- |
+| The wait before take-off | The picture fades for a third of a second, and the airport's clock moves to 3 s before take-off (2.5 s on the way back). Nobody waits 52 s, and nobody sees the clock move |
+| Which side | The one that looks into the big turn: the right on the way out, over the Wheel; the left on the way back, over Taipei 101 and then Brisbane |
+| Getting off | When the plane has stopped, or at any moment with *Skip the flight* (E). He is set down where the leap set him down |
+| Global view or the tour in mid-air | He is in the city he was flying to, at once |
+| Reduced motion, or the plane not loaded yet | The leap, as before |
+| Length | 31 s out, 38 s back, with the taxi to the stand |
+
+| File | Change |
+| --- | --- |
+| `scene/cabin.ts` | New: the inside of the plane. The hull is only skinned on the outside, so from within it isn't there |
+| `scene/Airfield.tsx` | Carries him (`AirApi`: `board`, `leave`), before the camera and Steven move, like the bus. The cabin is the last part of the one mesh and is left out of the draw unless he is aboard |
+| `airport.ts` | `FLIGHTS`: when each flight starts, how long it lasts and which side. The nose eases into its turns (`headingAt`) |
+| `scene/ride.ts` | `seat`, `pitch` and `bank`; `carrier()` says what he is aboard. The bus keeps its own part |
+| `scene/CameraRig.tsx` | The view tilts with the plane, so the cabin stays level and the horizon doesn't. On a tall screen it is wider, or the window wouldn't show |
+| `Scene.tsx`, `ui.tsx` | The fade, the button, the bar at the bottom |
+| `scripts/world-air-check.mjs` | Two new limits: how much the plane's speed and its turn may change in one frame |
+
+**New words, for Steven's approval:** *Look back · window seat, half a minute* and *Window seat, half a minute* (the buttons);
+*Looking back / Taipei · 2022–2024* and *The crossing / Taipei → Brisbane* (the bar); *Skip the flight*.
+
+**Found by running it, and fixed**
+
+- **Each turn began with a jerk.** The path goes from straight to round at once, which nobody noticed from outside. The nose now
+  takes 14 m over it, also where the plane leaves the runway.
+- **The turn round Taipei 101 was too hard** from the seat: 72° a second, leaning 43°. The way back flies at 21.8 m/s now, as the
+  way out does, and the plane leans less in every turn: 61° a second and 33° there, 23° at most on the way out. The return flight takes
+  15 s instead of 13, and the whole cycle 155 s instead of 151.6.
+- **The plane's shadow hung in the air** past the island's edge. It fades out before it.
+- **The cabin outshone the view after dark.** Its paint is dimmed at night.
+
+| Measured (production build) | Phase 4 | Phase 6 | Limit |
+| --- | --- | --- | --- |
+| Draw calls, day / night | 89 / 97 | **89 / 97** (from the seat, 88 and 96 at most) | 100 |
+| Triangles, day / night | 138,561 / 141,925 | **138,561 / 141,925** (from the seat, 137,135 at most) | 150,000 (`WORLD.md` §9) |
+| Scene JS, on top of shared | 370.1 kB | **372.7 kB** | about 350 kB |
+
+It ran at 60 frames a second on this Mac, in the air too, with 1.2 ms of script a frame.
+
+**Tested by running it** in headless Chrome: both flights from start to finish, by day and at night, on the development and the
+production build; skipping; V; Global view and the tour in mid-air; Global view just after the button; night falling in the air; there and back twice;
+the button from inside a bus; reduced motion; a phone-sized window. The air check, the bus check, type-check, lint and
+`next build` pass. **Not tested:** a real phone, and Safari.
+
+**Worth knowing**
+
+- In development, saving a change to the plane's code while he is in the air drops him from the seat, and the bar at the bottom
+  stays. Reload the page. The production build has no hot reload.
+- Taipei's towers are haze, as from everywhere else. From the runway they are close enough to see through.
+
+### Handoff: Phase 7, release
+
+**Goal:** the three islands go live. **Done when** the budgets hold, Steven has tried it on a real phone and approves the deploy.
+
+**To decide with Steven**
+
+- **JS:** 372.7 kB against a target of about 350. Accept it, or move more into chunks that load after the island.
+- **The Gallery** is on this branch too (`feat/airport` started from `feat/gallery`). It stays hidden until its photos exist, so it can go out as it is.
+- **The words** above, and the name on the ferry terminal's fin (Phase 2).
+
+**To do**
+
+| What | Where |
+| --- | --- |
+| The poster and the link preview show the old layout | `scripts/world-poster.mjs`, against the dev server; then the picture's description in `WorldShell.tsx` |
+| "One small island" and "about 80 calls" are out of date | `content/projects/world.md`. The copy needs approval |
+| On a phone the tour's bar covers the airport's label; at 1024 px the welcome card covers part of Taipei | `CameraRig.tsx`, `WorldShell.tsx` |
+| Runway lights after dark (optional) | `scene/facade.ts` shows how to light something at night only. 3 draw calls are left at night |
+| A real phone, and Safari | Walk, ride the bus, fly both ways, the tour, day and night |
+
+**Then:** build, `world-measure.mjs` by day and with `NIGHT=1`, merge to `main` and push. Only with Steven's word: a push to `main` deploys.
 
 ### Decisions
 

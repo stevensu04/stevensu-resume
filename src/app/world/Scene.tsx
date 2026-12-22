@@ -25,7 +25,7 @@ import { clampToGround } from "./scene/walk";
 import { EMPTY_INPUT, KEY_MAP, RUN_SPEED, TURN_KEYS, type KeyControl, type MovementInput } from "./scene/input";
 import { EXPLORE_ZONE_IDS, worldUniforms } from "./scene/worldShader";
 import { Counter, EXPLORE_KEYS, ExploreControls, GLOBAL_KEYS, KeysHelp, LocationPanel, ModeSwitcher, OutLinks, PlaneIcon, RideBar, TourBar, ViewSwitcher } from "./ui";
-import { NO_RIDE, type RideInfo, type RideState } from "./scene/ride";
+import { NO_RIDE, type AirApi, type RideInfo, type RideState } from "./scene/ride";
 import FocusAnchor from "./scene/FocusAnchor";
 import PlayerAnchor from "./scene/PlayerAnchor";
 import { GalleryPictures } from "./scene/Gallery";
@@ -37,6 +37,8 @@ const TOUR_PACE = 1.4;
 const TOUR_STOP_MS = 6000;
 /** Global view: Steven should reach the place that was opened within this. If it's further, he is set down on the way. */
 const ARRIVE_SECONDS = 5.5;
+/** Boarding the plane and landing are cuts behind a veil: this long to close, and to open again. */
+const VEIL_MS = 320;
 /** A press that moves further than this is a drag (orbit), not a click. Pixels. */
 const DRAG_PX = 6;
 
@@ -109,10 +111,24 @@ export default function Scene({
     // The Brisbane Metro (ride.ts): a bus offering its door, or the ride itself. Transit decides both.
     const ride = useRef<RideState>({ ...NO_RIDE });
     const [rideInfo, setRideInfo] = useState<RideInfo | null>(null);
-    const riding = rideInfo?.kind === "riding";
+    // The window seat on the plane (Airfield.tsx), and the city it is bound for while he is in it.
+    const air = useRef<AirApi | null>(null);
+    const bound = useRef<Place>("taipei");
+    const [flying, setFlying] = useState<Place | null>(null);
+    const [veiled, setVeiled] = useState(false);
+    const riding = rideInfo?.kind === "riding" || !!flying;
     // Boarding always puts him in the car, whichever view he walked up in; stepping off puts the view back.
     // V still swaps to the view from outside during the ride.
     const viewBeforeRide = useRef<View | null>(null);
+    const rideView = (aboard: boolean) => {
+        if (aboard && viewBeforeRide.current === null) {
+            viewBeforeRide.current = view;
+            setView("first");
+        } else if (!aboard && viewBeforeRide.current !== null) {
+            setView(viewBeforeRide.current);
+            viewBeforeRide.current = null;
+        }
+    };
     // The open location (its panel) and the card in it that was clicked or toured.
     const [selected, setSelected] = useState<string | null>(null);
     const [focusCard, setFocusCard] = useState<string | null>(null);
@@ -171,7 +187,7 @@ export default function Scene({
         target.current.copy(position.current);
     };
 
-    // Aboard a bus, Transit moves him, and setting him down waits for its own (`leaveBus`, then `onAlight`).
+    // Aboard a bus, Transit moves him, and setting him down waits for its own (`leaveRide`, then `onAlight`).
     const afterRide = useRef<(() => void) | null>(null);
     const onFoot = (then: () => void) => {
         if (ride.current.bus >= 0) afterRide.current = then;
@@ -195,12 +211,50 @@ export default function Scene({
             walkTo(x, z);
         });
 
-    /** Explore: across to the other city, in one leap (CameraRig.tsx `leap`). */
+    /** Do something where the visitor can't see it: behind a veil that closes and opens again. */
+    const behindVeil = (then: () => void) => {
+        setLeaping(true);
+        setVeiled(true);
+        clearTimeout(landing.current);
+        landing.current = setTimeout(() => {
+            then();
+            setVeiled(false);
+            setLeaping(false);
+        }, VEIL_MS);
+    };
+
+    /** Out of the window seat, in the city it was bound for. */
+    const disembark = () => {
+        air.current?.leave();
+        setFlying(null);
+        rideView(false);
+        setDown(ARRIVALS[bound.current].x, ARRIVALS[bound.current].z);
+    };
+    /** Explore: he has landed, or had enough. */
+    const land = () =>
+        behindVeil(() => {
+            disembark();
+            rig.current?.leap(ARRIVALS[bound.current].yaw, true);
+        });
+
+    /**
+     * Explore: across to the other city, in the plane's window seat (WORLD2.md §14, Phase 6). Until the plane has
+     * loaded, and under reduced motion, it is one leap instead (CameraRig.tsx `leap`).
+     */
     const travel = (to: Place) => {
         closePanel();
         endTour();
-        leaveBus();
+        leaveRide();
         onFoot(() => {
+            if (air.current) {
+                behindVeil(() => {
+                    bound.current = to;
+                    air.current?.board(to, land);
+                    setFlying(to);
+                    rideView(true);
+                });
+                return;
+            }
             const { x, z, yaw } = ARRIVALS[to];
             const seconds = rig.current?.leap(yaw) ?? 0;
             setLeaping(true);
@@ -242,14 +296,19 @@ export default function Scene({
         pace.current = 1;
     };
 
-    // Riding is an Explore thing: leaving it (Global view, the tour) sets him down at the nearest stop.
-    const leaveBus = () => {
-        if (ride.current.bus >= 0) ride.current.command = "eject";
+    // Riding is an Explore thing: leaving it (Global view, the tour) sets him down at the nearest stop, or in the
+    // city the plane is bound for. Anything still waiting behind the veil is called off.
+    const leaveRide = () => {
+        clearTimeout(landing.current);
+        setVeiled(false);
+        setLeaping(false);
+        if (ride.current.seat) disembark();
+        else if (ride.current.bus >= 0) ride.current.command = "eject";
     };
 
     const switchMode = (next: Mode) => {
         if (next === mode) return;
-        if (next === "global") leaveBus();
+        if (next === "global") leaveRide();
         if (next === "explore") {
             endTour();
             // He may still be on his way to what was opened in Global view (`sendTo`). From here the visitor
@@ -269,7 +328,7 @@ export default function Scene({
             return;
         }
         // The tour is a Global view thing: the camera frames each stop beside its panel.
-        leaveBus();
+        leaveRide();
         if (mode !== "global") setMode("global");
         pace.current = TOUR_PACE;
         setTour({ index });
@@ -307,11 +366,12 @@ export default function Scene({
         [],
     );
 
-    // E (or the prompt button): get off, board, or open what he faces, in that order. A bus's door is
+    // E (or the prompt button): land now, get off, board, or open what he faces, in that order. A bus's door is
     // only ever in reach while it stands at its stop, so it can't shadow a building for long.
     const interact = () => {
         if (leaping) return;
-        if (rideInfo) ride.current.command = rideInfo.kind === "riding" ? "alight" : "board";
+        if (flying) land();
+        else if (rideInfo) ride.current.command = rideInfo.kind === "riding" ? "alight" : "board";
         else if (facing?.startsWith("gallery/")) {
             // A frame in the Gallery: its card, at that photo, or at the film the screen shows.
             const frame = facing.slice("gallery/".length);
@@ -475,7 +535,7 @@ export default function Scene({
     // Phase 3 checks (walls and water block him; every location can be walked to). See WORLD2.md §12.
     useEffect(() => {
         if (process.env.NODE_ENV !== "development" || !new URLSearchParams(window.location.search).has("debug")) return;
-        (window as unknown as { __world?: unknown }).__world = { position, target, navRef, rig, ride, viewAzimuth, findPath, canStandAt, nearestFree, objects: OBJECTS, standPoint: objectStandPoint };
+        (window as unknown as { __world?: unknown }).__world = { position, target, navRef, rig, ride, air, viewAzimuth, findPath, canStandAt, nearestFree, objects: OBJECTS, standPoint: objectStandPoint };
     }, []);
 
     // Leaving the page with an object hovered must not leave the pointer cursor stuck on <body>.
@@ -485,7 +545,9 @@ export default function Scene({
     const prompt =
         leaping
             ? null
-            : rideInfo?.kind === "riding"
+            : flying
+              ? { label: "Skip the flight" }
+              : rideInfo?.kind === "riding"
               ? { label: rideInfo.here ? "Get off here" : rideInfo.requested ? "Cancel stop request" : "Request stop" }
               : rideInfo?.kind === "offer"
                 ? { label: "Board the Brisbane Metro" }
@@ -542,6 +604,9 @@ export default function Scene({
                     <Stage
                         still={still}
                         navRef={navRef}
+                        player={position}
+                        rideRef={ride}
+                        airRef={air}
                         night={night}
                         onGround={(x, z) => {
                             closePanel();
@@ -609,15 +674,7 @@ export default function Scene({
                     canBoard={mode === "explore"}
                     onStatus={(info) => {
                         setRideInfo(info);
-                        if (info?.kind === "riding") {
-                            if (viewBeforeRide.current === null) {
-                                viewBeforeRide.current = view;
-                                setView("first");
-                            }
-                        } else if (viewBeforeRide.current !== null) {
-                            setView(viewBeforeRide.current);
-                            viewBeforeRide.current = null;
-                        }
+                        if (!ride.current.seat) rideView(info?.kind === "riding"); // the plane has its own
                     }}
                     onAlight={(x, z) => {
                         target.current.set(x, 0, z);
@@ -633,6 +690,7 @@ export default function Scene({
                 <ZoneWatcher position={position} paused={riding} onEnter={explore} onPlace={setPlace} />
                 <ExploreFade explored={explored} still={still} />
             </Canvas>
+            <div aria-hidden className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${night ? "bg-[#141b33]" : "bg-[#e4ebf0]"} ${veiled ? "opacity-100" : "opacity-0"}`} />
 
             {ui && (
                 <>
@@ -700,6 +758,10 @@ export default function Scene({
                                         <>
                                             <span className="pointer-fine:hidden">Drag to turn · pinch to zoom · tap a building</span>
                                             <span className="hidden pointer-fine:inline">Drag to turn · scroll to zoom · click a building to open it</span>
+                                        </>
+                                    ) : flying ? (
+                                        <>
+                                            In the window seat · drag to look around<span className="hidden pointer-fine:inline"> · V for the view from outside</span>
                                         </>
                                     ) : riding ? (
                                         <>Riding the Brisbane Metro · drag to look around · V for the view from outside</>
@@ -800,7 +862,7 @@ export default function Scene({
                                 ▶ Quick tour
                             </button>
                         )}
-                        {mode === "explore" && place === "taipei" && (
+                        {mode === "explore" && place === "taipei" && !flying && (
                             <button
                                 type="button"
                                 onClick={() => travel("brisbane")}
@@ -817,13 +879,19 @@ export default function Scene({
                             rigRef={rig}
                             view={view}
                             target={prompt}
-                            raised={place === "taipei"}
+                            raised={place === "taipei" && !flying}
                             panelOpen={!!selectedLocation}
                             onInteract={interact}
                         />
                     )}
 
-                    {rideInfo?.kind === "riding" && <RideBar here={rideInfo.here} next={rideInfo.next} requested={rideInfo.requested} />}
+                    {rideInfo?.kind === "riding" && (
+                        <RideBar
+                            title="Brisbane Metro"
+                            line={rideInfo.here ? `Doors open · ${rideInfo.here}` : rideInfo.requested ? `Stopping at ${rideInfo.next}` : `Next stop · ${rideInfo.next}`}
+                        />
+                    )}
+                    {flying && <RideBar plane {...(flying === "taipei" ? { title: "Looking back", line: "Taipei · 2022–2024" } : { title: "The crossing", line: "Taipei → Brisbane" })} />}
 
                     {!ready && (
                         <p role="status" className="absolute inset-x-0 top-[62%] text-center text-sm font-medium text-gray-500">
@@ -842,8 +910,8 @@ export default function Scene({
                             prev={routeIndex > 0 ? locations[routeIndex - 1] : null}
                             next={routeIndex >= 0 && routeIndex < locations.length - 1 ? locations[routeIndex + 1] : null}
                             travel={
-                                mode === "explore" && (selectedLocation.id === "airport" || selectedLocation.id === "ferry")
-                                    ? { to: otherPlace, onTravel: () => travel(otherPlace) }
+                                mode === "explore" && !flying && (selectedLocation.id === "airport" || selectedLocation.id === "ferry")
+                                    ? { to: otherPlace, seat: !still, onTravel: () => travel(otherPlace) }
                                     : null
                             }
                             onGo={(l) => {

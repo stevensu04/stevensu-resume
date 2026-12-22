@@ -15,19 +15,24 @@ const read = (file) => import(new URL(`../src/app/world/${file}`, import.meta.ur
 const L = { ...(await read("airport.ts")), ...(await read("land.ts")), ...(await read("turnaround.ts")) };
 
 const MIN_GAP = 1; // metres
-const LIMITS = { "plane speed, m/s": 30, "plane turn, °/s": 80, "pitch step, °/frame": 0.6, "bank step, °/frame": 1.6, "tug speed, m/s": 13, "tug turn, °/s": 90 };
+const LIMITS = { "plane speed, m/s": 30, "plane speed change, m/s a frame": 0.6, "plane turn, °/s": 70, "plane turn change, °/s a frame": 6, "pitch step, °/frame": 0.6, "bank step, °/frame": 1.6, "tug speed, m/s": 13, "tug turn, °/s": 90 };
 const FPS = 60;
 const deg = 180 / Math.PI;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/* Jumps */
+/* Jumps. The changes are what someone in the window seat would feel as a jerk. */
 const worst = {};
+let going = { speed: 0, turn: 0 };
 let prev = L.airAt(0);
 for (let t = 1 / FPS; t <= L.AIR_CYCLE + 1 / FPS; t += 1 / FPS) {
     const s = L.airAt(t);
     const [p, q, g, h] = [s.plane, prev.plane, s.tug, prev.tug];
     const note = (k, value) => (worst[k]?.value >= value ? 0 : (worst[k] = { value: +value.toFixed(2), limit: LIMITS[k], phase: s.phase }));
-    note("plane speed, m/s", Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * FPS);
+    const now = { speed: Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * FPS, turn: wrap(p.h - q.h) * deg * FPS };
+    note("plane speed, m/s", now.speed);
+    note("plane speed change, m/s a frame", Math.abs(now.speed - going.speed));
+    note("plane turn change, °/s a frame", Math.abs(now.turn - going.turn));
+    going = now;
     note("plane turn, °/s", Math.abs(wrap(p.h - q.h)) * FPS * deg);
     note("pitch step, °/frame", Math.abs(p.pitch - q.pitch) * deg);
     note("bank step, °/frame", Math.abs(p.bank - q.bank) * deg);

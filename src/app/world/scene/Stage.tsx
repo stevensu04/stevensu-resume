@@ -26,9 +26,10 @@ import Island from "./Island";
 import Ground from "./Ground";
 import Vegetation, { blockVegetation, scatterVegetation } from "./Vegetation";
 import { OBJECTS, type WorldObject } from "../objects";
-import { InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, type Group } from "three";
+import { InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, type Group, type Vector3 } from "three";
 import KitInstances, { placementTransform } from "./KitInstances";
 import { CELL, buildNav, type Nav } from "./nav";
+import type { AirApi, RideState } from "./ride";
 import Props, { PALETTE } from "./Props";
 import { useKit } from "./useKit";
 import { useStaticShadows } from "./Lighting";
@@ -50,6 +51,9 @@ export default function Stage({
     night = false,
     still,
     navRef,
+    player,
+    rideRef,
+    airRef,
     onGround,
     onObject,
     onHover,
@@ -59,6 +63,10 @@ export default function Stage({
     still: boolean;
     /** Filled here once the kit has loaded, read by Player: where Steven can walk. */
     navRef: RefObject<Nav | null>;
+    /** The window seat on the plane (Airfield.tsx). */
+    player: RefObject<Vector3>;
+    rideRef: RefObject<RideState>;
+    airRef: RefObject<AirApi | null>;
     onGround: (x: number, z: number) => void;
     onObject: (object: WorldObject) => void;
     onHover: (object: WorldObject | null) => void;
@@ -115,7 +123,7 @@ export default function Stage({
             <Airport night={night} still={still} />
             <TheStar night={night} still={still} />
             <Suspense fallback={null}>
-                <Airfield still={still} night={night} />
+                <Airfield still={still} night={night} player={player} rideRef={rideRef} apiRef={airRef} />
             </Suspense>
             <GreatCourt />
             <GovTower />

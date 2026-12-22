@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Fog, PerspectiveCamera, Spherical, Vector3 } from "three";
+import { Euler, Fog, PerspectiveCamera, Quaternion, Spherical, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { framing, labelPoint, type Location } from "./locations";
 import { BRISBANE, SOUTH_ISLAND, TAIPEI } from "../land";
 import { isWall, type Nav } from "./nav";
-import type { RideState } from "./ride";
+import { PLANE, carrier, type RideState } from "./ride";
 
 /**
  * The one camera (WORLD2.md §5, decision D3). It never remounts; every change of view is a flight.
@@ -28,6 +28,8 @@ import type { RideState } from "./ride";
  * **Riding** (ride.ts): when Steven boards a bus the camera flies into the car, and while he rides the
  * look turns with the bus (its heading is added to the yaw each frame), so a corner swings the view
  * the way it would in a seat. Getting off flies back out. Third person circles the bus, further back.
+ * In the plane's window seat it starts looking out of the window, and the view tilts with the plane, so
+ * the cabin stays level and the horizon doesn't. Boarding and landing are cuts, behind Scene's veil.
  *
  * **Taipei** (WORLD2.md §14): Explore crosses to the other island in one leap (`leap`), a longer flight
  * that rises over the water and comes down in his eyes, or behind him, over there.
@@ -43,8 +45,11 @@ export type RigApi = {
     look: (yaw: number, pitch: number) => void;
     /** Keyboard turning in Explore: −1, 0 or 1 (held arrow keys). */
     setTurn: (rate: number) => void;
-    /** Steven is about to be set down on the other island: fly after him, to land facing `yaw`. Call it before he moves. */
-    leap: (yaw: number) => number;
+    /**
+     * Steven is about to be set down on the other island: fly after him, to land facing `yaw`. Call it before he
+     * moves. `cut` is there at once. Returns how long it takes, in seconds.
+     */
+    leap: (yaw: number, cut?: boolean) => number;
 };
 
 export const FOV = 24;
@@ -62,6 +67,12 @@ const LEAP = { seconds: 2.4, lift: 46, dip: 0.5 };
 const CHASE_DISTANCE = 5.5;
 /** Third person while riding: far enough back to take in the whole car. */
 const RIDE_CHASE_DISTANCE = 12;
+/** And the whole plane. */
+const PLANE_CHASE_DISTANCE = 30;
+/** From the window seat: out of the window, a little ahead of straight across, and down. Radians. */
+const SEAT_LOOK = { yaw: 1.3, pitch: -0.16 };
+/** The seat's field of view on a tall screen, where the usual one is too narrow to show the window. */
+const FOV_SEAT_TALL = 88;
 const TURN_SPEED = 1.9; // rad/s for held arrow keys
 /**
  * What the home view aims at. On a wide screen the islands sit right of the middle, because the welcome
@@ -87,6 +98,14 @@ type Flight = { from: Pose; to: () => Pose; t: number; pose?: Pose; spin?: numbe
 type Spot = { dx: number; dy: number; tx: number; ty: number };
 
 const scratch = { offset: new Vector3(), sph: new Spherical(), v: new Vector3(), right: new Vector3(), up: new Vector3(), dir: new Vector3() };
+const LEVEL = new Quaternion();
+const [tilted, level] = [new Quaternion(), new Quaternion()];
+const euler = new Euler();
+/** From level to how the plane lies, as Airfield.tsx turns it: its nose is +x, and `heading` a camera's yaw. */
+function planeTilt({ heading, pitch, bank }: RideState): Quaternion {
+    tilted.setFromEuler(euler.set(bank, Math.PI / 2 + heading, pitch, "YZX"));
+    return tilted.multiply(level.setFromEuler(euler.set(0, Math.PI / 2 + heading, 0, "YZX")).invert());
+}
 
 export default function CameraRig({
     mode,
@@ -114,7 +133,7 @@ export default function CameraRig({
     player: RefObject<Vector3>;
     /** The walk grid, so the chase camera doesn't back through a wall. */
     navRef: RefObject<Nav | null>;
-    /** Who is aboard which bus, and which way it faces (ride.ts). */
+    /** What he is aboard, and which way it faces (ride.ts). */
     rideRef: RefObject<RideState>;
     /** Third person's zoom: the chase distance is CHASE_DISTANCE / zoom. */
     zoomRef: RefObject<number>;
@@ -145,8 +164,10 @@ export default function CameraRig({
     const drawnMode = useRef<Mode>("global");
     // Explore's look: the azimuth faced (walking away from the camera is (−sin, −cos)) and the pitch.
     const look = useRef({ yaw: DEFAULT_AZIMUTH, pitch: -0.08, turn: 0, pending: 0 });
-    // The bus last frame had Steven aboard (−1 on foot), and the heading it faced, to turn the look with it.
-    const rode = useRef({ bus: -1, heading: 0 });
+    // What carried Steven last frame (−1 on foot), and the heading it faced, to turn the look with it.
+    const rode = useRef({ by: -1, heading: 0 });
+    // How far the view is tipped over: with the plane, from its seat, and upright again soon after.
+    const tilt = useRef(new Quaternion());
     // Latest props for the frame loop and the request handler.
     const live = useRef({ mode, view, still, poster, panelOpen });
     useEffect(() => {
@@ -207,11 +228,13 @@ export default function CameraRig({
         if (live.current.view === "first") {
             const eye = new Vector3(p.x, p.y + EYE, p.z); // p.y is the bus floor while he rides
             const dir = forward(yaw, pitch, scratch.dir);
-            return { target: eye.add(dir), r: 1, polar: Math.PI / 2 + pitch, az: yaw, fov: FOV_FIRST };
+            const fov = rideRef.current.seat && (camera as PerspectiveCamera).aspect < 1 ? FOV_SEAT_TALL : FOV_FIRST;
+            return { target: eye.add(dir), r: 1, polar: Math.PI / 2 + pitch, az: yaw, fov };
         }
         const polar = Math.min(Math.max(Math.PI / 2 + pitch - 0.32, 0.5), 2.0);
-        const riding = rideRef.current.bus >= 0;
-        let r = (riding ? RIDE_CHASE_DISTANCE : CHASE_DISTANCE) / zoomRef.current;
+        const by = carrier(rideRef.current);
+        const riding = by >= 0;
+        let r = (by === PLANE ? PLANE_CHASE_DISTANCE : riding ? RIDE_CHASE_DISTANCE : CHASE_DISTANCE) / zoomRef.current;
         // Pull in rather than back through a wall: walk the line behind him on the walk grid.
         const nav = riding ? null : navRef.current;
         if (nav) {
@@ -271,13 +294,14 @@ export default function CameraRig({
                 l.pitch = Math.min(Math.max(l.pitch + pitch, -PITCH_LIMIT), PITCH_LIMIT);
             },
             setTurn: (rate) => void (look.current.turn = rate),
-            leap: (yaw) => {
+            leap: (yaw, cut) => {
                 const from = currentPose();
                 Object.assign(look.current, { yaw, pitch: -0.05, pending: 0 });
-                flight.current = { from, to: explorePose, t: 0, leap: true };
+                flight.current = { from, to: explorePose, t: cut ? LEAP.seconds : 0, leap: true };
                 // If he came straight off a bus, its own flight back to the street must not replace this one.
-                rode.current.bus = rideRef.current.bus;
-                return live.current.still ? 0 : LEAP.seconds;
+                rode.current.by = carrier(rideRef.current);
+                if (cut) tilt.current.identity();
+                return live.current.still || cut ? 0 : LEAP.seconds;
             },
         };
         return () => {
@@ -338,9 +362,13 @@ export default function CameraRig({
         // Steven boarded or stepped off a bus: fly between the street and the seat. On boarding the look
         // starts facing the way the bus goes; while aboard it turns with the bus.
         const ride = rideRef.current;
-        if (ride.bus !== rode.current.bus && m === "explore" && !p) {
+        const by = carrier(ride);
+        if (by === PLANE && rode.current.by !== PLANE) {
+            Object.assign(look.current, { yaw: ride.heading - ride.seat * SEAT_LOOK.yaw, pitch: SEAT_LOOK.pitch, pending: 0 });
+            flight.current = null;
+        } else if (by !== rode.current.by && rode.current.by !== PLANE && m === "explore" && !p) {
             const from = currentPose();
-            if (ride.bus >= 0) {
+            if (by >= 0) {
                 look.current.yaw = ride.heading;
                 look.current.pitch = -0.05;
                 look.current.pending = 0;
@@ -348,10 +376,10 @@ export default function CameraRig({
             flight.current = { from, to: explorePose, t: 0 };
             if (c) c.enabled = false;
         }
-        if (ride.bus >= 0 && rode.current.bus >= 0) {
+        if (by >= 0 && by === rode.current.by) {
             look.current.yaw += wrap(ride.heading - rode.current.heading);
         }
-        rode.current = { bus: ride.bus, heading: ride.heading };
+        rode.current = { by, heading: ride.heading };
 
         // Explore's held-key turning and eased quarter turns.
         const l = look.current;
@@ -411,6 +439,13 @@ export default function CameraRig({
             // First person answers at once; the chase camera eases a little, so it doesn't jitter.
             apply(cam, live.current.view === "first" || s ? goal : mix(currentPose(), goal, 1 - Math.exp(-14 * dt)));
         }
+
+        // Tipped with the plane, about the eye. Out of the seat it comes upright within half a second.
+        const lean = tilt.current;
+        if (by === PLANE && m === "explore" && live.current.view === "first") lean.copy(planeTilt(ride));
+        else if (lean.angleTo(LEVEL) < 1e-3) lean.identity();
+        else lean.slerp(LEVEL, 1 - Math.exp(-9 * dt));
+        cam.quaternion.premultiply(lean);
 
         // Eye level: tighter near plane (walls are close) and fog; Global view: neither.
         const eyeLevel = Math.min(Math.max((cam.fov - FOV) / (FOV_THIRD - FOV), 0), 1);

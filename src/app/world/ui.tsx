@@ -45,8 +45,8 @@ export function LocationPanel({
     focusMedia: string | null;
     prev: Location | null;
     next: Location | null;
-    /** Explore, at the airport and in Taipei: the way to the other city. */
-    travel: { to: Place; onTravel: () => void } | null;
+    /** Explore, at the airport and in Taipei: the way to the other city, by window seat if anything moves. */
+    travel: { to: Place; seat: boolean; onTravel: () => void } | null;
     onGo: (l: Location) => void;
     onClose: () => void;
 }) {
@@ -120,7 +120,7 @@ export function LocationPanel({
 }
 
 /** The way to Taipei, and back, as a choice in the panel (WORLD2.md §14). Taipei is a look back, so it's dated, not a trip (WORLD.md §4). */
-function TravelChoice({ to, onTravel }: { to: Place; onTravel: () => void }) {
+function TravelChoice({ to, seat, onTravel }: { to: Place; seat: boolean; onTravel: () => void }) {
     const back = to === "brisbane";
     return (
         <button
@@ -133,7 +133,7 @@ function TravelChoice({ to, onTravel }: { to: Place; onTravel: () => void }) {
                 <PlaneIcon className={`h-4 w-4 ${back ? "" : "-scale-x-100"}`} />
             </span>
             <span>
-                {!back && <span className="block text-xs text-gray-500">Look back</span>}
+                {(seat || !back) && <span className="block text-xs text-gray-500">{[!back && "Look back", seat && "window seat, half a minute"].filter(Boolean).join(" · ").replace(/^w/, "W")}</span>}
                 <span className="block text-sm font-semibold text-gray-900">{back ? "Back to Brisbane" : "Taipei · 2022–2024"}</span>
             </span>
         </button>
@@ -294,25 +294,28 @@ export const GLOBAL_KEYS: [string, string][] = [
 /**
  * Aboard the Brisbane Metro: the line, and where it is. At a stop the doors are open and the prompt
  * button reads "Get off here"; between stops it reads "Request stop" (the cord), and once pulled this
- * bar says where it will stop. A live region, so a screen reader hears each stop.
+ * bar says where it will stop. In the plane's window seat it says which way he is looking back. A live
+ * region, so a screen reader hears each stop.
  */
-export function RideBar({ here, next, requested }: { here: string | null; next: string; requested: boolean }) {
+export function RideBar({ title, line, plane = false }: { title: string; line: string; plane?: boolean }) {
     return (
         <div role="status" className="pointer-events-none absolute inset-x-0 bottom-[7.25rem] flex justify-center px-4">
             <div className="flex max-w-full items-center gap-2.5 rounded-2xl bg-white/95 py-2 pl-2.5 pr-4 text-xs shadow-lg ring-1 ring-black/5">
                 <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="4" y="3.5" width="16" height="13" rx="2.5" />
-                        <path d="M4 10.5h16M8 16.5v2.5M16 16.5v2.5" />
-                        <circle cx="8" cy="13.6" r=".6" fill="currentColor" />
-                        <circle cx="16" cy="13.6" r=".6" fill="currentColor" />
-                    </svg>
+                    {plane ? (
+                        <PlaneIcon className="h-4 w-4" />
+                    ) : (
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="4" y="3.5" width="16" height="13" rx="2.5" />
+                            <path d="M4 10.5h16M8 16.5v2.5M16 16.5v2.5" />
+                            <circle cx="8" cy="13.6" r=".6" fill="currentColor" />
+                            <circle cx="16" cy="13.6" r=".6" fill="currentColor" />
+                        </svg>
+                    )}
                 </span>
                 <span className="min-w-0">
-                    <span className="block font-semibold text-gray-900">Brisbane Metro</span>
-                    <span className="block truncate text-gray-600">
-                        {here ? `Doors open · ${here}` : requested ? `Stopping at ${next}` : `Next stop · ${next}`}
-                    </span>
+                    <span className="block font-semibold text-gray-900">{title}</span>
+                    <span className="block truncate text-gray-600">{line}</span>
                 </span>
             </div>
         </div>
@@ -324,7 +327,7 @@ export const EXPLORE_KEYS: [string, string][] = [
     ["Drag / ← →", "Look around"],
     ["L", "Lock the mouse to look (Esc frees it)"],
     ["Shift", "Run"],
-    ["E", "Open what you're facing; board a bus at its stop, get off"],
+    ["E", "Open what you're facing; board a bus at its stop, get off; skip the flight"],
     ["V", "First or third person"],
     ["Esc", "Close the panel"],
 ];

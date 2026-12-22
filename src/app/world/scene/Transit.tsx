@@ -8,7 +8,7 @@ import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 import { PALETTE } from "./Props";
 import { nearestFree, type Nav } from "./nav";
-import { BUS_BODY, BUS_FLOOR, BUS_REACH, type RideInfo, type RideState } from "./ride";
+import { BUS_BODY, BUS_FLOOR, BUS_REACH, carrier, type RideInfo, type RideState } from "./ride";
 import { BELLOWS, CARS, FRONT_DOOR, NOSE, ROUTE_A, ROUTE_B, TOTAL, articulate, roomBefore, type Pose, type Route } from "../busRoute";
 import { STOPS } from "../land";
 import { RING } from "../zones";
@@ -681,8 +681,8 @@ export default function Transit({
         const ride = rideRef.current;
         const p = player.current;
         const rs = rider.current;
-        const riding = ride.bus >= 0;
-        const live = canBoard && !still;
+        const riding = carrier(ride) >= 0; // on a bus, or over the road in the plane: no bus waits for him
+        const live = canBoard && !still && !ride.seat;
         rs.lockout = Math.max(0, rs.lockout - dt);
 
         BUSES.forEach((bus, bi) => {
