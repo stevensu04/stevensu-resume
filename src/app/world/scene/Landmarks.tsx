@@ -28,6 +28,7 @@ import { PALETTE } from "./Props";
 import { OLIE_PERCH } from "./SkyveilMuseum";
 import GalleryInterior, { galleryShell } from "./Gallery";
 import { GALLERY_OPEN } from "../gallery";
+import { TAIPEI_SHIFT } from "../layout2";
 
 /**
  * The things that say whose building it is (WORLD.md §3, §4), added at Steven's request:
@@ -54,10 +55,10 @@ import { GALLERY_OPEN } from "../gallery";
  * only Olie's head, the flags and the jacarandas move, and all of them stop under reduced motion.
  */
 
-const STARLENS = { x: -22, z: -18, roof: 9.62 };
+const STARLENS = { x: -22 + TAIPEI_SHIFT.x, z: -18 + TAIPEI_SHIFT.z, roof: 9.62 };
 const UQ = { x: 2, front: -12.08, crestY: 9.4 };
 /** The round mark sits on the bank's teal fascia (EsunBank.tsx), at its left end. */
-const ESUN = { x: -33.5, front: -14.2, y: 5.8, r: 0.95 };
+const ESUN = { x: -33.5 + TAIPEI_SHIFT.x, front: -14.2 + TAIPEI_SHIFT.z, y: 5.8, r: 0.95 };
 /** The Australian flag on the viewer's left, as protocol puts it; the Aboriginal flag beside it. */
 export const FLAGPOLES = { australian: { x: 7.4, z: -10.7 }, aboriginal: { x: 10.4, z: -10.7 } };
 export const JACARANDAS = [
@@ -357,7 +358,7 @@ function EsunSign() {
  * wordmark, and Steven asked for neither: the mark alone, on a white plate. StarLens is confidential,
  * so the shutter stays down below it; the mark says whose building it is, nothing more.
  */
-const STAR_TRADE = { x: -22, y: 5.4, front: -14.15, size: 2.1 };
+const STAR_TRADE = { x: -22 + TAIPEI_SHIFT.x, y: 5.4, front: -14.15 + TAIPEI_SHIFT.z, size: 2.1 };
 
 function starTradeTexture(): CanvasTexture {
     const S = 256;

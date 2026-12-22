@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { BufferGeometry, Color, CylinderGeometry, IcosahedronGeometry, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { LAYOUT2, WATER2 } from "../layout2";
 import { OBJECTS } from "../objects";
 import { RING, RIVERSIDE, SOUTH_BANK, WALKABLE, ZONES } from "../zones";
 import { distanceToPaths } from "./Ground";
@@ -224,7 +225,7 @@ export default function Vegetation({ set, still }: { set: VegetationSet; still: 
             instanced(trunk, solid, set.trees.flat(), () => "#8a6646"),
             instanced(new IcosahedronGeometry(0.75, 0).translate(0, 0.45, 0), leaves, set.bushes, (p) => pick(BUSH, p.tone), 0, 0.7),
             instanced(new IcosahedronGeometry(0.13, 0).translate(0, 0.22, 0), solid, set.flowers, (p) => pick(FLOWERS, p.tone)),
-            instanced(new IcosahedronGeometry(1, 0), solid, set.rocks, (p) => pick(ROCK, p.tone), -0.35, 0.55),
+            instanced(new IcosahedronGeometry(1, 0), solid, set.rocks, (p) => pick(ROCK, p.tone), LAYOUT2 ? WATER2 : -0.35, 0.55),
         ];
     }, [set, still]);
     useEffect(() => () => meshes.forEach((m) => m.dispose()), [meshes]);

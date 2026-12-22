@@ -7,6 +7,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { framing, labelPoint, type Location } from "./locations";
 import { canStandAt, type Nav } from "./nav";
 import type { RideState } from "./ride";
+import { LAYOUT2 } from "../layout2";
 
 /**
  * The one camera (WORLD2.md §5, decision D3). It never remounts; every change of view is a flight.
@@ -56,9 +57,9 @@ const CHASE_DISTANCE = 5.5;
 const RIDE_CHASE_DISTANCE = 12;
 const TURN_SPEED = 1.9; // rad/s for held arrow keys
 /** Over the platform's middle: it grew 20 m south for South Bank on 27 Nov 2026 (was z 6). */
-const HOME_AIM = new Vector3(0, -1, 20);
+const HOME_AIM = LAYOUT2 ? new Vector3(-23, -1, 86) : new Vector3(0, -1, 20);
 /** The aim point stays over the island. */
-const AIM_BOUNDS = { minX: -56, maxX: 56, minZ: -56, maxZ: 88, maxY: 12 };
+const AIM_BOUNDS = LAYOUT2 ? { minX: -116, maxX: 56, minZ: -45, maxZ: 156, maxY: 12 } : { minX: -56, maxX: 56, minZ: -56, maxZ: 88, maxY: 12 };
 /** Global view has no fog; at eye level it starts 70 m out. */
 const FOG_COLOUR = "#e4ebf0";
 
@@ -156,9 +157,9 @@ export default function CameraRig({
         c.screenSpacePanning = false; // pan across the ground, not up into the sky
         c.minPolarAngle = POLAR_MIN;
         c.maxPolarAngle = POLAR_MAX;
-        c.target.copy(HOME_AIM);
+        c.target.copy(homeAim(camera as PerspectiveCamera));
         // Open on the home view, exactly the poster's framing, so the swap from poster to scene is seamless.
-        apply(camera as PerspectiveCamera, { target: HOME_AIM.clone(), r: homeDistance(camera as PerspectiveCamera), polar: ISO_POLAR, az: DEFAULT_AZIMUTH, fov: FOV });
+        apply(camera as PerspectiveCamera, { target: homeAim(camera as PerspectiveCamera), r: homeDistance(camera as PerspectiveCamera), polar: ISO_POLAR, az: DEFAULT_AZIMUTH, fov: FOV });
         c.update();
         controls.current = c;
         return () => {
@@ -243,7 +244,7 @@ export default function CameraRig({
         return { target: new Vector3(p.x, p.y + 1.45, p.z), r, polar, az: yaw, fov: FOV_THIRD };
     };
 
-    const homePose = (az = DEFAULT_AZIMUTH): Pose => ({ target: HOME_AIM.clone(), r: homeDistance(camera as PerspectiveCamera), polar: ISO_POLAR, az, fov: FOV });
+    const homePose = (az = DEFAULT_AZIMUTH): Pose => ({ target: homeAim(camera as PerspectiveCamera), r: homeDistance(camera as PerspectiveCamera), polar: ISO_POLAR, az, fov: FOV });
 
     const focusPose = (l: Location, from: Pose): Pose => {
         const f = framing(l);
@@ -397,7 +398,7 @@ export default function CameraRig({
         const dir = cam.getWorldDirection(scratch.dir);
         viewAzimuthRef.current = m === "explore" && !flight.current ? l.yaw : Math.atan2(-dir.x, -dir.z);
         // In Explore the skyline stays: it's across the water ahead, and toggling it re-bakes shadows.
-        const behind = m === "explore" ? true : skyline.current ? -dir.z > -0.25 : -dir.z > -0.1;
+        const behind = m === "explore" || LAYOUT2 ? true : skyline.current ? -dir.z > -0.25 : -dir.z > -0.1;
         if (behind !== skyline.current) {
             skyline.current = behind;
             onSkyline(behind);
@@ -436,10 +437,16 @@ function forward(yaw: number, pitch: number, out: Vector3): Vector3 {
 }
 
 /** How far back the camera stands to see the whole island on this screen. */
+/** The second layout sits right of the middle on a wide screen (the welcome card is on the left); a tall one centres it. */
+function homeAim(cam: PerspectiveCamera): Vector3 {
+    return LAYOUT2 && cam.aspect < 1 ? new Vector3(-4, -1, 66) : HOME_AIM.clone();
+}
+
 function homeDistance(cam: PerspectiveCamera): number {
     const tanV = Math.tan(((FOV / 2) * Math.PI) / 180);
     const tanH = tanV * cam.aspect;
     // Half-heights the island needs on screen, metres; the second number grew with South Bank.
+    if (LAYOUT2) return Math.max(98 / tanV, (cam.aspect < 1 ? 111 : 127) / tanH);
     return Math.max(80 / tanV, 108 / tanH);
 }
 

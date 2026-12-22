@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { lazy, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { PLACEMENTS, PROP_SOLIDS, SKYLINE, TAIPEI_101 } from "../placements";
+import { LAYOUT2 } from "../layout2";
 import Taipei101 from "./Taipei101";
 import Landmarks from "./Landmarks";
 import Formosa from "./Formosa";
@@ -30,6 +31,9 @@ import { useKit } from "./useKit";
 import { useStaticShadows } from "./Lighting";
 import { LOOK } from "./look";
 import { useStaticBatch } from "./batch";
+
+// The second layout's plain blocks (WORLD2.md §14, phase 0): never in the production bundle.
+const Layout2 = process.env.NODE_ENV === "development" ? lazy(() => import("./Layout2")) : null;
 
 // The skyline is haze across the water: pale by day, blue by night (Phase 4).
 const SKY_TINT = { color: LOOK.skyline, opacity: 0.7 };
@@ -104,14 +108,15 @@ export default function Stage({
             <Roads />
             <CrossingSignals still={still} />
             <SouthBank still={still} />
-            <Riverside night={night} still={still} />
+            {!LAYOUT2 && <Riverside night={night} still={still} />}
+            {LAYOUT2 && Layout2 && <Layout2 still={still} />}
             <GreatCourt />
             <GovTower />
             <DataCentre still={still} />
             <EsunBank />
             <ControlCentre still={still} />
             <SkyveilMuseum still={still} />
-            <FerryTerminal />
+            {!LAYOUT2 && <FerryTerminal />}
             <SeoulGarden />
             <DwSteakhouse />
 

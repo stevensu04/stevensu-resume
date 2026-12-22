@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { BoxGeometry, CanvasTexture, IcosahedronGeometry, MeshLambertMaterial, SRGBColorSpace, type BufferGeometry } from "three";
+import { TAIPEI_SHIFT } from "../layout2";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
@@ -155,7 +156,7 @@ export default function EsunBank() {
     );
     const { z1 } = ESUN_BANK;
     return (
-        <>
+        <group position={[TAIPEI_SHIFT.x, 0, TAIPEI_SHIFT.z]}>
             <mesh geometry={geometry} material={material} raycast={() => null} />
             <mesh position={[CX + 1.0, FASCIA_Y, z1 + 0.02]} raycast={() => null}>
                 <planeGeometry args={[3.7, 3.7 * (160 / 640)]} />
@@ -165,7 +166,7 @@ export default function EsunBank() {
                 <planeGeometry args={[1.2, 0.3]} />
                 <meshBasicMaterial map={atm} transparent toneMapped={false} />
             </mesh>
-        </>
+        </group>
     );
 }
 

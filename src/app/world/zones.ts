@@ -10,6 +10,8 @@
  * A zone is a footprint: walking into it explores it (§5), and it greys out until then. What stands
  * in it lives in `placements.ts`; what you can tap lives in `objects.ts`; the copy lives in content.
  */
+import { LAYOUT2, LETTERS2, STAR2, TAIPEI_SHIFT, WHEEL2 } from "./layout2";
+
 export type Zone = {
     id: string;
     /** 1–7 for content zones; null for the Gallery and the exit, which are facilities (§3). */
@@ -24,7 +26,7 @@ export type Zone = {
 };
 
 export const ZONES: Zone[] = [
-    { id: "ferry", number: 1, name: "Ferry landing", x: -26, z: -19, w: 20, d: 14, h: 10 },
+    { id: "ferry", number: 1, name: "Ferry landing", x: -26 + TAIPEI_SHIFT.x, z: -19 + TAIPEI_SHIFT.z, w: 20, d: 14, h: 10 },
     // The Forgan Smith Building on the Great Court (GreatCourt.tsx); named "UQ corner" until 18 Dec 2026.
     { id: "uq", number: 2, name: "UQ Library", x: 0, z: -16, w: 24, d: 13, h: 15 },
     { id: "gov", number: 3, name: "Government tower", x: 27, z: -16, w: 13, d: 13, h: 33 },
@@ -48,7 +50,7 @@ export const ZONES: Zone[] = [
 ];
 
 /** The slab is the whole block, river strip included (§0: about 80 × 60 m). */
-export const SLAB = { minX: -48, maxX: 48, minZ: -44, maxZ: 82 };
+export const SLAB = LAYOUT2 ? { minX: -48, maxX: 48, minZ: -24, maxZ: 152 } : { minX: -48, maxX: 48, minZ: -44, maxZ: 82 };
 /** Taipei's bank, across the river: scenery only, never walkable (placements.ts SKYLINE). */
 export const FAR_BANK = { minZ: -51.5, maxZ: -44 };
 /** The Brisbane River runs along the north edge of the slab. */
@@ -63,7 +65,7 @@ export const STREET_SOUTH = { z: 52 };
  */
 export const RING = { west: -44, east: 44, north: STREET.z, south: STREET_SOUTH.z };
 /** Where Steven may stand: the slab minus the river and a margin. Buildings are cut out in placements.ts. */
-export const WALKABLE = { minX: -46.5, maxX: 46.5, minZ: RIVER.maxZ + 1.2, maxZ: 80.5 };
+export const WALKABLE = { minX: -46.5, maxX: 46.5, minZ: RIVER.maxZ + 1.2, maxZ: LAYOUT2 ? 60.2 : 80.5 };
 /**
  * South Bank (27 Nov 2026): the strip past the night street, scenery only (no zone, no card, like
  * Taipei 101). What stands there is in scene/SouthBank.tsx; these are its parts' footprints, so
@@ -71,12 +73,12 @@ export const WALKABLE = { minX: -46.5, maxX: 46.5, minZ: RIVER.maxZ + 1.2, maxZ:
  */
 export const SOUTH_BANK = {
     /** The Wheel of Brisbane: hub over (x, z), the wheel's plane facing the default camera (south-east). */
-    wheel: { x: -35, z: 70, radius: 10, hub: 12.5 },
+    wheel: { ...(LAYOUT2 ? WHEEL2 : { x: -35, z: 70 }), radius: 10, hub: 12.5 },
     /** Streets Beach: the sand, and the lagoon inside it. */
     sand: { minX: -23, maxX: 11, minZ: 59.5, maxZ: 79.5 },
     lagoon: { minX: -17, maxX: 5, minZ: 63.5, maxZ: 73.5 },
     /** The BRISBANE letters, standing along x on a low plinth, facing south. */
-    letters: { x0: 16, z: 75 },
+    letters: LAYOUT2 ? LETTERS2 : { x0: 16, z: 75 },
 };
 /**
  * The riverside landmarks (27 Nov 2026), in the island's north-east corner: the Story Bridge over
@@ -88,7 +90,7 @@ export const RIVERSIDE = {
     /** The Star's round tower: centre and radius, on a slightly wider podium. */
     // East of the bridge's line and a little slimmer than first built, so the way down to the bank
     // between it and the government tower's planter stays open for Explore.
-    star: { x: 42.6, z: -13.8, r: 3.8 },
+    star: LAYOUT2 ? { ...STAR2, r: 7 } : { x: 42.6, z: -13.8, r: 3.8 },
     /**
      * The Riverwalk (added the same day): a boardwalk along the bank, out over the water, that passes
      * under the bridge between its Brisbane abutment and first pier, so Explore can stand beneath it.

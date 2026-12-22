@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, Color, MeshLambertMaterial, Shape, ShapeGeometry, Vector2 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { BRISBANE2, LAYOUT2, PLATFORM_MAIN, PLATFORM_TAIPEI, SOUTH2, TAIPEI2, WATER2 } from "../layout2";
 import { LOOK } from "./look";
 
 /**
@@ -24,10 +25,10 @@ import { LOOK } from "./look";
  */
 
 /** Heights, metres. Land tops are y = 0 (as the old slab's were). */
-const WATER_Y = -0.35;
+const WATER_Y = LAYOUT2 ? WATER2 : -0.35;
 /** The water's clock: module-level, like worldUniforms, so the frame loop can advance it. */
 const waterTime = { value: 0 };
-const BED_Y = -0.8;
+const BED_Y = LAYOUT2 ? WATER2 - 0.45 : -0.8;
 
 type Outline = { cx: number; cz: number; hw: number; hd: number; r: number; wobble: [number, number]; seed: number };
 
@@ -36,16 +37,19 @@ type Outline = { cx: number; cz: number; hw: number; hd: number; r: number; wobb
  * south shelters, and since 27 Nov 2026 a South Bank strip past the night street (to z 82.5) for
  * Streets Beach, the BRISBANE letters and the Wheel (SouthBank.tsx).
  */
-const BRISBANE: Outline = { cx: 0, cz: 29.25, hw: 50.5, hd: 53.25, r: 6, wobble: [0.2, 0.9], seed: 1 };
+const BRISBANE: Outline = LAYOUT2 ? { ...BRISBANE2, wobble: [0.2, 0.9], seed: 1 } : { cx: 0, cz: 29.25, hw: 50.5, hd: 53.25, r: 6, wobble: [0.2, 0.9], seed: 1 };
 /** Taipei: where FAR_BANK was (z −51.5…−44), a little deeper for the skyline's footprints. */
 const TAIPEI: Outline = { cx: 0, cz: -48.25, hw: 49, hd: 4.75, r: 3.5, wobble: [0.2, 0.8], seed: 2 };
 /** The platform, with about 5 m of water round both. */
 const PLATFORM: Outline = { cx: 0, cz: 15, hw: 57, hd: 74, r: 16, wobble: [0, 2.2], seed: 3 };
+/** Every landmass, and every block of water they stand in (two of each: WORLD2.md §14's three and two). */
+const LANDS: Outline[] = LAYOUT2 ? [BRISBANE, { ...SOUTH2, wobble: [0.2, 0.9], seed: 4 }, { ...TAIPEI2, wobble: [0.2, 0.9], seed: 2 }] : [BRISBANE, TAIPEI];
+const PLATFORMS: Outline[] = LAYOUT2 ? [{ ...PLATFORM_MAIN, wobble: [0, 2.2], seed: 3 }, { ...PLATFORM_TAIPEI, wobble: [0, 2.2], seed: 5 }] : [PLATFORM];
 /** Brisbane's outline before its wobble, for anything that needs to know what's land (Vegetation.tsx). */
 export const BRISBANE_LAND = BRISBANE;
 /** Both shorelines as they're drawn, with outward normals (rocks go along them). */
 export function shorePoints(): Point[][] {
-    return [shore(BRISBANE, 360), shore(TAIPEI, 360)];
+    return LANDS.map((o) => shore(o, 360));
 }
 /** The ferry is clipped here (Props.tsx), so it sails out of the diorama rather than off into the air. */
 export const ISLAND_EDGE_X = 56.5;
@@ -64,16 +68,14 @@ const C = {
 
 export default function Island({ still, onGround }: { still: boolean; onGround: (x: number, z: number) => void }) {
     const solid = useMemo(() => {
-        const land = landmass(BRISBANE);
-        const islet = landmass(TAIPEI);
-        const skirt = skirtGeometry(PLATFORM);
-        const merged = mergeGeometries([land, islet, skirt]);
-        [land, islet, skirt].forEach((g) => g.dispose());
+        const parts = [...LANDS.map(landmass), ...PLATFORMS.map(skirtGeometry)];
+        const merged = mergeGeometries(parts);
+        parts.forEach((g) => g.dispose());
         return merged;
     }, []);
     const solidMaterial = useMemo(() => new MeshLambertMaterial({ vertexColors: true }), []);
 
-    const water = useMemo(() => waterGeometry(PLATFORM), []);
+    const water = useMemo(() => mergeGeometries(PLATFORMS.map(waterGeometry)), []);
     const waterMaterial = useMemo(() => makeWater(), []);
     useFrame((_, dt) => {
         if (!still) waterTime.value += dt;
@@ -216,7 +218,13 @@ function landmass(o: Outline): BufferGeometry {
     const pts = shore(o, 360);
     const flat = pts.map((p) => ({ x: p.x, z: p.z }));
     const ring = (y: number, color: string): Ring => ({ pts: flat, y: flat.map(() => y), color });
-    const sides = loft([ring(0, C.grass), ring(-0.06, C.grass), ring(-0.06, C.bank), ring(BED_Y, C.bank)], pts);
+    // The second layout's water is 7 m down: a cliff of soil over rock, with a strip of sand at its foot.
+    const sides = loft(
+        LAYOUT2
+            ? [ring(0, C.grass), ring(-0.35, C.grass), ring(-0.35, C.soil), ring(-2.2, C.soilDark), ring(-2.2, C.rock), ring(-6.1, C.rockDark), ring(-6.1, C.bank), ring(BED_Y, C.bank)]
+            : [ring(0, C.grass), ring(-0.06, C.grass), ring(-0.06, C.bank), ring(BED_Y, C.bank)],
+        pts,
+    );
     const top = cap(flat, 0, C.grass);
     const geo = mergeGeometries([top, sides]);
     top.dispose();
@@ -232,6 +240,8 @@ function landmass(o: Outline): BufferGeometry {
 function skirtGeometry(o: Outline): BufferGeometry {
     const pts = shore(o, 240);
     const rings: Ring[] = [];
+    /** How much lower everything hangs when the water does. */
+    const drop = LAYOUT2 ? WATER2 : 0;
     const add = (y: number, scale: number, color: string, jag = 0, seed = 0) => {
         rings.push({
             pts: pts.map((p) => ({ x: o.cx + (p.x - o.cx) * scale, z: o.cz + (p.z - o.cz) * scale })),
@@ -244,16 +254,16 @@ function skirtGeometry(o: Outline): BufferGeometry {
     // Near-vertical cliffs first: the camera looks down at 35°, so anything sloping inwards more
     // steeply than that hides under the rim. The taper comes underneath, where it reads as "floating".
     add(BED_Y, 1, C.soil);
-    add(-3.8, 1, C.soilDark, 0.35, 1);
-    add(-3.8, 0.99, C.rock, 0.35, 1);
-    add(-7, 0.975, C.rock, 0.8, 2);
-    add(-7, 0.96, C.rockDark, 0.8, 2);
-    add(-10.5, 0.82, C.rockDark, 1, 3);
-    add(-14, 0.5, C.rockDeep, 0.8, 4);
-    add(-16.5, 0.18, C.rockDeep, 0.4, 5);
+    add(drop - 3.8, 1, C.soilDark, 0.35, 1);
+    add(drop - 3.8, 0.99, C.rock, 0.35, 1);
+    add(drop - 7, 0.975, C.rock, 0.8, 2);
+    add(drop - 7, 0.96, C.rockDark, 0.8, 2);
+    add(drop - 10.5, 0.82, C.rockDark, 1, 3);
+    add(drop - 14, 0.5, C.rockDeep, 0.8, 4);
+    add(drop - 16.5, 0.18, C.rockDeep, 0.4, 5);
     const sides = loft(rings, pts);
     const last = rings[rings.length - 1];
-    const bottom = cap(last.pts, -16.5, C.rockDeep, true);
+    const bottom = cap(last.pts, drop - 16.5, C.rockDeep, true);
     const geo = mergeGeometries([sides, bottom]);
     sides.dispose();
     bottom.dispose();
@@ -272,7 +282,7 @@ function waterGeometry(o: Outline): BufferGeometry {
 /**
  * Lit water (so it takes the baked shadows) with three cheap touches in its shader: a gentle swell,
  * colour that deepens away from the shore, and a soft foam line along both banks. The shore is
- * the two landmasses' rounded rectangles as signed distances, so no texture is needed.
+ * the landmasses' rounded rectangles as signed distances, so no texture is needed.
  */
 function makeWater(): MeshLambertMaterial {
     const m = new MeshLambertMaterial({ color: "#ffffff" });
@@ -281,18 +291,14 @@ function makeWater(): MeshLambertMaterial {
         b: new Vector2(o.hw - o.r, o.hd - o.r),
         r: o.r,
     });
-    const bris = box(BRISBANE);
-    const tai = box(TAIPEI);
+    const shores = LANDS.map(box);
     const uniforms = {
         uTime: waterTime,
         uShallow: { value: new Color("#8fd0e8") },
         uDeep: { value: new Color("#4f9ccb") },
-        uBrisC: { value: bris.c },
-        uBrisB: { value: bris.b },
-        uBrisR: { value: bris.r },
-        uTaiC: { value: tai.c },
-        uTaiB: { value: tai.b },
-        uTaiR: { value: tai.r },
+        uShoreC: { value: shores.map((s) => s.c) },
+        uShoreB: { value: shores.map((s) => s.b) },
+        uShoreR: { value: shores.map((s) => s.r) },
     };
     m.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
@@ -320,8 +326,7 @@ function makeWater(): MeshLambertMaterial {
                 uniform float uTime;
                 uniform vec3 uShallow;
                 uniform vec3 uDeep;
-                uniform vec2 uBrisC; uniform vec2 uBrisB; uniform float uBrisR;
-                uniform vec2 uTaiC; uniform vec2 uTaiB; uniform float uTaiR;
+                uniform vec2 uShoreC[${shores.length}]; uniform vec2 uShoreB[${shores.length}]; uniform float uShoreR[${shores.length}];
                 varying vec2 vWaterXZ;
                 varying float vSwell;
                 float sdRoundBox(vec2 p, vec2 b, float r) {
@@ -333,7 +338,8 @@ function makeWater(): MeshLambertMaterial {
                 "#include <color_fragment>",
                 `#include <color_fragment>
                 // Metres from the nearest shore (the outlines' wobble pushes the real bank up to ~1 m further out).
-                float shoreD = min(sdRoundBox(vWaterXZ - uBrisC, uBrisB, uBrisR), sdRoundBox(vWaterXZ - uTaiC, uTaiB, uTaiR));
+                float shoreD = 1e4;
+                for (int i = 0; i < ${shores.length}; i++) shoreD = min(shoreD, sdRoundBox(vWaterXZ - uShoreC[i], uShoreB[i], uShoreR[i]));
                 vec3 waterCol = mix(uShallow, uDeep, smoothstep(1.0, 10.0, shoreD)) * (0.97 + 0.05 * vSwell);
                 float foamEdge = 1.5 + 0.35 * sin(vWaterXZ.x * 0.8 + vWaterXZ.y * 0.3 + uTime * 1.2);
                 float foam = 1.0 - smoothstep(0.2, foamEdge, shoreD);

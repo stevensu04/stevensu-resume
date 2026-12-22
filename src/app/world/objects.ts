@@ -7,6 +7,7 @@
  * object has a card before the route builds.
  */
 import { GALLERY_OPEN } from "./gallery";
+import { AIRPORT, LAYOUT2, TAIPEI_SHIFT } from "./layout2";
 
 export type WorldObject = {
     /** The card id: a project slug, or a key in `src/lib/world.ts`. */
@@ -21,9 +22,9 @@ export type WorldObject = {
 
 const ALL_OBJECTS: WorldObject[] = [
     // 1 · Ferry landing
-    { id: "esun", x: -31, z: -17.7, w: 7.2, d: 8.0, h: 9.4 },
-    { id: "starlens", x: -22, z: -18, w: 7.2, d: 7.8, h: 10.5 },
-    { id: "crossing", x: -26.5, z: -28.5, w: 16, d: 10.4, h: 8 },
+    { id: "esun", x: -31 + TAIPEI_SHIFT.x, z: -17.7 + TAIPEI_SHIFT.z, w: 7.2, d: 8.0, h: 9.4 },
+    { id: "starlens", x: -22 + TAIPEI_SHIFT.x, z: -18 + TAIPEI_SHIFT.z, w: 7.2, d: 7.8, h: 10.5 },
+    LAYOUT2 ? { id: "crossing", ...AIRPORT.terminal } : { id: "crossing", x: -26.5, z: -28.5, w: 16, d: 10.4, h: 8 },
     // 2 · UQ corner
     { id: "degree", x: 2, z: -17.5, w: 16.8, d: 10.9, h: 15.4 },
     { id: "timetable", x: 4.5, z: -10.6, w: 2.8, d: 1, h: 2.6 },

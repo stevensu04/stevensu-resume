@@ -1,3 +1,4 @@
+import { AREAS2, LAYOUT2 } from "../layout2";
 import { TERMINAL } from "../placements";
 import { RIVERSIDE, WALKABLE } from "../zones";
 
@@ -9,7 +10,7 @@ export type GroundRect = { minX: number; maxX: number; minZ: number; maxZ: numbe
  * and the Riverwalk under the Story Bridge. What stands on it, and the
  * routes round it, are nav.ts's job.
  */
-export const AREAS: GroundRect[] = [
+export const AREAS: GroundRect[] = LAYOUT2 ? [WALKABLE, ...AREAS2] : [
     WALKABLE,
     // The gangway, inside its trusses, from the bank out to the pontoon.
     { minX: TERMINAL.gangway.x - TERMINAL.gangway.w / 2 + 0.4, maxX: TERMINAL.gangway.x + TERMINAL.gangway.w / 2 - 0.4, minZ: TERMINAL.pontoon.maxZ - 0.5, maxZ: WALKABLE.minZ + 0.01 },

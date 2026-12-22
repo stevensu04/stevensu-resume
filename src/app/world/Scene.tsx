@@ -8,6 +8,7 @@ import { GALLERY_CARD, type GalleryFilm, type WorldCard } from "@/lib/world";
 import { GALLERY_FRAME_OBJECTS, GALLERY_OPEN } from "./gallery";
 import { ZONES } from "./zones";
 import { OBJECTS, TOUR, objectStandPoint } from "./objects";
+import { LAYOUT2 } from "./layout2";
 import { LOOK } from "./scene/look";
 import Lighting from "./scene/Lighting";
 import { NightSky, StreetLights } from "./scene/NightLife";
@@ -84,7 +85,7 @@ export default function Scene({
     const [start] = useState(() => {
         const at = process.env.NODE_ENV === "development" ? new URLSearchParams(window.location.search).get("at") : null;
         const [x, z] = at?.split(",").map(Number) ?? [];
-        return Number.isFinite(x) && Number.isFinite(z) ? new Vector3(x, 0, z) : new Vector3(-26, 0, -10.8);
+        return Number.isFinite(x) && Number.isFinite(z) ? new Vector3(x, 0, z) : LAYOUT2 ? new Vector3(-4, 0, -9) : new Vector3(-26, 0, -10.8);
     });
     const position = useRef(start.clone());
     const target = useRef(start.clone());
@@ -450,7 +451,7 @@ export default function Scene({
                 shadows={SHADOWS}
                 dpr={posterMode ? 2 : [1, 1.5]}
                 gl={{ preserveDrawingBuffer: posterMode }}
-                camera={{ fov: FOV, near: 1.5, far: 1500, position: [200, 240, 200] }}
+                camera={{ fov: FOV, near: 1.5, far: LAYOUT2 ? 2400 : 1500, position: [200, 240, 200] }}
                 aria-hidden
                 onCreated={(state) => {
                     // `?debug` (development only): the renderer and scene, for per-mesh draw-call counts.
@@ -551,7 +552,7 @@ export default function Scene({
                 <FocusAnchor object={focused ? (OBJECT_BY_ID.get(focused) ?? null) : null} ring={ring} />
                 {!posterMode && <Watchdog onSlow={onFallback} />}
                 <Pedestrians still={still} />
-                <JourneyLine navRef={navRef} active={!!tour} stop={tour?.index ?? 0} still={still} />
+                {!LAYOUT2 && <JourneyLine navRef={navRef} active={!!tour} stop={tour?.index ?? 0} still={still} />}
                 <ZoneWatcher position={position} paused={riding} onEnter={explore} />
                 <ExploreFade explored={explored} still={still} />
             </Canvas>

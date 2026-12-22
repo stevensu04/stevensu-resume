@@ -1373,3 +1373,445 @@ exist.
    - enter;
    - walk in with the joystick;
    - tap "Play the film".
+
+---
+
+## 14. A second island, an airport, and Taipei on the west (proposal, 22 Dec 2026)
+
+**Status:** all six decisions made on 22 Dec 2026. **Phase 0, the spike, is built** on branch
+`feat/airport`, and Steven approved it. **Phase 1 is next**: see *Handoff: Phase 1* below. The
+first drawings are a massing model at true positions; the ones named *spike* are the real scene.
+
+![Overview, default camera](docs/world-airport/overview.webp)
+![Plan, to scale](docs/world-airport/plan.webp)
+
+### What Steven asked for (22 Dec 2026)
+
+- A new floating island at the **lower left** of the default view, past today's South Bank.
+- The **Story Bridge** moved there to join the two islands, with the **river and the ferry under it**.
+- **Buses** that cross the bridge on a closed loop.
+- A **small airport** with flights to Taipei, and the ground work seen in his recording: bags off and
+  on, passengers off and on, a tug pulling the plane to the runway.
+- The **Wheel, South Bank and the BRISBANE letters** on the new island.
+- **Taipei** moved from the upper right to the upper left, with **E.SUN and StarLens** (Star Trade) on it.
+- **The Star** rebuilt to look like the real one: two towers and a lower half-ellipse between them.
+- His question: does Taipei have to grow too, to hold a runway?
+
+### Short answers
+
+1. **Does Taipei have to grow? Yes, but deeper, not longer.** The islet is 98 m long, enough for a
+   runway, but only 9.5 m deep, and the skyline fills that. It needs **41 m** for the runway, the
+   skyline and the two buildings. No terminal or stand is needed.
+2. **Can the bus loop close over one bridge? Yes, with little new code.** `makeRoute` in `Transit.tsx`
+   already accepts any closed right-angled path. Run unedited on ten waypoints instead of four, it
+   gives a smooth 425 m loop (290 m today).
+3. **Can the ferry pass under the bridge? Yes, if the water drops.** At today's water level the ferry
+   cuts through the deck. There is no room for ramps between the street and the shore, so the deck
+   stays at road level and the water goes down 7 m.
+4. **What else should move or be added?** Add a terminal, a control tower, a vehicle yard and two bus
+   shelters. Stops 2–11 stay where they are.
+
+### One rule this changes
+
+`WORLD.md` §3 says **"Taipei is past tense only … Nothing anywhere suggests going back"** (the reason is
+in `PLAN.md` §1), and calls Taipei a backdrop that nobody can walk on. This plan makes Taipei stop 1 and
+puts a plane between the two cities.
+
+**Decided (A1, 22 Dec 2026):** keep the past tense and drop only "backdrop". `WORLD.md` changes
+in Phase 1. Taipei becomes the place the story starts:
+
+- The flight visitors notice is the long one, **Taipei to Brisbane**. The other leg is a short hop.
+- Signs read *Arrivals · Taipei*. There is no departures board.
+- In Explore, the way there is labelled as a look back: *Taipei · 2022–2024*.
+
+### The layout
+
+Metres; +x is east, +z is south. From the default camera, west is the upper left of the screen and
+south is the lower left.
+
+| | Today | Proposed |
+| --- | --- | --- |
+| Brisbane | 101 × 106.5 m | **101 × 85.5 m**: the South Bank strip goes, back to its size before 27 Nov |
+| New island | — | **101 × 64 m**, south of Brisbane, z 87…151 |
+| Brisbane River | 20 m, along the north edge | **25.5 m, between the two islands**, z 61.5…87 |
+| Taipei | 98 × 9.5 m, to the north | **41 × 98 m, to the west**, x −111…−70, floating on its own |
+| Story Bridge | x 41, deck 6.5 m up, 3.2 m wide | **x −4, deck at road level**, two lanes, 25.5 m shore to shore |
+| Water level | −0.35 m | **−7 m** |
+
+- **Brisbane and the new island share one block of water.** The river has to run unbroken under the
+  bridge, as it does between Brisbane and Taipei today. Taipei floats apart.
+- **The bridge lands on the night street at x −4**, on today's pedestrian crossing, between Club Velvet
+  and Seoul Garden. The crossing becomes part of the junction.
+- **South Bank keeps its real position**, on the river facing the city. The beach is turned a quarter to
+  fit. The letters stand between the beach and the runway, facing the camera.
+- **The apron is the nearest thing to the default camera**, so the ground work is easy to see and nothing
+  stands in front of it.
+- **E.SUN and StarLens** stand side by side at Taipei's south end and still face south, so their models
+  and signs don't change.
+- **No runway numbers.** Runways are numbered by compass direction. Brisbane's real ones run north–south
+  [8] and Songshan's east–west [7], the opposite of this layout.
+
+### The river, the bridge and the ferry
+
+![The bridge, the ferry and the terminal](docs/world-airport/bridge.webp)
+
+- **Why 7 m:** the ferry's wheelhouse is 5.1 m above the water and its mast 6.7 m. With water at −7 m and
+  the mast shortened by 0.8 m, it clears the deck by 0.3 m. The piers leave a 16.3 m gap for a 6 m boat.
+- **Both shores become cliffs**, which suits the place. The real bridge's north end is anchored in a
+  schist cliff [6].
+- **The ferry terminal goes to the foot of Brisbane's cliff, beside the bridge.** The real Howard Smith
+  Wharves terminal is in the same spot, under the Story Bridge and below the cliffs [15]. That bank also
+  faces the camera; the opposite one is hidden by its own edge.
+- **Bus and walking code stay flat**, because no road or path changes height.
+- **What is lost:** the terminal's pontoon and the Riverwalk are places to stand in Explore today. The
+  terminal becomes scenery, because the walk grid has one level, and the Riverwalk goes. The path over
+  the bridge replaces them.
+- **Paths run outside the trusses.** A bus brakes for anyone within 2 m of its lane, so a path inside
+  would hold every bus.
+
+**The bridge's shape**, from Steven's photo (second request, 22 Dec 2026). Today's bridge and this plan's
+first drawing both had straight-sided peaks.
+
+![The bridge from the river, at the photo's angle](docs/world-airport/bridge-river.webp)
+
+- **The top edge is one hanging curve** between the two peaks, thin and almost flat in the middle. Outside
+  the peaks it runs down nearly straight to the road.
+- **The lengths are in the real proportions**, at 1:15.6: 5.2 m, 18 m, 5.2 m. The real ones are 82.1 m,
+  281.7 m and 82.1 m [18].
+- **The height is not.** At true scale the peaks would be 3.0 m above the road, lower than the 3.2 m bus.
+  They are 6.4 m, and the lowest cross-beam is 4.9 m up.
+- **Silver-grey steel** in place of today's dark steel, with a grey-green girder under the road.
+- **Pale concrete piers with a round arch** through them, in place of plain blocks.
+- **The steel is denser**, with a post and a diagonal in each of 26 panels and cross-bracing between the
+  peaks. It is one static mesh, so it adds triangles but no draw call.
+- **The rainbow lamps at night stay**, and follow the new curve.
+- Checked with the 18 m bus on its real path: its side stays at least 0.59 m from the steel.
+
+### The Star
+
+![The Star, rebuilt](docs/world-airport/star.webp)
+
+- **Three parts, as in Steven's photo:** a tall tower on the right (30 m), a shorter one on the left
+  (20 m), and a 9 m half-ellipse in front, its curve facing the river. The towers keep the real ratio:
+  253 m and 166 m [16]. The complex has other towers, which the photo doesn't show.
+- **It goes on the lots E.SUN and StarLens leave**, about 33 × 13 m in the north-west corner. The old
+  corner beside the Government tower is about half as wide.
+- It is tall, but only sky is behind it from the default camera.
+
+### The bus loop
+
+- **Bus A** (outer lane, clockwise) turns left off the night street, crosses the bridge, goes round a loop
+  past two new stops, *Airport* and *South Bank*, and turns left back into its lane.
+- **Bus B** keeps today's ring. If it crossed as well, it would have to turn right across bus A, which
+  needs signals or a give-way rule.
+- Checked: the lanes of the two buses never come closer than 3.4 m between centrelines, the same as today.
+  A lap goes from about 50 s to about 80 s, with four stops instead of two.
+- `alightPoint` and the shelters assume a road running east–west. The airport stop is on a north–south
+  leg, so both need a facing direction.
+
+### The plane
+
+- **A shortened 737-like jet, 22 m long with a 20 m span.** The real 737-800 is 39.5 m [9]. The world
+  already shortens its buses this way. The doors stay tall enough for the people.
+- **Hand-made**, like the CityCat and the Metro. The CC0 search found no airport vehicle set; the ones
+  that exist are paid. No airline name or livery (`WORLD.md` §4 rule 4).
+- **Parked nose to the south-east.** The default camera then sees what the recording shows: bags and fuel
+  on the left, stairs and passengers on the right, the tug in front.
+- **The tug pulls the plane forward, on to the runway**, as Steven described. The recording shows a
+  pushback, because real stands usually face the terminal. Real tugs do also tow planes out to the
+  runway [17]. Here pulling saves space: the plane ends up lined up, with no turn at the runway's end.
+
+![The stand from the default direction](docs/world-airport/apron.webp)
+
+**The circuit** is one-way, so the plane never has to turn round in Taipei:
+
+| Leg | Path | Length | Time |
+| --- | --- | --- | --- |
+| Brisbane → Taipei | Off to the west, right turn, land northward | 131 m, 11 m high | 6 s |
+| Taipei → Brisbane | Off to the north, left round behind Taipei 101, land eastward | 335 m, 26 m high | 13 s |
+
+Checked against everything in the drawings:
+
+- Take-off roll 52 m, landing roll 36 m. The steepest climb is 20°.
+- The nearest a wing comes to a solid thing is 2.0 m (StarLens, on Taipei's runway). At the airport it is
+  1.8 m from the edge of the bus road and 7 m from the terminal.
+- It passes 19 m from Taipei 101.
+
+### The turnaround, timed from the recording
+
+The recording is a LinkedIn clip titled *Ryanair 737 turnaround*, with a bar chart of each job. These
+times are read off its yellow bars, which the clip scores as within 1 s of the hand-timed events
+13 times out of 13. The clip is already sped up, so its pace suits a miniature.
+
+| Job | In the clip | In the world, from parking | What moves |
+| --- | --- | --- | --- |
+| Fuel truck | 0:08–0:57 | 0–49 s | Truck drives in, hose out, drives off |
+| Passengers off | 0:10–0:23 | 2–15 s | Front and rear stairs, walking to the terminal |
+| Bags | 0:10–0:33 | 2–25 s | Belt loader: bags down to the carts, then new bags up |
+| Passengers on | 0:35–0:57 | 27–49 s | Terminal to both stairs |
+| Tug in place | 0:58–1:18 | 50–70 s | Stairs leave, tug and towbar connect |
+| Tow | 1:19–1:21 (pushback) | 78–87 s | 24 m forward on to the runway, slower than the clip |
+
+- A published study that times turnarounds from video uses the same list of jobs [1].
+- **Then** the towbar comes off, the tug drives back to the yard and the plane takes off west.
+- **The whole cycle is about 150 s.** The plane is away for about 43 s of it.
+
+### Stops, the tour and Explore
+
+- **Still 11 stops.** Stop 1 changes from *Ferry landing* to **Taipei**, with E.SUN and StarLens. Its id
+  stays `ferry`, because the content files point at it.
+- **"The crossing · Taipei → Brisbane" moves to the airport**, a facility without a number, like the
+  Gallery.
+- **The tour starts in Taipei:** E.SUN, then the crossing at the airport, then UQ and the rest as today.
+  That is 13 steps instead of 12, about 78 s. The gold line follows the flight, then the bridge.
+- **One leg is too long to walk.** From the airport to UQ is about 150 m, or 24 s at the tour's pace, and
+  each step lasts 6 s. Steven is set down at the next stop while the camera moves.
+- **Explore needs a way to Taipei,** or stop 1 can't be reached and the counter can't finish. First, a
+  choice in the location panel that sets him down there. Later, a seat on the plane, reusing `ride.ts`.
+- **In Taipei he can walk only in front of the two buildings**, away from the runway.
+
+### How to build it
+
+- **One clock drives the airport.** Every position is a pure function of the cycle time, so nothing
+  drifts, any moment can be checked with a `?air=<seconds>` link in development, and pausing is free.
+  The buses react to Steven; the apron doesn't need to, because a fence keeps him off it.
+- **Static things** (runways, terminal, tower, bridge, The Star) use the shared vertex-coloured material,
+  so `batch.ts` folds them into the existing mesh at no extra draw call.
+- **Vehicles** go in one three.js `BatchedMesh`: different shapes, one material, one draw call [10].
+  - It relies on a browser extension that isn't universal [12]. Without it, three.js draws the vehicles
+    one by one (read in the installed 0.187 source).
+  - `worldShader.ts` handles instancing but not batching, so it needs a small addition.
+  - `world-measure.mjs` doesn't count multi-draw calls yet.
+- **Passengers** join the pedestrians' instanced meshes; **bags** are one more instanced mesh.
+- **Reduced motion:** the plane stands at the stand with the stairs up, and nothing moves.
+
+| File | Change |
+| --- | --- |
+| `zones.ts`, `objects.ts`, `placements.ts`, `src/lib/world.ts` | New bounds and positions; stop 1 is Taipei; the crossing at the airport; the tour's order |
+| `scene/walk.ts`, `scene/nav.ts` | New ground, the bridge paths, a small separate area for Taipei; pontoon and Riverwalk removed |
+| `scene/Island.tsx` | Three landmasses, two blocks, lower water, cliffs, shoreline foam |
+| `scene/Riverside.tsx` | The bridge moves to its own file, turned to run north–south; The Star rebuilt; night reflections follow the water |
+| `scene/Transit.tsx`, `scene/Roads.tsx` | Bus A's waypoints, two stops, one junction, the loop |
+| `scene/Props.tsx`, `scene/FerryTerminal.tsx` | Ferry lane, water level, shorter mast; terminal at the cliff with stairs |
+| `scene/SouthBank.tsx`, `scene/Landmarks.tsx`, `scene/Taipei101.tsx`, `scene/Stage.tsx` | New positions |
+| `scene/CameraRig.tsx`, `scene/Lighting.tsx` | Home view, aim limits, shadow area; Taipei now blocks the view from the west, not the north |
+| `scene/JourneyLine.tsx`, `Scene.tsx` | The line's new start; setting Steven down on long legs |
+| `scene/Vegetation.tsx`, `scene/NightLife.tsx` | Trees and lamps for the new ground |
+| `poster.webp`, `opengraph-image.tsx`, `WorldShell.tsx` | New poster, link preview and picture description |
+| New: `scene/Airport.tsx`, `scene/airport/` | Buildings; the plane, the clock, the vehicles |
+
+### What it costs
+
+| | Now | Expected | Guardrail |
+| --- | --- | --- | --- |
+| Draw calls | 95 by day, 105 at night (22 Dec) | +3 to 4, estimated | Limit 100. Instance the two identical buses to win back 3 |
+| Scene JS | 343.6 kB on top of shared (22 Dec) | over the 350 kB target | Load the moving airport as a second chunk, after the island appears |
+| Size of things in the home view | 100% | **82%** on a laptop or wide screen, 81–90% on an upright phone | Everything stays in frame. The islands together are taller on screen than today's one |
+| Shadow detail | 8.6 cm per texel | 12.4 cm | A 4096 × 2048 map gives about 6.5 cm for twice the memory |
+| Walk grid | 48,384 cells | 69,600, plus a small one for Taipei | Time the longest path in the spike |
+
+The welcome card covers the upper left of the first screen. At 1280 × 800 Taipei starts 37% of the way
+across, clear of the card, which ends at about 29%. Only part of the flight passes behind it.
+
+### Phases
+
+Each ends with a report and Steven's approval. "Work" is Claude's own working time, estimated; the
+reviews set the real pace.
+
+| Phase | What | Size | Work | Done when |
+| --- | --- | --- | --- | --- |
+| **0. Spike** | Plain blocks in the real scene behind a development flag: land, low water, bridge, ferry, bus A, the plane on its track | S | ~10 min | Steven likes the layout; draw calls, JS and phone view measured |
+| **1. Land** | Three islands, river and cliffs, South Bank and Taipei moved, stop 1 and the tour, camera and shadows | L | ~25 min | Every stop, the tour and Explore work, including getting to Taipei |
+| **2. Bridge, bus, ferry** | Bridge in its new shape, junction, loop, two stops, paths, terminal | M | ~15 min | A full ride works; Steven can walk across; the ferry passes under |
+| **3. The Star** | The three parts, by day and at night | S | ~10 min | Steven agrees it looks like his photo |
+| **4. Airport** | Runways, terminal, tower, yard, the plane parked | M | ~20 min | It looks right by day, at night and at eye level |
+| **5. Turnaround** | The clock, vehicles, bags, passengers, tow | L | ~25 min | It matches the table above, twice in a row |
+| **6. Flight** | Take-off, both legs, landing, a window seat to Taipei | M | ~20 min | A full cycle runs with no jump |
+| **7. Release** | Night lights, reduced motion, phone, poster, link preview, measurements | M | ~20 min | Budgets hold; Steven approves the deploy |
+
+Phases 1–3 can ship without the airport. The crossing card then waits at the top of the ferry terminal's stairs.
+
+**Branch:** `feat/airport`, started from `feat/gallery`, which is 3 commits ahead of `main` and touches the
+same files.
+
+### Phase 0 results (22 Dec 2026)
+
+![The spike, default camera, with the plane on its way back](docs/world-airport/spike-overview.webp)
+![Bus A on the bridge, the ferry at its terminal](docs/world-airport/spike-bridge.webp)
+![The tug pulling the plane on to the runway](docs/world-airport/spike-tow.webp)
+
+**To see it:** run the dev server and open `/world?layout=2`. Add `&air=<seconds>` to freeze the airport's
+clock (its cycle is 89 s here), or `&shadow` for a 4096 shadow map. Without the parameter, and in every
+production build, `/world` is today's layout: the `?poster` frame is identical pixel for pixel before
+and after.
+
+**What is real and what is a block.** The Wheel, the beach, the letters, E.SUN, StarLens, the skyline, the
+ferry and both buses are the real models in their new places. The bridge, The Star, the roads, the ferry
+terminal, the airport, the plane and the tug are plain blocks in `scene/Layout2.tsx`. The numbers and
+routes are in `layout2.ts`, which has no three.js in it, so `scripts/world-air-check.mjs` can check it.
+
+| Measured | Today | Spike | Limit |
+| --- | --- | --- | --- |
+| Draw calls, day, default view | 95 | 94 | 100 |
+| Draw calls, night | 105 | 101 | 100 (already over) |
+| Triangles | 82,017 | 103,564 | none set |
+| Scene JS, production, on top of shared | 343.6 kB | 355.2 kB | 350 kB |
+| Walk grid | 48,384 cells | 67,584 cells | none set |
+| Slowest path found, on this Mac | not measured | 16 ms (a 188 m walk took 5.5 ms) | none set |
+
+- **Bus A** ran its loop in the real scene: bridge, airport stop, South Bank stop, bridge. It came no closer
+  than 3.4 m to bus B.
+- **The ferry** passes under the bridge at −7 m. **The plane** runs a whole cycle with no jump. Its tightest
+  gaps are 1.1 m to StarLens and to the bus loop.
+- **The pathfinder** finds a way for Steven from Brisbane, over the bridge's footpath, to the beach.
+- **Not tested:** a real phone (only a phone-sized window), the tour, and riding the bus in the new layout.
+
+**What later phases must handle:**
+
+- **Draw calls (phases 2 and 5).** The Star's textured facade adds 2, the turnaround 3 to 4, and the
+  bridge's lamps 3 at night. That is about 100 by day and 110 at night, so the two buses need instancing.
+- **JS (phase 5).** The spike carries both layouts. Deleting the old bridge, terminal and The Star wins
+  some back, but the turnaround still needs its own chunk, loaded after the island appears.
+- **Labels (phase 1).** Brisbane is drawn at 82% of today's size, so its labels stack higher. On a phone,
+  6, 7 and 8 end up over Taipei.
+- **Camera (phase 1).** A tall screen needs its own aim, (−4, 66) instead of (−23, 86). The welcome card
+  clears the island at 1280 px wide, but covers part of Taipei at 1024 px.
+- **The start (phase 1).** Steven's old starting spot is inside The Star's podium.
+- **No trees within 11 m of either runway's centreline:** the wings reach 10 m.
+- **Taipei may not need to hide any more.** By arithmetic, seen from the west at the default tilt, Taipei 101
+  hides ground only as far as x −62, and Brisbane starts at −50. Check it by turning the view.
+
+### Working across sessions (decided 22 Dec 2026)
+
+- **One session per phase.** Each one ends by writing its results and a handoff for the next here, so
+  nothing depends on a conversation that gets compressed.
+- **One branch, `feat/airport`, with a commit at the end of each phase.** The phases run in order and edit the
+  same files, so a branch each would only add merges.
+- **Steven still approves each phase** before the next one starts. Nothing is pushed without his word.
+
+### Handoff: Phase 1, Land
+
+**Goal:** the new layout is the only layout. Every stop, the tour and Explore work, including getting to
+Taipei. The spike's blocks for the bridge, The Star, the roads, the ferry terminal, the airport and the plane
+stay as stand-ins until phases 2–6.
+
+**1. Take the flag out**
+
+- `grep -rn LAYOUT2 src/app/world` finds every switch. Keep the new value each time and delete the old one.
+- `placements.ts` drops old obstacles with a filter on their coordinates. Make it a plain list instead.
+- `Island.tsx` already draws any number of landmasses and water blocks. Only the old outlines go.
+- `Layout2.tsx` is loaded with `lazy()` in development only. It becomes a normal import, and `layout2.ts` and
+  `Layout2.tsx` need better names.
+- `Riverside.tsx` and `FerryTerminal.tsx` are no longer drawn. Keep `Riverside.tsx` until phases 2 and 3 have
+  taken the night lamps, the reflection and the facade textures from it. `FerryTerminal.tsx` waits for Phase 2.
+
+**2. Stop 1 and the crossing**
+
+- Stop 1's name becomes *Taipei* in `zones.ts`. Its id stays `ferry`: `WORLD_ZONES` and `starlens.md` use it.
+- Change the name outright, not behind a check on `window`. The list view renders it on the server, and a
+  conditional name caused a hydration error in the spike.
+- *The crossing* leaves stop 1 for a new facility at the airport, with `number: null`, like the Gallery. That
+  needs an entry in `ZONES`, `"airport"` added to `WorldCard["zone"]` in `src/lib/world.ts`, and the card's
+  `zone` changed. Its hit area is the terminal, for now.
+- Put the airport right after `ferry` in `ZONES`: the list view follows that order.
+- The counter counts numbered zones only, so it stays at 11.
+
+**3. The tour**
+
+- `TOUR` becomes `esun`, `crossing`, `degree`, then the rest as today: 13 steps, about 78 s.
+- Set Steven down at the next stop when he can't walk there in time, or at all (E.SUN to the airport, the
+  airport to UQ). `goToStop` → `openLocation` → `walkTo` is the path to change.
+- `JourneyLine.tsx` isn't mounted in the new layout. Its `build()` still starts at the old pontoon, z −44.6, and
+  uses `z < -23.2` to mean water. It should follow the flight (`TRACKS.BACK`), then the bridge.
+
+**4. Taipei in Explore**
+
+- A choice in the location panel, *Taipei · 2022–2024*, sets him down there, and there is a way back.
+- He can stand only in front of the two buildings: about x −109…−92, z 52…56.5. Their fronts are at z 51.1, the
+  shore is at z 58, and the plane's wing reaches x −90.
+- `nav.ts` has one grid, over `SLAB` (x ±48). Taipei needs a second one. `Player`, the third-person camera and
+  `Transit` all read `navRef`.
+- In Global view, a click on E.SUN sends Steven walking to it. He can't get there, so set him down.
+
+**5. Camera, labels, light**
+
+- Home aim (−23, −1, 86), or (−4, −1, 66) when the screen is taller than it is wide. `homeDistance` has a
+  half-width for each. The camera's `far` is 2400.
+- Labels stack too high over Brisbane, now drawn at 82%. On a phone, 6, 7 and 8 end up over Taipei.
+- Turn the view all the way round, then decide whether Taipei still has to hide from any side. If not,
+  `onSkyline` and the `skyline` state can go.
+- The sun aims at (−28, 0, 58) and its shadow area is ±128 m. `&shadow` tries a 4096 map: a little crisper up
+  close, no visible gain in the default view.
+
+**6. Ground**
+
+- `scatterVegetation` covers Brisbane only. Extend it to the new island and Taipei, and delete `TREES2`.
+- No tree within 11 m of a runway's centreline, on a road, on the apron or on the lead-in line.
+- The north-east corner, where the old bridge and The Star stood, is open ground now.
+- `NightLife.tsx` lights any lamp in `PLACEMENTS`. The new ground has none yet.
+
+**7. Words**
+
+- `WORLD.md` §3: the map, the zone table and the "past tense only" rule, as decided in A1.
+- `WorldShell.tsx`: the picture's description still says "an islet across the water" and "a ferry pier".
+- The poster and link preview still show the old layout. They are Phase 7's job, so the first screen won't
+  match the scene until then.
+
+**Not decided:** where Steven starts. The old spot, (−26, −10.8), is inside The Star. The spike puts him at
+(−4, −9), by UQ. Outside the terminal would suit someone who has just landed.
+
+**Checks**
+
+| What | How |
+| --- | --- |
+| Nothing hits the plane, nothing jumps | `node --experimental-strip-types scripts/world-air-check.mjs` |
+| Pictures: home, phone, each island, night, first person | `scripts/world-snap.mjs`; its header explains the options |
+| Draw calls, triangles, JS | `scripts/world-measure.mjs` against `next start`. Compare with the table above |
+| Every stop can be reached | `/world?debug` puts `findPath`, the grid and the objects on `window.__world` |
+| Buses | `window.__buses()` gives position, speed and next stop. A lap of bus A takes about 80 s |
+| Still builds | Type-check, lint, `next build`, and no page errors in the pictures |
+
+`tsc` reports errors in `.next/types/* 2.ts`. Those are copies iCloud makes of generated files, not ours.
+
+### Decisions
+
+| # | Question | Recommendation, or decision |
+| --- | --- | --- |
+| **A1** | Taipei becomes a place, with flights. Change the "past tense only" rule? | **Decided: keep the past tense, drop "backdrop".** The words say arrival and look back, never a trip home |
+| **A2** | How does the ferry get under the bridge? | **Decided: lower all the water to −7 m.** The alternative, a raised deck, needs ramps that don't fit |
+| **A3** | Where does the tour start? | **Decided: at E.SUN in Taipei**, 13 steps |
+| **A4** | How does the plane leave the stand? | **Decided: the tug pulls it forward.** A pushback like the clip needs it to face the terminal, so the camera would see its tail |
+| **A5** | Where does The Star go? | **Decided: the north-west corner**, on E.SUN's and StarLens's old lots |
+| **A6** | Is losing the pontoon and the Riverwalk in Explore all right? | **Decided: yes**, for the walk across the bridge |
+
+### References
+
+**Read for this plan:**
+
+1. Suvittawat and Soh, *Computer Vision-Based Airport Turnaround Monitoring…*, Sensors 2026, 26(13), 4231: https://www.mdpi.com/1424-8220/26/13/4231
+2. Pushback, order of events: https://en.wikipedia.org/wiki/Pushback_(aviation)
+3. Steven's recording, 19 Dec 2026 (the LinkedIn clip; not in the repo)
+4. Steven's photos of Queen's Wharf and the Story Bridge, and his marked-up screenshot, 22 Dec 2026 (not in the repo)
+5. Airports 3D, a live three.js model of San Francisco airport with pushback and taxiing; the closest existing work: https://discourse.threejs.org/t/airports-3d-a-live-3d-model-of-sfo-with-the-real-planes/99290
+6. Story Bridge: https://en.wikipedia.org/wiki/Story_Bridge
+7. Songshan Airport, runway 10/28: https://en.wikipedia.org/wiki/Songshan_Airport
+8. Brisbane Airport, runways 01/19: https://en.wikipedia.org/wiki/Brisbane_Airport
+9. 737-800 dimensions: https://en.wikipedia.org/wiki/Boeing_737_Next_Generation
+10. three.js `BatchedMesh`: https://threejs.org/docs/pages/BatchedMesh.html
+11. React Three Fiber, scaling and pitfalls: https://r3f.docs.pmnd.rs/advanced/scaling-performance · https://r3f.docs.pmnd.rs/advanced/pitfalls
+12. `WEBGL_multi_draw`: https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_multi_draw
+13. *The Making of "The Aviator"*, a low-poly plane from primitives (old three.js API): https://tympanus.net/codrops/2016/04/26/the-aviator-animating-basic-3d-scene-threejs/
+
+**From search summaries; the pages themselves weren't opened:**
+
+14. Queen's Wharf, the complex and its Sky Deck: https://en.wikipedia.org/wiki/Queen%27s_Wharf,_Brisbane
+15. Howard Smith Wharves, under the Story Bridge, and its ferry terminal: https://howardsmithwharves.com/location · https://www.adrianschrinner.com.au/media-announcements/new-citycat-service-makes-waves-at-howard-smith-wharves/
+16. Tower heights, Queen's Wharf Tower 253 m and The Star Grand 166 m: https://www.skyscrapercenter.com/building/the-star-grand-hotel-brisbane/27178
+17. TaxiBot, a tug that takes planes to the runway: https://en.wikipedia.org/wiki/TaxiBot · https://www.theregister.com/2025/07/07/airbus_taxibot/
+18. Story Bridge spans and truss height, Queensland Heritage Register: https://apps.des.qld.gov.au/heritage-register/detail/?id=600240
+
+**Found but not read** (the pages blocked or exceeded the fetch tool; nothing above rests on them):
+
+- Boeing's 737NG airport planning manual, with the official servicing layout and turnaround chart: https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737NG_REV_C.pdf
+- SKYbrary on pushback: https://skybrary.aero/articles/pushback
+- Schiphol's Deep Turnaround, a real apron timeline: https://www.schiphol.nl/en/aviation-solutions/deep-turnaround-how-does-it-work

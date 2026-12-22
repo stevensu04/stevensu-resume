@@ -19,6 +19,7 @@ import {
     type BufferGeometry,
     type Group,
 } from "three";
+import { BEACH2, LAYOUT2 } from "../layout2";
 import { SOUTH_BANK } from "../zones";
 import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
@@ -166,15 +167,22 @@ function beach(): BufferGeometry[] {
     return out;
 }
 
+/** In the second layout the beach turns a quarter and moves to the new island. */
+function movedBeach(): BufferGeometry[] {
+    const parts = beach();
+    if (LAYOUT2) parts.forEach((g) => g.translate(6, 0, -69.5).rotateY(Math.PI / 2).translate(BEACH2.x, 0, BEACH2.z));
+    return parts;
+}
+
 /** Swimmers: heads and shoulders in the lagoon, bobbing gently. */
-const SWIMMERS: [number, number, number][] = [
+const SWIMMERS = ([
     [-12, 66.5, 0],
     [-9, 69.5, 1.3],
     [-4.5, 67, 2.4],
     [-1, 71, 3.6],
     [2, 66.8, 4.8],
     [-14.5, 71.2, 5.9],
-];
+] as [number, number, number][]).map(([x, z, phase]): [number, number, number] => (LAYOUT2 ? [BEACH2.x + z - 69.5, BEACH2.z - x - 6, phase] : [x, z, phase]));
 
 /* ---------------------------------------------------------------- the letters */
 
@@ -298,7 +306,7 @@ function gondola(): BufferGeometry {
 /* ---------------------------------------------------------------- the whole strip */
 
 export default function SouthBank({ still }: { still: boolean }) {
-    const statics = useMemo(() => mergeParts([...beach(), ...letters(), ...wheelBase()]), []);
+    const statics = useMemo(() => mergeParts([...movedBeach(), ...letters(), ...wheelBase()]), []);
     const material = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
     const rotorGeo = useMemo(() => wheelRotor(), []);
     const gondolaGeo = useMemo(() => gondola(), []);

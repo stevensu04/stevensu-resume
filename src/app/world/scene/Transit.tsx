@@ -8,6 +8,7 @@ import { withWorldShader } from "./worldShader";
 import { PALETTE } from "./Props";
 import { nearestFree, type Nav } from "./nav";
 import { BUS_BODY, BUS_FLOOR, type RideInfo, type RideState } from "./ride";
+import { AIRPORT, LAYOUT2, busA2 } from "../layout2";
 import { RING } from "../zones";
 
 /**
@@ -135,7 +136,7 @@ function makeRoute(way: Pt[], r: number): Route {
 const { west, east, north, south } = RING;
 /** Bus A: clockwise, in the outer lanes (the left-hand side of the road for it). */
 const ROUTE_A = makeRoute(
-    [
+    LAYOUT2 ? busA2(RING, LANE) : [
         [west - LANE, north - LANE],
         [east + LANE, north - LANE],
         [east + LANE, south + LANE],
@@ -159,11 +160,18 @@ const ROUTE_B = makeRoute(
  * it is to its north. The two on the north street stood alone before the ring; the two on the night
  * street are new.
  */
-const SHELTERS = [
+const SHELTERS: { x: number; z: number; face: number; name: string; turn?: number }[] = [
     { x: -14, z: north - 5.3, face: 1, name: "North Street · UQ corner" }, // eastbound: bus A
     { x: -20, z: north + 5.3, face: -1, name: "North Street · Open-source shed" }, // westbound: bus B
     { x: 6, z: south - 5.3, face: 1, name: "Night Street · Seoul Garden" }, // eastbound: bus B
     { x: 16, z: south + 5.3, face: -1, name: "Night Street · D.W. Steakhouse" }, // westbound: bus A
+    // The second layout's two stops past the bridge. The airport's road runs north to south, to the shelter's west.
+    ...(LAYOUT2
+        ? [
+              { ...AIRPORT.stop, face: 1, name: "Airport Drive · Brisbane Airport", turn: -Math.PI / 2 },
+              { ...AIRPORT.southBankStop, face: -1, name: "South Bank · Streets Beach" },
+          ]
+        : []),
 ];
 type Shelter = (typeof SHELTERS)[number];
 
@@ -180,7 +188,7 @@ function stopAt(route: Route, shelter: Shelter): number {
 }
 
 const BUSES = [
-    { route: ROUTE_A, stops: [SHELTERS[0], SHELTERS[3]] },
+    { route: ROUTE_A, stops: [SHELTERS[0], SHELTERS[3], ...SHELTERS.slice(4)] },
     { route: ROUTE_B, stops: [SHELTERS[1], SHELTERS[2]] },
 ].map(({ route, stops }) => ({
     route,
@@ -194,8 +202,8 @@ const BUSES = [
  * in front of the roof can be blocked; landing on a blocked cell would leave him unable to take a step.
  */
 function alightPoint(shelter: Shelter, nav: Nav | null): [number, number] {
-    const x = shelter.x - 0.3;
-    const z = shelter.z + shelter.face * 1.4; // 2.2 m from the lane, so the bus doesn't wait for him
+    const x = shelter.x - (shelter.turn ? 1.4 : 0.3);
+    const z = shelter.z + (shelter.turn ? 0 : shelter.face * 1.4); // 2.2 m from the lane, so the bus doesn't wait for him
     return (nav && nearestFree(nav, x, z)) || [x, z];
 }
 
@@ -478,15 +486,17 @@ function articulate(route: Route, u: number): Pose[] {
 /** A shelter at each stop, with a bench and a bus-stop sign. */
 function shelterGeometry(): BufferGeometry {
     return mergeParts(
-        SHELTERS.flatMap(({ x, z, face }) => [
-            box(3, 0.12, 1.2, x, 2.5, z, PALETTE.slate),
-            box(2.9, 2.1, 0.06, x, 1.4, z - face * 0.55, "#9fc4e8"),
-            box(0.1, 2.5, 0.1, x - 1.4, 1.25, z - face * 0.5, PALETTE.slate),
-            box(0.1, 2.5, 0.1, x + 1.4, 1.25, z - face * 0.5, PALETTE.slate),
-            box(2.2, 0.1, 0.45, x, 0.5, z - face * 0.25, PALETTE.wood),
-            box(0.08, 2.6, 0.08, x + 2, 1.3, z + face * 0.4, PALETTE.slate),
-            box(0.5, 0.6, 0.06, x + 2, 2.5, z + face * 0.4, "#3fbf6a"),
-        ]),
+        SHELTERS.flatMap(({ x, z, face, turn }) =>
+            [
+                box(3, 0.12, 1.2, 0, 2.5, 0, PALETTE.slate),
+                box(2.9, 2.1, 0.06, 0, 1.4, -face * 0.55, "#9fc4e8"),
+                box(0.1, 2.5, 0.1, -1.4, 1.25, -face * 0.5, PALETTE.slate),
+                box(0.1, 2.5, 0.1, 1.4, 1.25, -face * 0.5, PALETTE.slate),
+                box(2.2, 0.1, 0.45, 0, 0.5, -face * 0.25, PALETTE.wood),
+                box(0.08, 2.6, 0.08, 2, 1.3, face * 0.4, PALETTE.slate),
+                box(0.5, 0.6, 0.06, 2, 2.5, face * 0.4, "#3fbf6a"),
+            ].map((g) => (turn ? g.rotateY(turn) : g).translate(x, 0, z)),
+        ),
     );
 }
 

@@ -1,4 +1,5 @@
 import { GALLERY_SOLIDS } from "./gallery";
+import { FERRY2, LAYOUT2, SOLIDS2, TAIPEI_SHIFT } from "./layout2";
 
 /**
  * What stands on the block: every Kenney model placement and every hand-made obstacle, in metres
@@ -36,7 +37,8 @@ const nightStreet: Placement[] = [-36, -28, -20, -12, -4, 4, 12, 20, 28, 36].map
     x,
     z: 52,
     solid: false,
-}));
+    // The second layout's road to the bridge meets the night street here (scene/Layout2.tsx).
+})).filter((p) => !LAYOUT2 || p.x !== -4);
 
 // The ring road's two connectors, at the slab's east and west margins, joining the streets' ends. Their
 // four corners are hand-made (scene/Roads.tsx): the kit has no bend.
@@ -52,7 +54,7 @@ export const PLACEMENTS: Placement[] = [
     // 1 · Ferry landing: E.SUN is hand-made (EsunBank.tsx; its round mark is in Landmarks) and StarLens (shuttered, see Props).
     // Turned round on 27 Nov 2026: the kit model's glass doors are on its −z side, so at rot 0 they faced
     // the river. At rot 2 they face the street, under StarLens's shutter (Props.tsx), and its mark (Landmarks.tsx).
-    { model: "building-a", x: -22, z: -18, rot: 2, solid: true },
+    { model: "building-a", x: -22 + TAIPEI_SHIFT.x, z: -18 + TAIPEI_SHIFT.z, rot: 2, solid: true },
 
     // 2 · UQ corner, with the EventNow stall out front (live, so open and lit, §4).
     // The sandstone building is hand-made (GreatCourt.tsx), in place of Kenney's building-j.
@@ -135,9 +137,9 @@ export const PLACEMENTS: Placement[] = [
  * place, with Taipei 101 (hand-made, scene/Taipei101.tsx) standing over them at TAIPEI_101.
  * Past tense only: nothing over there can be walked to or opened.
  */
-export const TAIPEI_101 = { x: -13, z: -48.6 };
+export const TAIPEI_101 = LAYOUT2 ? { x: -102, z: 4 } : { x: -13, z: -48.6 };
 
-export const SKYLINE: Placement[] = [
+const SKYLINE_NORTH: Placement[] = [
     { model: "low-detail-building-m", x: -44, z: -48.4, scale: 6 },
     { model: "low-detail-building-a", x: -35, z: -48.5, scale: 6 },
     { model: "low-detail-building-e", x: -27, z: -49.5, scale: 6.6 },
@@ -151,6 +153,16 @@ export const SKYLINE: Placement[] = [
     // A line of trees along the water's edge.
     ...[-46, -38, -31, -26, -19, -7.5, 5, 14.5, 25, 34, 42].map((x, i) => ({ model: i % 2 ? "tree-small" : "tree-large", x, z: -45.4, scale: 7 })),
 ];
+/** In the second layout Taipei runs north to south, behind its runway. */
+const SKYLINE_WEST: Placement[] = [
+    ...(
+        [
+            ["m", -36, 6], ["a", -28, 6], ["e", -20, 6.6], ["c", -11.5, 6], ["g", 13.5, 6.6], ["i", 21.5, 6.6], ["k", 29.5, 6], ["c", 37, 5.4],
+        ] as const
+    ).map(([kind, z, scale]) => ({ model: `low-detail-building-${kind}`, x: -102, z, rot: 1 as const, scale })),
+    ...[-33, -25, -17, -9, 0, 9, 17, 25, 33].map((z, i) => ({ model: i % 2 ? "tree-small" : "tree-large", x: -93.5, z, scale: 7 })),
+];
+export const SKYLINE = LAYOUT2 ? SKYLINE_WEST : SKYLINE_NORTH;
 /**
  * The easter egg (WORLD.md §3): a tennis racquet leaning on the fence by the UQ corner, for the
  * Tamkang Tennis Club president. No card, doesn't count; Steven turns to it and hops, and that's all.
@@ -169,12 +181,12 @@ export const TERMINAL = {
     pontoon: { minX: -34, maxX: -19, minZ: -33.4, maxZ: -29.4 },
     pylon: { x: -33, z: -31.4 },
     roofX: -27,
-    lane: -36.8,
-    dockX: -18,
+    lane: LAYOUT2 ? FERRY2.lane : -36.8,
+    dockX: LAYOUT2 ? FERRY2.dockX : -18,
 };
 
 /** Hand-made solids (metres, XZ footprint), so Steven walks round them. Built in Props.tsx. */
-export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
+const SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 26.25, z: 7.5, w: 13.6, d: 7.2 }, // the Formosa Bauhaus shopfront (Formosa.tsx)
     { x: 27.9, z: 11.6, w: 0.7, d: 0.7 }, // its two planters
     { x: 30.6, z: 11.6, w: 0.7, d: 0.7 },
@@ -230,3 +242,5 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 6, z: 46.7, w: 3.2, d: 1.2 }, // bus stop on the night street, eastbound
     { x: 16, z: 57.3, w: 3.2, d: 1.2 }, // and westbound
 ];
+/** The second layout drops what stood on the river, at South Bank and by the old bridge, and adds its own. */
+export const PROP_SOLIDS = LAYOUT2 ? [...SOLIDS.filter((s) => s.z > -21 && s.z < 58 && s.x !== 42.6 && s.x !== -31), ...SOLIDS2] : SOLIDS;
