@@ -15,6 +15,7 @@ import { ZONES } from "../zones";
  * 4. **Highlight** (Global view): the hovered and the selected zone brighten (`uHover`, `uSelect`).
  * 5. **Lamps** (WORLD2.md, Phase 1): vertices marked self-lit by shading.ts (`uv.y = GLOW_UV`, lit
  *    doorways and windows) keep their own colour whatever the light, so they read as lit in shade.
+ *    Those marked by `atNight` (the Wheel, the beach) do so only after dark, each by its own share.
  */
 const CONTENT_ZONES = ZONES.filter((z) => z.number !== null);
 export const EXPLORE_ZONE_IDS = CONTENT_ZONES.map((z) => z.id);
@@ -29,6 +30,8 @@ export const worldUniforms = {
     /** Radius of the cut-out in drawing-buffer pixels; 0 turns it off. */
     uCutRadius: { value: 0 },
     uTime: { value: 0 },
+    /** 0 by day, 1 at night, easing with the lights (Lighting.tsx). */
+    uNight: { value: 0 },
     /** Global view (WORLD2.md §5): the hovered and the selected zone, as indexes into EXPLORE_ZONE_IDS; -1 for none. */
     uHover: { value: -1 },
     uSelect: { value: -1 },
@@ -42,6 +45,7 @@ varying float vWorldY;
 varying float vViewDepth;
 varying float vGlow;
 uniform float uTime;
+uniform float uNight;
 `;
 const VERT_SWAY = /* glsl */ `
     #ifdef WORLD_SWAY
@@ -65,7 +69,8 @@ const VERT_BODY = /* glsl */ `
     vWorldY = (modelMatrix * worldPos).y;
     vViewDepth = -mvPosition.z;
     // Lamps (shading.ts GLOW_UV): lit doorways and windows stay at full colour, out of the light.
-    vGlow = uv.y < -50.0 ? 1.0 : 0.0;
+    // Under -150, only at night, and by uv.x (atNight).
+    vGlow = uv.y < -150.0 ? uNight * uv.x : uv.y < -50.0 ? 1.0 : 0.0;
 `;
 const FRAG_HEAD = /* glsl */ `
 varying vec2 vWorldXZ;

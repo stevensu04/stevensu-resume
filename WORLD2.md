@@ -1423,7 +1423,7 @@ puts a plane between the two cities.
 in Phase 1. Taipei becomes the place the story starts:
 
 - The flight visitors notice is the long one, **Taipei to Brisbane**. The other leg is a short hop.
-- Signs read *Arrivals · Taipei*. There is no departures board.
+- Signs read *Welcome to Brisbane* (until 22 Dec 2026, *Arrivals · Taipei*, which read like arriving in Taipei). There is no departures board.
 - In Explore, the way there is labelled as a look back: *Taipei · 2022–2024*.
 
 ### The layout
@@ -2150,7 +2150,7 @@ looks right by day, at night and at eye level. The plane, its vehicles and the p
 - **Passengers** walk through the gap in the fence (x 28, z 106.6) to the door in the terminal's **south** wall. Keep a door there.
 - **Steven starts at (24.7, 105.2)**, just outside the terminal's south-west corner, and the bus stop is at (13.4, 91.8). The west and north
   sides are seen from close by; the default camera sees the roof, the south and the east.
-- **Signs** say *Arrivals · Taipei*. No departures board, no airline name or logo, no runway numbers.
+- **Signs** say *Arrivals · Taipei* (*Welcome to Brisbane* since the phone test). No departures board, no airline name or logo, no runway numbers.
 - **Draw calls:** 88 by day and 96 at night, so 4 to spare at night. `scene/TheStar.tsx` shows how to get any number of
   lit windows for one: one texture for all the glass, and a second one that only shines after dark.
 - **Triangles:** about 10,700 left at night. **JS** is 14 kB over its target: prefer code that replaces code.
@@ -2172,7 +2172,7 @@ camera, the starting place, the bus stop and the apron, by day and at night, typ
 | --- | --- |
 | The hall | Glass on the south and west, under three white roof shells with blue edges. Each shell rises to the east over a strip of high windows. Doors in the south wall, at the gap in the fence, and in the west wall. Seats and people show as shapes behind the glass |
 | The bags' wing | The terminal's east end, 4 m high: a half-open shutter, yellow posts, a lamp, and machinery on the roof |
-| Signs | *Arrivals · Taipei* with a landing plane, over both doors. The plane is the airport's badge (`PLANE_PATH` in `ui.tsx`) |
+| Signs | *Welcome to Brisbane* (first *Arrivals · Taipei*) with a landing plane, over both doors. The plane is the airport's badge (`PLANE_PATH` in `ui.tsx`) |
 | Control tower, 15.5 m | A small base, a flared shaft with two strips of stair windows, a gallery with a rail, a glass cab that leans out, a radar bar, aerials and a red beacon |
 | The yard | A white bay with its job's name for each vehicle, painted from `HOME_AT`; a stepped red line along the front; a long bay for the tug; a floodlight; a store with chargers, chocks and cones |
 | Night | The hall, the doors, the signs and the stair windows light up, and the floodlight makes a pool on the ground. The cab stays dim, with desk lamps and screens |
@@ -2377,22 +2377,46 @@ Everything in the handoff is done except what needs Steven.
 leaving the page and coming back); every way in and out of the plane, the bus and reduced motion; both flights on the production build.
 The air check, the bus check, type-check, lint and `next build` pass.
 
-**Not tested: a real phone, and Safari.** Xcode isn't installed on this Mac, so there was no iPhone simulator to use.
+**Not tested: a real phone, and Safari.** Xcode isn't installed on this Mac, so there was no iPhone simulator to use. Steven has since
+begun on their iPhone, below.
+
+**After Steven's first look on an iPhone** (22 Dec 2026)
+
+![South Bank, the letters and the ferry terminal at night](docs/world-airport/built-release-southbank.webp)
+
+The runway lights and the tour were right. The rest was too dark, against Steven's two night photographs (not in the repo):
+
+| What | Change, after dark only |
+| --- | --- |
+| **The Wheel** | White from rim to hub with a red middle, a ring of light round it and a white plaza under it |
+| **Streets Beach** | Four tall lamps on the sand, warm light under them, and a glowing lagoon |
+| **The BRISBANE letters** | Lit in their own colours, over a strip of light |
+| **The government tower** | Most of its floors lit in long rows, as in the photograph behind the beach |
+| **The ferry terminal** | Two lamps on the pontoon, and lights under the roof, down the stairs and at the gate |
+| **The airport's sign** | *Welcome to Brisbane*, by day too. Approved by Steven on 23 Dec 2026 |
+
+By day only the sign, the new lamp posts and the unlit light strips are different (compared pixel by pixel from the default camera).
+The poster and the link preview are rendered again. Measured: **342.2 kB**, **89 / 97** draw calls, **141,125 / 144,651** triangles, 60
+frames a second. The air check, the bus check, type-check, lint, build and a night flight pass.
 
 **Worth knowing**
 
 - **A new kind of element has to be added to `extend` in `WorldCanvas.tsx`**, or it fails with "… is not part of the THREE namespace".
   Anything made with `new` needs nothing.
+- **To light something at night for no draw call,** wrap it in `atNight(geometry, share)` (`shading.ts`): it keeps that share of its own
+  colour after dark. Halos and light on the ground go in the `more` list in `NightLife.tsx`.
 - The frame rate falls when something else keeps the graphics chip busy. Measure again before believing a low number.
 
 ### Going live
 
 1. **On a phone**, on the same Wi-Fi as the Mac: `npm run build`, then `npm run start -- -p 3001`, and open
    `http://<the Mac's address>:3001/world`. Walk, ride the bus, fly both ways, take the tour, by day and at night. Safari on the Mac too.
-2. **Steven approves** the words still open: Phase 6's buttons and bar, and the name on the ferry terminal's fin (Phase 2). The case
-   study's are approved.
+2. **The words are all approved** (22 and 23 Dec 2026): the case study's, Phase 6's buttons and bar, the name on the ferry terminal's
+   fin, and the airport's sign, *Welcome to Brisbane*.
 3. **The Gallery** goes out with it, still hidden until its photos exist.
-4. **Commit, merge `feat/airport` into `main`, push.** A push to `main` deploys, so only with Steven's word.
+4. **Merge `feat/airport` into `main` and push.** A push to `main` deploys, so only with Steven's word. The `main` on GitHub has one
+   commit this branch doesn't (`14b8bbe`, JourneyMate's case study, 19 Dec 2026), and the local `main` is behind it: update that
+   first. The two merge without conflicts.
 5. **Look at the live page**, and share the link once to see the new preview. Some sites keep the old picture for a while.
 
 ### Decisions

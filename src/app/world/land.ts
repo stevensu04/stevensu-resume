@@ -30,8 +30,10 @@ export const STARLENS = { x: -95.3, z: 47.3 };
 /** The Star's lot, in Brisbane's north-west corner. */
 export const STAR = { x: -31, z: -18 };
 /** South Bank, on the river facing the city. The letters start at x0 and run east. */
-export const WHEEL = { x: -40, z: 98.5, radius: 10, hub: 12.5 };
+export const WHEEL = { x: -40, z: 98.5, radius: 10, hub: 12.5, turn: Math.PI / 4 }; // it faces the default camera
 export const BEACH = { x: -20, z: 106, w: 20, d: 34 };
+/** The tall lamps on the sand, and their height. */
+export const BEACH_LAMPS = { h: 5.6, at: [[-27.6, 117.3], [-11.6, 114.4], [-27.8, 94.6], [-13.8, 92]] as [number, number][] };
 export const LETTERS = { x0: -29.5, z: 125.5 };
 
 /* ---------------------------------------------------------------- the bridge */
@@ -100,8 +102,8 @@ export function busAWay(ring: { west: number; east: number; north: number; south
  */
 export const STOPS = { airport: { x: 13.4, z: LOOP.z1 - 3.2 }, southBank: { x: BACK - 3.2, z: 93 } };
 
-/** The ferry's lane, where its middle stops, the pontoon it stops at, under Brisbane's cliff, and the top of the stairs down to it. */
-export const FERRY = { lane: 74.3, dockX: 26, pontoon: { minX: 11, maxX: 27, minZ: 66.9, maxZ: 70.9 }, stairs: 27.8 };
+/** The ferry's lane, where its middle stops, the pontoon it stops at, under Brisbane's cliff, the top of the stairs down to it, and the pontoon's lamps. */
+export const FERRY = { lane: 74.3, dockX: 26, pontoon: { minX: 11, maxX: 27, minZ: 66.9, maxZ: 70.9 }, stairs: 27.8, lamps: { h: 4.4, at: [[16.2, 67.5], [26.3, 67.5]] as [number, number][] } };
 
 /* ---------------------------------------------------------------- walking */
 

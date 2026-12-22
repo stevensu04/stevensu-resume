@@ -1,6 +1,6 @@
 import { GALLERY_SOLIDS } from "./gallery";
 import { TERMINAL, TOWER } from "./airport";
-import { BEACH, ESUN, LETTERS, STAR, STARLENS, STOPS, WHEEL } from "./land";
+import { BEACH, BEACH_LAMPS, ESUN, LETTERS, STAR, STARLENS, STOPS, WHEEL } from "./land";
 
 /**
  * What stands on the block: every Kenney model placement and every hand-made obstacle, in metres
@@ -219,5 +219,6 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: WHEEL.x - 4.6, z: WHEEL.z + 4.6, w: 3.6, d: 3.6 }, // and west pair
     { x: WHEEL.x + 6.5, z: WHEEL.z + 5.5, w: 2.6, d: 1.8 }, // its ticket booth
     { x: BEACH.x - 1, z: BEACH.z, w: 10.4, d: 22.4 }, // Streets Beach's lagoon
+    ...BEACH_LAMPS.at.map(([x, z]) => ({ x, z, w: 0.4, d: 0.4 })), // the lamps on its sand
     { x: LETTERS.x0 + 9.5, z: LETTERS.z, w: 19, d: 1 }, // the BRISBANE letters
 ];
