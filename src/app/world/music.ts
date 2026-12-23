@@ -10,8 +10,8 @@
 
 export type Style = "day" | "night";
 
-/** How loud the music is, 0 to 1. It sits about 9 dB under a normal video, so a film or a crossing is heard over it. */
-const LEVEL = 0.7;
+/** The gain at full volume. The tune peaks at 0.78, so this is as loud as it goes without distorting. */
+const LOUDEST = 1.2;
 
 /* ---------------------------------------------------------------- the score */
 
@@ -334,6 +334,8 @@ const FADE_MS = 500;
 export type Player = {
     /** Play in this style, or `null` to fade out. Changing the style keeps the place in the tune. */
     play: (style: Style | null) => void;
+    /** 0 to 1, as the slider reads. */
+    setVolume: (volume: number) => void;
     /** Stops scheduling, for good. The context belongs to whoever made it, who closes it. */
     dispose: () => void;
 };
@@ -342,7 +344,7 @@ export type Player = {
 export function createPlayer(ctx: AudioContext): Player {
     const room = makeRoom(ctx);
     const master = ctx.createGain();
-    master.gain.value = LEVEL;
+    master.gain.value = 0;
     master.connect(ctx.destination);
 
     let playing: { style: Style; bus: ReturnType<typeof makeBus> } | null = null;
@@ -396,6 +398,10 @@ export function createPlayer(ctx: AudioContext): Player {
             next = { ...next, at: ctx.currentTime + 0.08 };
             timer = setInterval(tick, TICK_MS);
             tick();
+        },
+        setVolume(volume) {
+            // Squared, because the ear hears loudness that way: halfway along the slider sounds about half as loud.
+            master.gain.setTargetAtTime(volume ** 2 * LOUDEST, ctx.currentTime, 0.02);
         },
         dispose() {
             clearInterval(timer);

@@ -379,6 +379,30 @@ export function KeysHelp({ keys }: { keys: [string, string][] }) {
     );
 }
 
+/**
+ * The music's volume, there while the music is on. Beside its button; on a phone that row is full, so it
+ * goes under it, level with the mode switcher.
+ */
+export function VolumeSlider({ volume, onChange }: { volume: number; onChange: (volume: number) => void }) {
+    return (
+        <div className="absolute right-0 top-full mt-2 flex h-9 items-center rounded-full bg-white px-3 shadow-sm sm:static sm:mt-0">
+            <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(volume * 100)}
+                onChange={(e) => onChange(Number(e.target.value) / 100)}
+                // Dragged with a mouse it would keep the focus, and the arrows would change the volume instead of walking.
+                onPointerUp={(e) => e.currentTarget.blur()}
+                aria-label="Music volume"
+                title="Music volume"
+                className={`h-9 w-20 cursor-pointer accent-blue-600 ${focusRing}`}
+            />
+        </div>
+    );
+}
+
 /** Bottom left (§2): `3 of 7`. */
 export function Counter({ explored, total }: { explored: number; total: number }) {
     return (

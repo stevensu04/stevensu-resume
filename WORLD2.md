@@ -2470,8 +2470,8 @@ frames a second. The air check, the bus check, type-check, lint, build and a nig
 
 ## 15. Background music (23 Dec 2026)
 
-Steven asked for background music in the style of a board game, free to turn on and off. He listened to a demo page and
-approved the tune. Branch `feat/world-music`.
+Steven asked for background music in the style of a board game, free to turn on and off, then listened to a demo page and
+approved the tune. Live since the same day (77ce5b0); the volume slider followed, also at Steven's request.
 
 **What it is:** one original tune, 32 bars (AABA), in two arrangements that follow day and night:
 
@@ -2485,6 +2485,8 @@ It is synthesised live with Web Audio, as the crossings' sound is. Nothing to li
 **How it behaves:**
 
 - **Off on every visit**, until the button beside day and night is pressed (WORLD.md §10). The choice isn't remembered.
+- **The volume slider** is there while the music is on: beside the button, or under it on a phone, where the row is full. It starts at
+  75 (`START_VOLUME`) and is kept while the page is open. A drag gives the keyboard back, so the arrows walk again.
 - **It pauses** while the tab is behind another or the scene is scrolled out of view, and while a film plays with its sound on. A
   muted film leaves it playing.
 - **Day or night** swaps the arrangement at the bar it had reached.
@@ -2494,9 +2496,9 @@ It is synthesised live with Web Audio, as the crossings' sound is. Nothing to li
 
 | File | What |
 | --- | --- |
-| `music.ts` | The score, the instruments, the two arrangements and the player. `LEVEL` is the volume. 2.9 kB gzipped, loaded on the first press |
+| `music.ts` | The score, the instruments, the two arrangements and the player. `LOUDEST` is the gain at full volume. 2.9 kB gzipped, loaded on the first press |
 | `useMusic.ts` | The switch: when it should be playing, and the films |
-| `Scene.tsx`, `ui.tsx` | The button. On a phone the row's gaps are 4 px so that it fits at 375 px; narrower, the links go above the buttons |
+| `Scene.tsx`, `ui.tsx` | The button, and `VolumeSlider`. On a phone the row's gaps are 4 px so that it fits at 375 px; narrower, the links go above the buttons |
 
 **Two traps:**
 
@@ -2505,7 +2507,7 @@ It is synthesised live with Web Audio, as the crossings' sound is. Nothing to li
 - **The `AudioContext` is made inside the press,** before `music.ts` is loaded. Safari refuses one made after a wait.
 
 **Measured on the dev server, headless Chrome on Steven's Mac:** scheduling a bar takes at most 0.9 ms; 60 fps with the CPU slowed 4×, with
-the music on or off; no clipping (peak 0.78 before `LEVEL`), no clicks. Rendering it takes about 8% of one core. The first press holds the page for about 0.15 s
+the music on or off; no clipping (peak 0.78, so 0.94 at full volume), no clicks. Rendering it takes about 8% of one core. The first press holds the page for about 0.15 s
 while the browser opens the sound device; later presses take under 1 ms.
 
 **Not tested:** a real iPhone or Android phone, or Safari. An iPhone on silent plays nothing, which is what the switch is for.

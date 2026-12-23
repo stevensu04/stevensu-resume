@@ -25,7 +25,7 @@ import { canStandAt, findPath, nearestFree, type Nav } from "./scene/nav";
 import { clampToGround } from "./scene/walk";
 import { EMPTY_INPUT, KEY_MAP, RUN_SPEED, TURN_KEYS, type KeyControl, type MovementInput } from "./scene/input";
 import { EXPLORE_ZONE_IDS, worldUniforms } from "./scene/worldShader";
-import { Counter, EXPLORE_KEYS, ExploreControls, GLOBAL_KEYS, KeysHelp, LocationPanel, ModeSwitcher, OutLinks, PlaneIcon, RideBar, TourBar, ViewSwitcher } from "./ui";
+import { Counter, EXPLORE_KEYS, ExploreControls, GLOBAL_KEYS, KeysHelp, LocationPanel, ModeSwitcher, OutLinks, PlaneIcon, RideBar, TourBar, ViewSwitcher, VolumeSlider } from "./ui";
 import { NO_RIDE, type AirApi, type RideInfo, type RideState } from "./scene/ride";
 import { useMusic } from "./useMusic";
 import FocusAnchor from "./scene/FocusAnchor";
@@ -779,7 +779,7 @@ export default function Scene({
                         {/* One row on a phone, close together so it fits; on a very narrow one the links go above the buttons. */}
                         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1 self-end sm:flex-col sm:flex-nowrap sm:items-end sm:justify-start sm:gap-2 sm:self-auto">
                             <OutLinks />
-                            <div className="flex gap-1 sm:gap-2">
+                            <div className="relative flex gap-1 sm:gap-2">
                                 <RoundButton label="Turn the view left (Q)" onClick={() => turn(-1)}>
                                     <path d="M4 12a8 8 0 1 0 2.3-5.6" />
                                     <path d="M4 4v4.5h4.5" />
@@ -804,6 +804,7 @@ export default function Scene({
                                     <circle cx="16.5" cy="16" r="2.5" />
                                     {!music.on && <path d="M3 3l18 18" />}
                                 </RoundButton>
+                                {music.on && <VolumeSlider volume={music.volume} onChange={music.setVolume} />}
                                 {mode === "global" && (
                                     <RoundButton label="Back to the whole island" onClick={resetView}>
                                         <path d="M3 11.5 12 4l9 7.5" />

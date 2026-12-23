@@ -3,13 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { Player } from "./music";
 
+/** Where the volume starts, 0 to 1: about 9 dB under a normal video, so a crossing is heard over it. */
+const START_VOLUME = 0.75;
+
 /**
  * The switch for the island's music (music.ts). Off until it is pressed, on every visit: nothing plays
  * unasked (WORLD.md §10). It follows day and night, stops while the scene isn't being looked at (`awake`:
- * the tab is in front and the scene is in view), and gives way to a film that can be heard.
+ * the tab is in front and the scene is in view), and gives way to a film that can be heard. The volume is
+ * kept while the page is open.
  */
 export function useMusic({ night, awake }: { night: boolean; awake: boolean }) {
     const [on, setOn] = useState(false);
+    const [volume, setVolume] = useState(START_VOLUME);
     const [player, setPlayer] = useState<Player | null>(null);
     const context = useRef<AudioContext | null>(null);
     const filmHeard = useFilmHeard();
@@ -40,6 +45,7 @@ export function useMusic({ night, awake }: { night: boolean; awake: boolean }) {
     };
 
     const style = on && awake && !filmHeard ? (night ? "night" : "day") : null;
+    useEffect(() => player?.setVolume(volume), [player, volume]);
     useEffect(() => player?.play(style), [player, style]);
 
     useEffect(() => () => player?.dispose(), [player]);
@@ -51,7 +57,7 @@ export function useMusic({ night, awake }: { night: boolean; awake: boolean }) {
         [],
     );
 
-    return { on, toggle };
+    return { on, toggle, volume, setVolume };
 }
 
 /** Whether a film on the page is playing with its sound on (the Gallery's, GalleryMedia.tsx). */
