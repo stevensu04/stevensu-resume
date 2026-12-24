@@ -1579,3 +1579,27 @@ BrisPark went live, so §4 rule 5 applies to it as it did to BrisPulse: Steven a
 - **Copy (25 Dec 2026):** the intro ends "A few of these aren't on my CV yet." It said "Everything here is on my
   CV except those two", but BrisPulse, JourneyMate and EventNow aren't on the CV either, and now BrisPark isn't.
 - **Not tested:** a real phone, and Safari.
+
+### BrisPulse's building, redesigned to match the app (25 Dec 2026)
+
+Steven asked for the dolphin on the building, then for a new exterior: BrisPulse had its own redesign on 22 Dec 2026
+(the dolphin logo, ink navy or off-white controls instead of teal, a light map in the style of Apple Maps), and the
+slate and teal building with a dark screen was from before it. Same footprint, zone, door and walk grid.
+
+- **Colours** come from the BrisPulse repo: `tokens.css` (off-white, ink navy), `basemap.ts` (land, water, parks,
+  roads), the Ride view's teal route and LIVE green, and the blue of the dolphin's pulse line.
+- **The roof is Ride Mode**, because the whole-island view sees the roof before anything else: the Brisbane River
+  from Toowong to Hamilton, the ferry's route and stops, a CityCat and the Story Bridge. It is simplified, not a
+  map to read. The satellite dish went; the mast stayed, with a green lamp.
+- **The screen** is the app's map page in its light theme, from the same river. Still no numbers and no timetable
+  (§4 rule 3). The dots use the app's three colours, and which dot has which colour means nothing.
+- **The dolphin is on the east wall itself**, with its pulse line running behind it. The first try was a
+  round sign on the roof. **Steven's rule: a sign on a stand is for a prize**, like the one on Formosa Bauhaus's roof, so no other
+  building gets one. The picture is `public/world/brand/brispulse.webp`, made from the BrisPulse repo's
+  `brand/dolphin.webp` with that repo's own `make_icons.py` (it fills the body with white). It is his own project's
+  logo, so §4 rule 4 holds. If the file doesn't arrive the wall has the pulse line only.
+- **Draw calls:** none added. The dolphin shares the screen's canvas; the rest is in the static batch.
+- **Measured** (production build, before → after): scene JS 345.6 → 348.1 kB, draw calls 90 / 98 (day / night, both
+  unchanged), triangles 141,679 / 145,207 → **145,073 / 148,601** (limit 150,000, so about 1,400 are left), 60 frames a
+  second on this Mac. The bus and air checks pass. The tour runs through at 390 × 844, 1024 × 768 and 1280 × 800.
+- **Not tested:** a real phone, and Safari.
