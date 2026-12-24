@@ -7,7 +7,7 @@ import { getProjects } from "@/lib/projects";
 export const metadata: Metadata = {
     title: "Projects",
     description:
-        "Full-stack and product work — BrisPulse, Queensland Government forms automation, ParkEase and JourneyMate.",
+        "Full-stack and product work — BrisPulse, BrisPark, Queensland Government forms automation and JourneyMate.",
     alternates: { canonical: "/projects" },
 };
 

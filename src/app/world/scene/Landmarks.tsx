@@ -41,8 +41,8 @@ import { ESUN, STARLENS } from "../land";
  *   flower either side, and two flags out front as they fly on campus: the Australian flag in the
  *   place of honour (the viewer's left) and the Aboriginal flag beside it, free to reproduce since
  *   2022. Both flags keep their full colours in an unexplored zone.
- * - **The prototype park (§4: models on plinths):** ParkEase's plinth is a model car park with
- *   free-bay sensors; JourneyMate's is a model bus stop under a map pin. (BrisPulse's blueprint
+ * - **The prototype park (§4: models on plinths):** BrisPark's plinth is a model street with
+ *   parking meters; JourneyMate's is a model bus stop under a map pin. (BrisPulse's blueprint
  *   table, traffic signal and podium stood here while it was a concept; it has a building now, see
  *   ControlCentre.tsx.)
  * - **The tennis fence:** dark green chain-link where the racquet leans (the easter egg), so it
@@ -68,7 +68,7 @@ export const JACARANDAS = [
     { x: 13.6, z: -19.5, s: 0.9 },
 ];
 const PLINTH_TOP = 1.1;
-const PARKEASE = { x: -25, z: 24.5 };
+const BRISPARK = { x: -25, z: 24.5 };
 const JOURNEYMATE = { x: -20, z: 24.5 };
 export const TENNIS_FENCE = { x: 15.6, minZ: -17, maxZ: -7, returnTo: 19, h: 2.6 };
 const SKYVEIL_ROOF = OLIE_PERCH;
@@ -121,9 +121,12 @@ function toyCar(x: number, y: number, z: number, color: string): BufferGeometry[
     return [box(0.34, 0.14, 0.62, x, y + 0.1, z, color), box(0.3, 0.12, 0.34, x, y + 0.23, z - 0.02, color), box(0.31, 0.07, 0.3, x, y + 0.23, z - 0.02, "#2a3446")];
 }
 
-/** ParkEase: a model car park, three bays taken and one free, with a sensor light over each. */
-function parkEase(): BufferGeometry[] {
-    const { x, z } = PARKEASE;
+/**
+ * BrisPark: model street parking, three bays taken and one free, with a parking meter at each. The meters
+ * are all one colour: BrisPark knows prices and forecasts, never which bay is empty right now.
+ */
+function brisPark(): BufferGeometry[] {
+    const { x, z } = BRISPARK;
     const y = PLINTH_TOP;
     const parts = [box(1.86, 0.04, 1.86, x, y + 0.02, z, "#5a5f6b")];
     const bays = [-0.66, -0.22, 0.22, 0.66];
@@ -132,9 +135,9 @@ function parkEase(): BufferGeometry[] {
     bays.forEach((dx, i) => {
         const car = cars[i];
         if (car) parts.push(...toyCar(x + dx, y + 0.04, z - 0.3, car));
-        // The sensor: red over a taken bay, green over the free one.
+        // The meter, in BrisPark's plum.
         parts.push(box(0.04, 0.5, 0.04, x + dx, y + 0.29, z - 0.78, PALETTE.slate));
-        parts.push(box(0.12, 0.08, 0.08, x + dx, y + 0.56, z - 0.78, car ? "#e5484d" : "#3fbf6a"));
+        parts.push(box(0.12, 0.08, 0.08, x + dx, y + 0.56, z - 0.78, "#7a2e6e"));
     });
     // A blue "P" sign at the entrance, the letter in white boxes.
     const sx = x + 0.6;
@@ -260,7 +263,7 @@ export default function Landmarks({ still }: { still: boolean }) {
                 ...flagpoles(),
                 ...tennisFence(),
                 ...fallenBlossom(),
-                ...parkEase(),
+                ...brisPark(),
                 ...journeyMate(),
                 ...galleryShell(GALLERY_OPEN),
                 ...sculpture(),

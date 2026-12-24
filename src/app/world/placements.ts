@@ -187,7 +187,7 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 0, z: 7, w: 11.8, d: 8.4 }, // Skyveil's museum and theatre (SkyveilMuseum.tsx)
     { x: -4.1, z: 12.6, w: 1.2, d: 1 }, // its two archery targets
     { x: -2.1, z: 13.3, w: 1.2, d: 1 },
-    { x: -25, z: 24.5, w: 2, d: 2 }, // ParkEase plinth
+    { x: -25, z: 24.5, w: 2, d: 2 }, // BrisPark plinth
     { x: -20, z: 24.5, w: 2, d: 2 }, // JourneyMate plinth
     { x: 31, z: 42.5, w: 4.4, d: 0.6 }, // exit noticeboard, in front of the transit control centre
     // The gallery: one block while it's shut, its walls and bench once it opens (gallery.ts).

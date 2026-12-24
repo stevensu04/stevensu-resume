@@ -111,7 +111,7 @@ default view looks from the south-east.
 | 4 | Shopfront | Formosa Bauhaus · "one more thing" (on a fitting mirror) | `formosa-bauhaus.md`, **new** |
 | 5 | Skyveil museum and theatre | Veilcore arcade cabinet | `/about` (no project file yet; see §8) |
 | 6 | Open-source shed | Eco Router | `eco-router.md` |
-| 7 | Prototype park | ParkEase plinth · JourneyMate plinth | the three `.md` files |
+| 7 | Prototype park | BrisPark plinth (ParkEase until 24 Dec 2026) · JourneyMate plinth | `brispark.md`, `journeymate.md` |
 | 8 | Club Velvet | The club, with its bouncer and queue out front | `club-velvet.md` |
 | — | Gallery | 7 photos | **new** |
 | — | Exit noticeboard | Positioning, availability, work rights, links | `src/lib/site.ts` |
@@ -132,14 +132,14 @@ geometry has to say the same thing the status badge says.
 | Shipped but confidential | Real building, **deliberately opaque**: shuttered, frosted, padlocked | StarLens, Finance Forms |
 | In progress | Scaffolding and a crane | Nothing at present (Formosa Bauhaus until 16 Nov 2026) |
 | Shipped and live, but a one-weekend build | Full building, lit, with the door held only by a rope; the people outside play the game's own rule (see §3, zone 8) | Club Velvet |
-| Interactive prototype | **Scale model on a plinth**, not a building | ParkEase, JourneyMate |
+| Interactive prototype | **Scale model on a plinth**, not a building | JourneyMate. Also BrisPark: live since 24 Dec 2026, but still on ParkEase's plinth, which shows less than its status says, never more |
 | Concept | Blueprint table with a translucent wireframe and no walls | Nothing at present (BrisPulse until 26 Nov 2026) |
 
 Rules:
 
 1. **Geometry is authored per project, not derived from `status.tone`.** The tones don't map cleanly.
-   `eventnow.md` is tone `blue` ("Course Project · Solo Build") but it's live and deployed. ParkEase is
-   also `blue`, and it's a Figma prototype. The test for every object is that it must never look more
+   `eventnow.md` is tone `blue` ("Course Project · Solo Build") but it's live and deployed. JourneyMate
+   is also `blue`, and it's a prototype. The test for every object is that it must never look more
    built than its status label says.
 2. **Print `status.label` on every project card, verbatim**, read from the markdown. Geometry can be
    misread. A sentence can't.
@@ -370,11 +370,11 @@ From Taipei the same button reads **Back to Brisbane**, and it also stays on scr
 > GTFS-Realtime stack is proposed, not built.
 > → Read the case study
 
-> **ParkEase** · Interactive Prototype
-> 86% of the drivers we surveyed at UQ St Lucia and Toowong reported high frustration finding a park.
-> Four weeks, three designers: I ran the heuristic evaluation and the usability testing, and designed
-> the interface. It's a Figma prototype — clickable, but nothing is wired to a sensor.
-> → Open the prototype
+> **BrisPark** · Live · Deployed
+> Is it worth driving into Brisbane, or is the train the better deal? I took a Figma prototype three of
+> us designed and rebuilt it as a live site that prices parking, park & ride and public transport for
+> the same trip. It works from the council's forecast, so it can't tell you which bays are empty.
+> → Compare a trip
 
 > **JourneyMate** · Interactive Prototype
 > Travel planning is spread across five or more apps. JourneyMate puts it in one, with a token

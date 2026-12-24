@@ -44,7 +44,7 @@ const ALL_OBJECTS: WorldObject[] = [
     // 6 · Open-source shed
     { id: "eco-router", x: -26, z: 7.2, w: 9.8, d: 8.4, h: 5 },
     // 7 · Prototype park
-    { id: "parkease", x: -25, z: 24.5, w: 2.2, d: 2.2, h: 2.6 },
+    { id: "brispark", x: -25, z: 24.5, w: 2.2, d: 2.2, h: 2.6 },
     { id: "journeymate", x: -20, z: 24.5, w: 2.2, d: 2.2, h: 2.6 },
     // 8 · Club Velvet: the club, with its queue and bouncer out front (the hit area covers the plaza)
     { id: "club-velvet", x: -16, z: 42.3, w: 14, d: 11.2, h: 6 },
@@ -75,7 +75,7 @@ export const TOUR: string[] = [
     "formosa-bauhaus",
     "skyveil",
     "eco-router",
-    "parkease",
+    "brispark",
     "club-velvet",
     "seoul-garden",
     "dw-steakhouse",
