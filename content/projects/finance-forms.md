@@ -1,6 +1,6 @@
 ---
 title: Finance Forms Automation
-category: Business
+category: Business Automation
 order: 2
 img: null
 # Government project — no public screenshot. Renders the blurred "Under NDA" placeholder

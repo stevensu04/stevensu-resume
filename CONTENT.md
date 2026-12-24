@@ -238,7 +238,7 @@ world:
 `category` is free text and the filter bar is **built from whatever categories exist**. Add a project
 with `category: Data & AI` and a "Data & AI" filter button appears automatically.
 
-Current: `Full-Stack`, `Business`, `Product & Research`.
+Current: `Full-Stack`, `Business Automation`, `Product & Research`.
 
 Spelling matters — `Full-Stack` and `Full Stack` become two different filters.
 
