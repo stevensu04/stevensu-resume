@@ -75,9 +75,9 @@ default view looks from the south-east.
    │ Taipei 101     │    │ ════════════ north street ═══════════════════ │
    │ (not walkable) │    │  6 Open-source  5 Skyveil        4 Shopfront  │
    │          ║     │    │    shed           museum                      │
-   │          ║     │    │  7 Prototype    Gallery         11 Transit    │
-   │        runway  │    │    park                            control    │
-   │          ║     │    │  8 Club Velvet  9 Seoul Garden     centre     │
+   │          ║     │    │  7 Prototype    Gallery     11 Park and ride  │
+   │        runway  │    │    park                      12 Transit       │
+   │          ║     │    │  8 Club Velvet  9 Seoul Garden  control centre│
    │ 1 E.SUN and    │    │                10 D.W. Steakhouse  → Exit     │
    │   StarLens     │    │ ════════════ night street ═══════════════════ │
    └────────────────┘    └──────────────────────╥────────────────────────┘
@@ -91,7 +91,7 @@ default view looks from the south-east.
 ```
 
 - **Eight content zones** count towards the explorer counter (seven until 26 Nov 2026, when zone 8 was added on the night street below the back row). There are
-  **eleven** now. The Gallery, the airport and the exit are facilities, not zones: they have no number and
+  **twelve** now (eleven until BrisPark's building, 24 Dec 2026). The Gallery, the airport and the exit are facilities, not zones: they have no number and
   don't count.
 - **Scale:** Steven is rigged at 1.72 m. At about 2.2 m/s, the whole route takes 70–90 seconds at
   an easy pace.
@@ -111,8 +111,11 @@ default view looks from the south-east.
 | 4 | Shopfront | Formosa Bauhaus · "one more thing" (on a fitting mirror) | `formosa-bauhaus.md`, **new** |
 | 5 | Skyveil museum and theatre | Veilcore arcade cabinet | `/about` (no project file yet; see §8) |
 | 6 | Open-source shed | Eco Router | `eco-router.md` |
-| 7 | Prototype park | BrisPark plinth (ParkEase until 24 Dec 2026) · JourneyMate plinth | `brispark.md`, `journeymate.md` |
+| 7 | Prototype park | JourneyMate plinth | `journeymate.md` |
 | 8 | Club Velvet | The club, with its bouncer and queue out front | `club-velvet.md` |
+| 9, 10 | Seoul Garden, D.W. Steakhouse | Two part-time jobs | `src/lib/world.ts` |
+| 11 | Park and ride (id `parkride`) | BrisPark | `brispark.md` |
+| 12 | Transit control centre (id `transit`; number 11 until 24 Dec 2026) | BrisPulse | `brispulse.md` |
 | — | Gallery | 7 photos | **new** |
 | — | Exit noticeboard | Positioning, availability, work rights, links | `src/lib/site.ts` |
 
@@ -128,11 +131,11 @@ geometry has to say the same thing the status badge says.
 
 | What exists | Geometry | Used for |
 | --- | --- | --- |
-| Shipped or live | Full building or stall, lit, door open | Eco Router, EventNow, Formosa Bauhaus, BrisPulse |
+| Shipped or live | Full building or stall, lit, door open | Eco Router, EventNow, Formosa Bauhaus, BrisPulse, BrisPark |
 | Shipped but confidential | Real building, **deliberately opaque**: shuttered, frosted, padlocked | StarLens, Finance Forms |
 | In progress | Scaffolding and a crane | Nothing at present (Formosa Bauhaus until 16 Nov 2026) |
 | Shipped and live, but a one-weekend build | Full building, lit, with the door held only by a rope; the people outside play the game's own rule (see §3, zone 8) | Club Velvet |
-| Interactive prototype | **Scale model on a plinth**, not a building | JourneyMate. Also BrisPark: live since 24 Dec 2026, but still on ParkEase's plinth, which shows less than its status says, never more |
+| Interactive prototype | **Scale model on a plinth**, not a building | JourneyMate (and ParkEase, BrisPark's prototype, until 24 Dec 2026) |
 | Concept | Blueprint table with a translucent wireframe and no walls | Nothing at present (BrisPulse until 26 Nov 2026) |
 
 Rules:
@@ -153,7 +156,7 @@ Rules:
    modelled as itself.
 5. **If BrisPulse's walking skeleton ships** (`PLAN.md` §5), it moves from the blueprint table to a
    building. That move is the reward for doing the real work. **Done 26 Nov 2026:** BrisPulse is live,
-   so it has a building (zone 9).
+   so it has a building (now zone 12). **And 24 Dec 2026:** so is BrisPark, which had ParkEase's plinth (zone 11).
 
 ---
 
@@ -1549,3 +1552,30 @@ The layout changed: see §3 above and `WORLD2.md` §14. Entries before this one 
 on their date, with the river to the north and Taipei on its far bank. `SLAB`, `FAR_BANK`, `RIVER`,
 `WALKABLE`, `SOUTH_BANK`, `RIVERSIDE` and the pontoon in Explore are gone. The islands, the roads and the
 walkable ground are in `land.ts`, and the airport's clock is in `airport.ts`.
+
+### BrisPark's building, a park and ride (24 Dec 2026)
+
+BrisPark went live, so §4 rule 5 applies to it as it did to BrisPulse: Steven asked for a building of its own.
+
+- **Zone 11, *Park and ride* (`scene/ParkAndRide.tsx`)**, between the Gallery and BrisPulse's control centre: a
+  car park with two open floors, a bus at the kerb below, and a plum stair tower with the lit door. The three
+  signs up the tower are the three ways BrisPark compares (drive; drive, then ride; ride all the way). They light
+  up in turn, none for longer than another. Under reduced motion all three stay alike.
+- **What it leaves out, on purpose** (§4 rule 3): BrisPark works from the council's forecast, so there is no
+  "spaces left" board, no light over a bay, and no price. Which bays have a car in them means nothing.
+- **A road of its own** (`DRIVEWAY` in `placements.ts`) from the car park to the ring road, north of the control
+  centre. Nothing is planted on it. It is scenery: no traffic turns in.
+- **BrisPulse is 12 now**, so the tour still reads in order and its last step, 12 → exit, is still a short one.
+  The tour has 14 steps: the park's is JourneyMate, whose plinth moved to (−24.5, 24.5), clear of the tree.
+- **The footpath** that ended at the control centre's corner ends a little further south, and a short one leads to
+  the tower's door, with a lamp beside it. The zone's plants went, as they do by themselves (Vegetation.tsx).
+- **Draw calls:** one, for every sign together: they share one canvas. The model joins the static batch, and what
+  lights up after dark uses `atNight`.
+- **Measured** (production build, before → after): scene JS 343.1 → 345.6 kB, draw calls 89 / 97 → **90 / 98** (day /
+  night, limit 100), triangles 141,125 / 144,651 → **141,679 / 145,207** (limit 150,000), about 60 frames a second on
+  this Mac. The bus check and the air check pass. Every stop's name clears the controls at 390 × 844, 1024 × 768
+  and 1280 × 800. **At 360 px wide it doesn't, at any stop:** the buttons at the top wrap onto a second row there,
+  and `CLEAR.tall` in `CameraRig.tsx` doesn't allow for it.
+- **Copy (25 Dec 2026):** the intro ends "A few of these aren't on my CV yet." It said "Everything here is on my
+  CV except those two", but BrisPulse, JourneyMate and EventNow aren't on the CV either, and now BrisPark isn't.
+- **Not tested:** a real phone, and Safari.

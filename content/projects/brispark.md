@@ -133,7 +133,7 @@ mediaCredit: >-
 
 # The project's card in /world (WORLD.md §7, §8). Title, status and URLs come from the fields above.
 world:
-  zone: park
+  zone: parkride
   link: demo
   linkLabel: Compare a trip
   card: |

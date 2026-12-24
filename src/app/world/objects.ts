@@ -44,14 +44,15 @@ const ALL_OBJECTS: WorldObject[] = [
     // 6 · Open-source shed
     { id: "eco-router", x: -26, z: 7.2, w: 9.8, d: 8.4, h: 5 },
     // 7 · Prototype park
-    { id: "brispark", x: -25, z: 24.5, w: 2.2, d: 2.2, h: 2.6 },
-    { id: "journeymate", x: -20, z: 24.5, w: 2.2, d: 2.2, h: 2.6 },
+    { id: "journeymate", x: -24.5, z: 24.5, w: 2.2, d: 2.2, h: 2.6 },
     // 8 · Club Velvet: the club, with its queue and bouncer out front (the hit area covers the plaza)
     { id: "club-velvet", x: -16, z: 42.3, w: 14, d: 11.2, h: 6 },
-    // 10, 11 · Two part-time jobs: the restaurants' fronts, with the cart and bench out front
+    // 9, 10 · Two part-time jobs: the restaurants' fronts, with the cart and bench out front
     { id: "seoul-garden", x: 2.5, z: 41.9, w: 11.6, d: 8, h: 4.8 },
     { id: "dw-steakhouse", x: 13.5, z: 41.9, w: 8.2, d: 8, h: 4.8 },
-    // 9 · BrisPulse: the transit control centre (live, so a whole building, door open)
+    // 11 · BrisPark: the park and ride (live, so a whole building). He stands at the tower's door, not in the road.
+    { id: "brispark", x: 21, z: 24.2, w: 9.6, d: 10.6, h: 8.4, stand: [17.65, 28.6] },
+    // 12 · BrisPulse: the transit control centre (live, so a whole building, door open)
     { id: "brispulse", x: 34, z: 31.2, w: 9.8, d: 8.8, h: 7.6 },
     // Facilities
     { id: "gallery", x: 0, z: 23.5, w: 12.4, d: 8, h: 7.4 },
@@ -75,12 +76,13 @@ export const TOUR: string[] = [
     "formosa-bauhaus",
     "skyveil",
     "eco-router",
-    "brispark",
+    "journeymate",
     "club-velvet",
     "seoul-garden",
     "dw-steakhouse",
+    "brispark",
     "brispulse",
-    // Not the Gallery (WORLD2.md §13, decision G2): from 11 it would fly to the middle and back to the
+    // Not the Gallery (WORLD2.md §13, decision G2): from 12 it would fly to the middle and back to the
     // exit. It has its label in Global view, and Explore walks in.
     "exit",
 ];

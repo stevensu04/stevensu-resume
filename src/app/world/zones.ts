@@ -4,7 +4,7 @@
  * the street, then 7 at the back, and 8 on the night street beyond them (added 26 Nov 2026,
  * which took the slab from 80 × 64 m to 80 × 88 m, +37.5%). The slab later grew again, to 96 m wide
  * for the ring road's connectors. The exit noticeboard moved from the back row to the block's south-west
- * corner on 27 Nov 2026, then on 18 Dec 2026 to the lawn in front of the transit control centre (11),
+ * corner on 27 Nov 2026, then on 18 Dec 2026 to the lawn in front of the transit control centre (now 12),
  * next to the tour's last stop. On 22 Dec 2026 stop 1 left the riverbank for Taipei, its own island to the
  * west, and an airport opened on a new island to the south (WORLD2.md §14; the land itself is `land.ts`).
  *
@@ -16,7 +16,7 @@ import { ESUN, STARLENS } from "./land";
 
 export type Zone = {
     id: string;
-    /** 1–11 for content zones; null for the airport, the Gallery and the exit, which are facilities (§3). */
+    /** 1–12 for content zones; null for the airport, the Gallery and the exit, which are facilities (§3). */
     number: number | null;
     name: string;
     /** Centre of the footprint, its size, and height. Metres. */
@@ -45,11 +45,13 @@ export const ZONES: Zone[] = [
     // Zones 9 and 10 are two part-time restaurant jobs, in the night street's row beside Club Velvet.
     { id: "seoul", number: 9, name: "Seoul Garden", x: 2.5, z: 41.9, w: 12, d: 8.8, h: 5 },
     { id: "dw", number: 10, name: "D.W. Steakhouse", x: 13.5, z: 41.9, w: 9, d: 8.8, h: 5 },
-    // Zone 11 is BrisPulse's own building, east of the gallery and exit, once it was live rather than a concept.
-    // Numbered last so the tour reads 1 to 11 in order: the night street's row first, then the east side.
-    { id: "transit", number: 11, name: "Transit control centre", x: 34, z: 31.2, w: 11.4, d: 9.6, h: 10.5 },
+    // Zones 11 and 12 are BrisPark's and BrisPulse's own buildings, side by side east of the gallery, once each
+    // was live rather than a prototype. Numbered last so the tour reads 1 to 12 in order: the night street's row
+    // first, then the east side. (BrisPulse was 11 until BrisPark moved in on the way to it, 24 Dec 2026.)
+    { id: "parkride", number: 11, name: "Park and ride", x: 21, z: 24.3, w: 10.4, d: 11, h: 8.6 },
+    { id: "transit", number: 12, name: "Transit control centre", x: 34, z: 31.2, w: 11.4, d: 9.6, h: 10.5 },
     { id: "gallery", number: null, name: "Gallery", x: 0, z: 24, w: 14, d: 9, h: 9 },
-    // In front of the transit control centre, so the tour's last step from 11 is a short one (moved
+    // In front of the transit control centre, so the tour's last step from 12 is a short one (moved
     // 18 Dec 2026; it stood on the block's south-west corner, across the island, from 27 Nov).
     { id: "exit", number: null, name: "Exit noticeboard", x: 31, z: 43.5, w: 8, d: 4, h: 4 },
 ];

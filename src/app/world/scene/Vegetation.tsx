@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { onAirfield } from "../airport";
 import { BEACH, BRIDGE, BRISBANE, FERRY, FOOTPATH, LETTERS, LOOP_ISLAND, LOOP_ROAD, SOUTH_ISLAND, STAR, TAIPEI, WALK, WATER_LEVEL, WHEEL, placeOf, type GroundRect, type Outline } from "../land";
 import { OBJECTS } from "../objects";
-import { PLACEMENTS, SKYLINE, TAIPEI_101 } from "../placements";
+import { DRIVEWAY, PLACEMENTS, SKYLINE, TAIPEI_101 } from "../placements";
 import { RING, ZONES } from "../zones";
 import { distanceToPaths } from "./Ground";
 import { shorePoints } from "./Island";
@@ -54,14 +54,15 @@ function sdRoundBox(x: number, z: number, o: Outline): number {
     return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - o.r;
 }
 
-/** On the ring road, or on the loop past the bridge (the ground inside the loop is free), give or take m. */
+/** On the ring road, on the park and ride's road, or on the loop past the bridge (the ground inside the loop is free), give or take m. */
 const onRoad = (x: number, z: number, m: number) => {
     const within = (r: GroundRect, d: number) => x > r.minX - d && x < r.maxX + d && z > r.minZ - d && z < r.maxZ + d;
     return (
         (Math.abs(z - RING.north) < 4 + m && Math.abs(x) < RING.east + 4 + m) ||
         (Math.abs(z - RING.south) < 4 + m && Math.abs(x) < RING.east + 4 + m) ||
         ((Math.abs(x - RING.west) < 4 + m || Math.abs(x - RING.east) < 4 + m) && z > RING.north - 4 - m && z < RING.south + 4 + m) ||
-        (within(LOOP_ROAD, FOOTPATH + m) && !within(LOOP_ISLAND, -m))
+        (within(LOOP_ROAD, FOOTPATH + m) && !within(LOOP_ISLAND, -m)) ||
+        within(DRIVEWAY, m)
     );
 };
 

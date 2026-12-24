@@ -18,9 +18,10 @@ THE THREE RULES THIS FILE EXISTS TO ENFORCE (scripts/check-cv.mjs re-checks them
      relocate to the Sunshine Coast") are kept outside this repo and must never
      be copied over public/StevenSu_Resume.pdf.
 
-  2. Every /world stop is on it. WorldShell tells visitors "Everything you'll find
-     here is also on my CV", so Skyveil Studio (station 6), the E.SUN 10% wait-time
-     number (station 1) and Club Velvet (station 8, added 26 Nov 2026) must all stay. Skyveil Studio appears. /world station 6 (src/lib/world.ts) and /about both
+  2. These /world stops stay on it: Skyveil Studio (station 6), the E.SUN 10% wait-time
+     number (station 1) and Club Velvet (station 8, added 26 Nov 2026). Not every stop
+     is: WorldShell tells visitors "A few of these aren't on my CV yet" (since 25 Dec
+     2026; before that it said everything was). Skyveil Studio appears. /world station 6 (src/lib/world.ts) and /about both
      present it as a current role, so a CV without it contradicts the site.
 
   3. /Title and /Author are set. The old PDF had both as "(anonymous)", which is

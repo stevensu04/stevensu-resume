@@ -11,7 +11,7 @@ import { ZONES } from "../zones";
  */
 export type Location = {
     id: string;
-    /** 1–11 for content zones; null for facilities (the exit board, the gallery). */
+    /** 1–12 for content zones; null for facilities (the exit board, the gallery). */
     number: number | null;
     name: string;
     /** Card ids here, in route order. */

@@ -7,7 +7,7 @@ import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
- * 9 · BrisPulse's building (WORLD.md §3, §4): a transit control centre. BrisPulse is a live dashboard
+ * 12 · BrisPulse's building (WORLD.md §3, §4): a transit control centre. BrisPulse is a live dashboard
  * of South East Queensland public transport, built and deployed (status "Live · Deployed"), so it is
  * a whole building with its door open and lit. It used to be a blueprint table in the prototype park
  * while it was a concept; §4 rule 5 promised it a building once the real work shipped, and it has.

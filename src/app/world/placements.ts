@@ -1,6 +1,6 @@
 import { GALLERY_SOLIDS } from "./gallery";
 import { TERMINAL, TOWER } from "./airport";
-import { BEACH, BEACH_LAMPS, ESUN, LETTERS, STAR, STARLENS, STOPS, WHEEL } from "./land";
+import { BEACH, BEACH_LAMPS, ESUN, LETTERS, STAR, STARLENS, STOPS, WHEEL, type GroundRect } from "./land";
 
 /**
  * What stands on the block: every Kenney model placement and every hand-made obstacle, in metres
@@ -101,9 +101,12 @@ export const PLACEMENTS: Placement[] = [
     { model: "tree-small", x: 9, z: 20, solid: true },
     // The gallery's lamp: front right, opposite the sculpture, its arm towards the door.
     { model: "light-square", x: 4.6, z: 29.4, rot: 2 },
-    // Lit the exit noticeboard until it moved to the block's south-west corner (27 Nov 2026); it
-    // stays for the path between the shopfront and the control centre.
+    // Lit the exit noticeboard until it moved to the block's south-west corner (27 Nov 2026); it now
+    // stands beside the park and ride's road.
     { model: "light-curved", x: 31, z: 22.5, rot: 3, solid: false },
+
+    // The park and ride's lamp, by the path to its door.
+    { model: "light-square", x: 15.9, z: 29.6, rot: 2 },
 
     // 8 · Club Velvet is hand-made (ClubVelvet.tsx). Its neighbours on the night street are plain
     // Kenney buildings: scenery, with no card and no zone, so they stay in full colour (§4: only
@@ -162,6 +165,12 @@ export const SKYLINE: Placement[] = (
  */
 export const RACQUET = { x: 16.5, z: -12.6 };
 
+/**
+ * The road from BrisPark's park and ride (ParkAndRide.tsx) out to the ring road, north of BrisPulse's
+ * control centre. Nothing is planted on it (Vegetation.tsx).
+ */
+export const DRIVEWAY: GroundRect = { minX: 28.7, maxX: 40, minZ: 23.1, maxZ: 26.3 };
+
 /** Hand-made solids (metres, XZ footprint), so Steven walks round them. Built in Props.tsx. */
 export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 26.25, z: 7.5, w: 13.6, d: 7.2 }, // the Formosa Bauhaus shopfront (Formosa.tsx)
@@ -187,8 +196,7 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 0, z: 7, w: 11.8, d: 8.4 }, // Skyveil's museum and theatre (SkyveilMuseum.tsx)
     { x: -4.1, z: 12.6, w: 1.2, d: 1 }, // its two archery targets
     { x: -2.1, z: 13.3, w: 1.2, d: 1 },
-    { x: -25, z: 24.5, w: 2, d: 2 }, // BrisPark plinth
-    { x: -20, z: 24.5, w: 2, d: 2 }, // JourneyMate plinth
+    { x: -24.5, z: 24.5, w: 2, d: 2 }, // JourneyMate plinth
     { x: 31, z: 42.5, w: 4.4, d: 0.6 }, // exit noticeboard, in front of the transit control centre
     // The gallery: one block while it's shut, its walls and bench once it opens (gallery.ts).
     ...GALLERY_SOLIDS,
@@ -199,6 +207,9 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 13.47, z: -19.5, w: 0.9, d: 0.9 },
     { x: 15.6, z: -12, w: 0.4, d: 10.2 }, // tennis fence, and its return
     { x: 17.3, z: -17, w: 3.6, d: 0.4 },
+    { x: 20.95, z: 22.9, w: 9.3, d: 7.8 }, // BrisPark's park and ride (ParkAndRide.tsx)
+    { x: 22.5, z: 28.4, w: 5.5, d: 2 }, // the bus at its kerb
+    { x: 26.15, z: 23, w: 0.4, d: 3.7 }, // and its two barriers
     { x: 34, z: 31.2, w: 9.8, d: 8.8 }, // BrisPulse's control centre (ControlCentre.tsx)
     { x: 32.2, z: 36.6, w: 0.7, d: 0.5 }, // and its information pillar
     { x: -14, z: -9.3, w: 3.2, d: 1.2 }, // bus stop, eastbound (Transit.tsx)

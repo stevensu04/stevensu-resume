@@ -72,10 +72,9 @@ const STATIC_BOXES: BoxSpec[] = [
     ...noticeboard(4.5, -10.6),
     // 5 · The arcade cabinet's body (the screen flickers, below).
     box([ARCADE.x, 0.9, ARCADE.z], [0.9, 1.8, 0.8], PALETTE.slate),
-    // 7 · The park: grass and two plinths (their models are in Landmarks.tsx).
+    // 7 · The park: grass and a plinth (its model is in Landmarks.tsx).
     box([-22.5, 0.04, 24], [13, 0.08, 10], PALETTE.green),
-    box([-25, 0.55, 24.5], [2, 1.1, 2], PALETTE.white),
-    box([-20, 0.55, 24.5], [2, 1.1, 2], PALETTE.white),
+    box([-24.5, 0.55, 24.5], [2, 1.1, 2], PALETTE.white),
     // The exit noticeboard, in front of the transit control centre (moved 18 Dec 2026).
     ...noticeboard(31, 42.5, true),
 ];

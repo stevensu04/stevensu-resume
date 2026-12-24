@@ -6,7 +6,7 @@ import { mergeParts, paint } from "./shading";
 import { withWorldShader } from "./worldShader";
 
 /**
- * 10 and 11 · Two part-time jobs in Brisbane (WORLD.md §3), added on 26 Nov 2026 at Steven's request,
+ * 9 and 10 · Two part-time jobs in Brisbane (WORLD.md §3), added on 26 Nov 2026 at Steven's request,
  * in place of three plain Kenney buildings on the night street. They aren't on his CV, which is why
  * they have a stop here. Each is modelled on an exterior photograph Steven supplied, as the shopfront
  * of the restaurant, and carries its name in plain lettering only: no logos, no photographs (§4 rule 4).

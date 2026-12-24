@@ -41,10 +41,9 @@ import { ESUN, STARLENS } from "../land";
  *   flower either side, and two flags out front as they fly on campus: the Australian flag in the
  *   place of honour (the viewer's left) and the Aboriginal flag beside it, free to reproduce since
  *   2022. Both flags keep their full colours in an unexplored zone.
- * - **The prototype park (§4: models on plinths):** BrisPark's plinth is a model street with
- *   parking meters; JourneyMate's is a model bus stop under a map pin. (BrisPulse's blueprint
- *   table, traffic signal and podium stood here while it was a concept; it has a building now, see
- *   ControlCentre.tsx.)
+ * - **The prototype park (§4: models on plinths):** JourneyMate's is a model bus stop under a map
+ *   pin. (BrisPulse and BrisPark had a model here before they were live; each has a building now,
+ *   see ControlCentre.tsx and ParkAndRide.tsx.)
  * - **The tennis fence:** dark green chain-link where the racquet leans (the easter egg), so it
  *   reads as a court, not a building site.
  * - **Skyveil:** Olie the owl on the cornice over the museum's door, turning her head now and then.
@@ -68,8 +67,7 @@ export const JACARANDAS = [
     { x: 13.6, z: -19.5, s: 0.9 },
 ];
 const PLINTH_TOP = 1.1;
-const BRISPARK = { x: -25, z: 24.5 };
-const JOURNEYMATE = { x: -20, z: 24.5 };
+const JOURNEYMATE = { x: -24.5, z: 24.5 };
 export const TENNIS_FENCE = { x: 15.6, minZ: -17, maxZ: -7, returnTo: 19, h: 2.6 };
 const SKYVEIL_ROOF = OLIE_PERCH;
 export const SCULPTURE = { x: -4.6, z: 29.1 };
@@ -117,40 +115,6 @@ function solarPanels(): BufferGeometry[] {
 }
 
 /** A toy car on a plinth: body, cabin, dark glass. Faces +z. */
-function toyCar(x: number, y: number, z: number, color: string): BufferGeometry[] {
-    return [box(0.34, 0.14, 0.62, x, y + 0.1, z, color), box(0.3, 0.12, 0.34, x, y + 0.23, z - 0.02, color), box(0.31, 0.07, 0.3, x, y + 0.23, z - 0.02, "#2a3446")];
-}
-
-/**
- * BrisPark: model street parking, three bays taken and one free, with a parking meter at each. The meters
- * are all one colour: BrisPark knows prices and forecasts, never which bay is empty right now.
- */
-function brisPark(): BufferGeometry[] {
-    const { x, z } = BRISPARK;
-    const y = PLINTH_TOP;
-    const parts = [box(1.86, 0.04, 1.86, x, y + 0.02, z, "#5a5f6b")];
-    const bays = [-0.66, -0.22, 0.22, 0.66];
-    for (const dx of [-0.88, ...bays.map((b) => b + 0.22)]) parts.push(box(0.03, 0.01, 0.8, x + dx, y + 0.045, z - 0.3, "#ffffff"));
-    const cars = ["#d64545", "#e2b33c", PALETTE.accent, null];
-    bays.forEach((dx, i) => {
-        const car = cars[i];
-        if (car) parts.push(...toyCar(x + dx, y + 0.04, z - 0.3, car));
-        // The meter, in BrisPark's plum.
-        parts.push(box(0.04, 0.5, 0.04, x + dx, y + 0.29, z - 0.78, PALETTE.slate));
-        parts.push(box(0.12, 0.08, 0.08, x + dx, y + 0.56, z - 0.78, "#7a2e6e"));
-    });
-    // A blue "P" sign at the entrance, the letter in white boxes.
-    const sx = x + 0.6;
-    const sz = z + 0.55;
-    parts.push(box(0.05, 0.7, 0.05, sx, y + 0.35, sz, PALETTE.slate));
-    parts.push(box(0.42, 0.42, 0.04, sx, y + 0.9, sz, "#1f5fbf"));
-    parts.push(box(0.06, 0.28, 0.02, sx - 0.07, y + 0.9, sz + 0.03, "#ffffff"));
-    parts.push(box(0.14, 0.05, 0.02, sx, y + 1.02, sz + 0.03, "#ffffff"));
-    parts.push(box(0.14, 0.05, 0.02, sx, y + 0.9, sz + 0.03, "#ffffff"));
-    parts.push(box(0.05, 0.12, 0.02, sx + 0.07, y + 0.96, sz + 0.03, "#ffffff"));
-    return parts;
-}
-
 /** JourneyMate: a model street with a bus at the stop and a little shelter. The map pin floats above. */
 function journeyMate(): BufferGeometry[] {
     const { x, z } = JOURNEYMATE;
@@ -263,7 +227,6 @@ export default function Landmarks({ still }: { still: boolean }) {
                 ...flagpoles(),
                 ...tennisFence(),
                 ...fallenBlossom(),
-                ...brisPark(),
                 ...journeyMate(),
                 ...galleryShell(GALLERY_OPEN),
                 ...sculpture(),

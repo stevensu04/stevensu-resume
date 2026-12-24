@@ -59,7 +59,7 @@ function Poster({ loading = false, onTour, onEnter, onList }: { loading?: boolea
         <div className="relative h-[calc(100svh-5rem)] min-h-[480px] w-full overflow-hidden bg-[#eef1f5]">
             <Image
                 src={poster}
-                alt="Three small islands seen from above. Brisbane, in the middle: a university building, a government tower, a casino hotel, a two-shop storefront with a banyan tree, a museum with a theatre behind it, a data centre, a small park, a transit control centre with a dish on its roof, and a nightclub with a queue outside on a street of its own beside two restaurants. A steel bridge crosses the river to a second island with an airport, a city beach and a big wheel. Taipei is on a third, across the water to the west: a bank, a second office building, a runway and the skyline behind them."
+                alt="Three small islands seen from above. Brisbane, in the middle: a university building, a government tower, a casino hotel, a two-shop storefront with a banyan tree, a museum with a theatre behind it, a data centre, a small park, a car park with a plum tower and a bus at its kerb, a transit control centre with a dish on its roof, and a nightclub with a queue outside on a street of its own beside two restaurants. A steel bridge crosses the river to a second island with an airport, a city beach and a big wheel. Taipei is on a third, across the water to the west: a bank, a second office building, a runway and the skyline behind them."
                 fill
                 preload
                 sizes="100vw"
@@ -68,7 +68,7 @@ function Poster({ loading = false, onTour, onEnter, onList }: { loading?: boolea
             <div className="absolute inset-x-3 bottom-6 mx-auto max-w-sm rounded-2xl bg-white/95 p-6 shadow-lg ring-1 ring-black/5 lg:inset-x-auto lg:bottom-auto lg:left-10 lg:top-10 lg:max-w-xs xl:max-w-sm">
                 <h1 className="text-lg font-bold text-gray-900">Walk around my career</h1>
                 <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                    Eleven stops, from a bank in Taipei to a 3D storefront, a live transit dashboard and a nightclub queue in Brisbane, plus two part-time jobs. Everything here is on my CV except those two.
+                    Twelve stops, from a bank in Taipei to a 3D storefront, a live transit dashboard and a nightclub queue in Brisbane, plus two part-time jobs. A few of these aren&apos;t on my CV yet.
                 </p>
                 {loading ? (
                     <p role="status" className="mt-5 text-sm font-medium text-gray-500">

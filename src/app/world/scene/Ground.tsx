@@ -21,8 +21,8 @@ export const PATH_Y = 0.03;
 export const PATHS: FootPath[] = [
     // Between the middle row (shed, museum, shopfront) and the back row (park, gallery, exit).
     { width: 1.8, points: [[-39.8, 16.6], [-31, 16.8], [-22, 17.4], [-13, 16.9], [-4, 16.4], [6, 16.8], [16, 17.3], [26, 16.9], [34, 16.5], [39.8, 16.6]] },
-    // Between the back row and the night street, ending at the transit centre's corner.
-    { width: 1.6, points: [[-39.8, 32.6], [-31, 32.2], [-20, 31.6], [-8, 32.2], [4, 32.8], [14, 32.2], [21, 31.4], [25.5, 29.6]] },
+    // Between the back row and the night street, past the park and ride to the transit centre.
+    { width: 1.6, points: [[-39.8, 32.6], [-31, 32.2], [-20, 31.6], [-8, 32.2], [4, 32.8], [14, 32.2], [21, 31.5], [27, 31.4]] },
     // Spurs to the north street, through the gaps either side of the museum.
     { width: 1.3, points: [[-13.2, 16.9], [-13.8, 11], [-13.2, 5], [-13.6, 0.2]] },
     { width: 1.3, points: [[12.6, 17], [13.2, 11], [12.8, 5], [13.2, 0.2]] },
@@ -31,6 +31,8 @@ export const PATHS: FootPath[] = [
     { width: 1.3, points: [[14.4, 17.2], [15, 22], [14.2, 27.5], [14.6, 32.3]] },
     // Down to the night street past D.W. Steakhouse.
     { width: 1.3, points: [[21, 31.5], [21.4, 37], [20.8, 42], [21.2, 47.8]] },
+    // To the park and ride's door.
+    { width: 1.3, points: [[17.65, 27.3], [17.7, 29.4], [17.3, 31.8]] },
     // The southern island: from the bus loop round the beach, past the letters, to the Wheel's plaza.
     { width: 1.8, points: [[-3.4, 107], [-6.2, 110.6], [-7.8, 115], [-7.8, 122], [-9.6, 126.3], [-14, 127.8], [-22, 128], [-29, 127.8], [-32.6, 125.4], [-33, 120], [-33.4, 113], [-35.6, 107.2]] },
     // Taipei: along the front of the two buildings.

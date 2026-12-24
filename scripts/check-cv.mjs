@@ -8,8 +8,8 @@
  *
  * Rules checked (see the docstring at the top of scripts/build-cv.py):
  *   1. No named employer, programme or location target; no street address or phone number.
- *   2. Skyveil Studio, the E.SUN 10% number and Club Velvet are on it (both are /world stops, and the site
- *      says everything there is also on the CV).
+ *   2. Skyveil Studio, the E.SUN 10% number and Club Velvet are on it (all three are in /world, and a CV
+ *      without them would contradict the site).
  *   3. /Title and /Author are set.
  *   Plus the contracts the docstring calls out:
  *   - The work-rights line matches site.workRights word for word.
