@@ -1,4 +1,4 @@
-import { FaExternalLinkAlt, FaGithub, FaCode, FaLightbulb, FaChartLine } from "react-icons/fa";
+import { FaExternalLinkAlt, FaGithub, FaCode, FaLightbulb, FaChartLine, FaCrown } from "react-icons/fa";
 import { toneClasses, type Project, type ProjectCallout } from "@/lib/project-schema";
 
 /**
@@ -9,7 +9,10 @@ import { toneClasses, type Project, type ProjectCallout } from "@/lib/project-sc
 
 export function StatusBadge({ status, className = "" }: { status: NonNullable<Project["status"]>; className?: string }) {
     return (
-        <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider shadow-sm ${toneClasses[status.tone].badge} ${className}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider shadow-sm ${toneClasses[status.tone].badge} ${className}`}>
+            {/* An inline icon, not an emoji: it inherits the badge's colour and baseline, where a
+                colour emoji sits off-centre in 10px uppercase type and renders differently per OS. */}
+            {status.icon === "award" && <FaCrown className="shrink-0 text-[11px]" aria-hidden="true" />}
             {status.label}
         </span>
     );

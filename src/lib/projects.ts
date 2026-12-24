@@ -15,6 +15,7 @@ import matter from "gray-matter";
 import {
     TONES,
     WORLD_LINKS,
+    STATUS_ICONS,
     WORLD_ZONES,
     type Project,
     type GuideStep,
@@ -26,6 +27,7 @@ import {
     type ProjectGalleryItem,
     type ProjectMeta,
     type ProjectVideo,
+    type StatusIcon,
     type Tone,
 } from "./project-schema";
 
@@ -267,7 +269,14 @@ function parseProject(file: string, data: Raw): Project {
         if (typeof s?.label !== "string") {
             throw new ContentError(file, `"status.label" must be a string`);
         }
-        status = { label: s.label, tone: requireTone(file, s.tone, `status.tone`) };
+        let icon: StatusIcon | undefined;
+        if (s.icon !== undefined) {
+            if (typeof s.icon !== "string" || !(STATUS_ICONS as readonly string[]).includes(s.icon)) {
+                throw new ContentError(file, `"status.icon" must be one of: ${STATUS_ICONS.join(", ")}`);
+            }
+            icon = s.icon as StatusIcon;
+        }
+        status = { label: s.label, tone: requireTone(file, s.tone, `status.tone`), icon };
     }
 
     const order = data.order === undefined ? 999 : Number(data.order);

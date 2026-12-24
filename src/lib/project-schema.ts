@@ -8,6 +8,14 @@
 export const TONES = ["blue", "purple", "green", "amber"] as const;
 export type Tone = (typeof TONES)[number];
 
+/**
+ * Optional glyph on a status badge. Deliberately a tiny closed set: a badge is three words of
+ * uppercase 10px type, and an icon there has to earn its place. `award` is for a judged prize,
+ * never for self-assessed status.
+ */
+export const STATUS_ICONS = ["award"] as const;
+export type StatusIcon = (typeof STATUS_ICONS)[number];
+
 export interface ProjectMeta {
     label: string;
     value: string;
@@ -145,7 +153,7 @@ export interface Project {
     tech: string[];
     featured?: boolean;
     /** Honest one-word maturity signal, shown on the card. */
-    status?: { label: string; tone: Tone };
+    status?: { label: string; tone: Tone; icon?: StatusIcon };
     /** Live, working URL. Omit rather than guess — a 404 is worse than no link. */
     demo?: string;
     repo?: string;

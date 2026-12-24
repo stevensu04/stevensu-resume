@@ -27,8 +27,14 @@ tech:
 # Engineering & Computer Science · Smart Tech Award · Partnered by Optiver"). Optiver partnered
 # the award; it isn't named on the certificate, so never write "Optiver Award" or imply a job link.
 status:
-  label: Winner · Smart Tech Award · UQ Illuminate 2026
-  tone: green
+  # Short on purpose: the badge is 10px uppercase type over the card image, and the full award
+  # name wrapped it onto two lines, 303px wide inside a 319px card. The whole name, the school and
+  # the partner live in the `Recognition` meta below.
+  label: Winner · UQ Illuminate 2026
+  # Amber is reserved for a judged prize — the only amber badge on the site, so it does not read
+  # as just another deploy status in the same green as "Live" and "Shipped in Production".
+  tone: amber
+  icon: award
 
 # Repo is private to the course org (Studio3Build-2026s2) and has six authors — no public link.
 # `demo` is the team's lightweight public deployment (live 30 Nov 2026, HTTPS, own domain; it

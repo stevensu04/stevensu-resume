@@ -88,7 +88,21 @@ status:
   tone: green
 ```
 
-`tone` is one of `blue`, `purple`, `green`, `amber`.
+`tone` is one of `blue`, `purple`, `green`, `amber`. On a status badge the colour carries a fixed
+meaning, so a reader can scan the grid without reading every label:
+
+| Tone | Means | Labels in use |
+| --- | --- | --- |
+| `green` | Real software, in use by someone | `Live · Deployed`, `Shipped in Production`, `Open Source · v0.1 on npm`, `Live on this site` |
+| `blue` | Prototype or coursework, not in production | `Interactive Prototype`, `Course Project · Solo Build` |
+| `purple` | Built inside a time-boxed event | `Built in 24h · Tanda Hackathon 2026` |
+| `amber` | A judged prize | `Winner · UQ Illuminate 2026` |
+
+Reuse an existing label wherever it is true, rather than inventing a near-synonym — two cards
+saying the same thing two ways reads as noise, not nuance.
+
+`icon: award` adds a crown glyph. It is the only icon available and it is for a prize awarded by
+other people, never for self-assessed status.
 
 ### `meta`
 
