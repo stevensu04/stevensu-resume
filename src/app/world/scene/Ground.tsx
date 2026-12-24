@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, MeshLambertMaterial, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { TRAIL, TRAIL_Y } from "../park";
 import { withWorldShader } from "./worldShader";
 
 /**
@@ -13,7 +14,13 @@ import { withWorldShader } from "./worldShader";
  *
  * One merged mesh, one draw call.
  */
-export type FootPath = { width: number; points: [number, number][] };
+export type FootPath = {
+    width: number;
+    points: [number, number][];
+    /** Its height, if it isn't on the grass, and its colours, if they aren't the usual tan: the middle, then the kerbs. */
+    y?: number;
+    colors?: [string, string];
+};
 
 /** Paths sit 3 cm above the grass (1.2 cm shimmered far off at eye level; WORLD2.md Phase 3). */
 export const PATH_Y = 0.03;
@@ -37,7 +44,12 @@ export const PATHS: FootPath[] = [
     { width: 1.8, points: [[-3.4, 107], [-6.2, 110.6], [-7.8, 115], [-7.8, 122], [-9.6, 126.3], [-14, 127.8], [-22, 128], [-29, 127.8], [-32.6, 125.4], [-33, 120], [-33.4, 113], [-35.6, 107.2]] },
     // Taipei: along the front of the two buildings.
     { width: 1.4, points: [[-108.8, 55.6], [-104, 55.9], [-99, 55.7], [-92.6, 55.8]] },
+    // Journey park's trail, in JourneyMate's paper colour (park.ts; the route line on it is JourneyPark.tsx's).
+    { width: 1.5, points: TRAIL, y: TRAIL_Y, colors: ["#f2eade", "#d7d0c6"] },
 ];
+
+/** How high path `i` lies: each a hair above the last, so two that cross don't fight. */
+export const pathHeight = (i: number) => PATHS[i].y ?? PATH_Y + i * 0.002;
 
 /** Distance from (x, z) to the nearest path's edge (negative on a path). */
 export function distanceToPaths(x: number, z: number): number {
@@ -60,7 +72,7 @@ const EDGE = "#cdb88c";
 
 export default function Ground() {
     const geometry = useMemo(() => {
-        const parts = PATHS.map((p, i) => ribbon(p, PATH_Y + i * 0.002));
+        const parts = PATHS.map((p, i) => ribbon(p, pathHeight(i)));
         const merged = mergeGeometries(parts);
         parts.forEach((g) => g.dispose());
         return merged;
@@ -70,13 +82,14 @@ export default function Ground() {
 }
 
 /** A flat strip along a smooth curve: a tan middle and a slightly darker kerb either side. */
-function ribbon({ width, points }: FootPath, y: number): BufferGeometry {
+function ribbon({ width, points, colors = [TAN, EDGE] }: FootPath, y: number): BufferGeometry {
     const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, y, z)), false, "centripetal");
-    const samples = Math.max(8, Math.ceil(curve.getLength() / 0.5));
+    // Every 0.75 m: on the tightest bend that is 3 cm off the true curve.
+    const samples = Math.max(8, Math.ceil(curve.getLength() / 0.75));
     const half = width / 2;
     const kerb = 0.14;
     const across = [-half, -half + kerb, half - kerb, half];
-    const tint = [EDGE, TAN, TAN, EDGE].map((c) => new Color(c));
+    const tint = [colors[1], colors[0], colors[0], colors[1]].map((c) => new Color(c));
     const pos: number[] = [];
     const col: number[] = [];
     for (let s = 0; s <= samples; s++) {

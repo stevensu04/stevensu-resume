@@ -9,6 +9,7 @@
 import { GALLERY_OPEN } from "./gallery";
 import { TERMINAL } from "./airport";
 import { ARRIVALS, ESUN, STARLENS } from "./land";
+import { PARK, PAVILION } from "./park";
 
 export type WorldObject = {
     /** The card id: a project slug, or a key in `src/lib/world.ts`. */
@@ -21,6 +22,8 @@ export type WorldObject = {
     h: number;
     /** Where Steven stands for it, if not just south of it. */
     stand?: [number, number];
+    /** Open ground that belongs to it (a park's lawn): a tap there opens it in Global view, and walks there in Explore. */
+    grounds?: { x: number; z: number; w: number; d: number };
 };
 
 const ALL_OBJECTS: WorldObject[] = [
@@ -43,8 +46,8 @@ const ALL_OBJECTS: WorldObject[] = [
     { id: "skyveil", x: 0, z: 7.4, w: 12, d: 9.6, h: 7.6 },
     // 6 · Open-source shed
     { id: "eco-router", x: -26, z: 7.2, w: 9.8, d: 8.4, h: 5 },
-    // 7 · Prototype park
-    { id: "journeymate", x: -24.5, z: 24.5, w: 2.2, d: 2.2, h: 2.6 },
+    // 7 · Journey park: its pavilion, where the trip starts, with the lawn round it
+    { id: "journeymate", x: PAVILION.x, z: PAVILION.z, w: PAVILION.w + 0.9, d: PAVILION.d + 0.9, h: 4.8, grounds: PARK },
     // 8 · Club Velvet: the club, with its queue and bouncer out front (the hit area covers the plaza)
     { id: "club-velvet", x: -16, z: 42.3, w: 14, d: 11.2, h: 6 },
     // 9, 10 · Two part-time jobs: the restaurants' fronts, with the cart and bench out front

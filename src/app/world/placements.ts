@@ -1,5 +1,6 @@
 import { GALLERY_SOLIDS } from "./gallery";
 import { TERMINAL, TOWER } from "./airport";
+import { PARK_SOLIDS } from "./park";
 import { BEACH, BEACH_LAMPS, ESUN, LETTERS, STAR, STARLENS, STOPS, WHEEL, type GroundRect } from "./land";
 
 /**
@@ -87,14 +88,13 @@ export const PLACEMENTS: Placement[] = [
     { model: "tree-small", x: -33.5, z: 5, solid: true },
     { model: "tree-large", x: -18.5, z: 4.5, solid: true },
 
-    // 7 · Prototype park: trees around the plinths (the plinths themselves are Props).
-    { model: "tree-large", x: -28.6, z: 21, solid: true },
-    { model: "tree-small", x: -18.5, z: 27.5, solid: true },
-    { model: "tree-large", x: -29, z: 27.5, solid: true },
-    // The park's lamp, on its south-east corner by the back path rather than among the plinths, arm
-    // out over the grass (27 Nov 2026: every zone has at least one lamp; NightLife lights any lamp here).
-    { model: "light-square", x: -16.4, z: 30, rot: 3 },
-    // The models on the plinths (§4: a prototype is a model on a plinth) are hand-made: Landmarks.tsx.
+    // 7 · Journey park: trees at its edges, clear of the trail. The park itself is hand-made (JourneyPark.tsx).
+    { model: "tree-large", x: -31, z: 26.4, solid: true },
+    { model: "tree-small", x: -23.9, z: 19.9, solid: true },
+    { model: "tree-large", x: -15.4, z: 19.8, solid: true },
+    // The park's lamp, on its south-east corner by the back path, arm out over the grass (27 Nov 2026:
+    // every zone has at least one lamp; NightLife lights any lamp here).
+    { model: "light-square", x: -14.9, z: 29.8, rot: 3 },
 
     // The gallery. It is hand-made (Landmarks.tsx).
     { model: "tree-small", x: -9, z: 20, solid: true },
@@ -196,7 +196,7 @@ export const PROP_SOLIDS: { x: number; z: number; w: number; d: number }[] = [
     { x: 0, z: 7, w: 11.8, d: 8.4 }, // Skyveil's museum and theatre (SkyveilMuseum.tsx)
     { x: -4.1, z: 12.6, w: 1.2, d: 1 }, // its two archery targets
     { x: -2.1, z: 13.3, w: 1.2, d: 1 },
-    { x: -24.5, z: 24.5, w: 2, d: 2 }, // JourneyMate plinth
+    ...PARK_SOLIDS, // Journey park: the pavilion's posts, the frame, the pond, the picnic table and the pins
     { x: 31, z: 42.5, w: 4.4, d: 0.6 }, // exit noticeboard, in front of the transit control centre
     // The gallery: one block while it's shut, its walls and bench once it opens (gallery.ts).
     ...GALLERY_SOLIDS,

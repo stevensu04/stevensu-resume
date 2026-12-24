@@ -8,6 +8,7 @@ import Formosa from "./Formosa";
 import ClubVelvet from "./ClubVelvet";
 import ControlCentre from "./ControlCentre";
 import ParkAndRide from "./ParkAndRide";
+import JourneyPark from "./JourneyPark";
 import SkyveilMuseum from "./SkyveilMuseum";
 import { DwSteakhouse, SeoulGarden } from "./Restaurants";
 import DataCentre from "./DataCentre";
@@ -133,6 +134,7 @@ export default function Stage({
             <GovTower night={night} still={still} />
             <DataCentre still={still} />
             <EsunBank />
+            <JourneyPark still={still} />
             <ParkAndRide still={still} />
             <ControlCentre still={still} />
             <SkyveilMuseum still={still} />

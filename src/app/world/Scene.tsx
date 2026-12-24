@@ -611,9 +611,11 @@ export default function Scene({
                         airRef={air}
                         night={night}
                         onGround={(x, z) => {
-                            closePanel();
                             endTour();
-                            // In Global view a click on the ground only closes the panel; in Explore he walks there.
+                            // In Global view a click on the ground only closes the panel, unless it's a park's; in Explore he walks there.
+                            const on = mode === "global" && OBJECTS.find(({ grounds: g }) => g && Math.abs(x - g.x) < g.w / 2 && Math.abs(z - g.z) < g.d / 2);
+                            if (on) return openCard(on.id);
+                            closePanel();
                             if (mode === "explore") walkTo(x, z);
                         }}
                         onObject={(object) => {

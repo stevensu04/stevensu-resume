@@ -75,7 +75,7 @@ default view looks from the south-east.
    │ Taipei 101     │    │ ════════════ north street ═══════════════════ │
    │ (not walkable) │    │  6 Open-source  5 Skyveil        4 Shopfront  │
    │          ║     │    │    shed           museum                      │
-   │          ║     │    │  7 Prototype    Gallery     11 Park and ride  │
+   │          ║     │    │  7 Journey      Gallery     11 Park and ride  │
    │        runway  │    │    park                      12 Transit       │
    │          ║     │    │  8 Club Velvet  9 Seoul Garden  control centre│
    │ 1 E.SUN and    │    │                10 D.W. Steakhouse  → Exit     │
@@ -111,7 +111,7 @@ default view looks from the south-east.
 | 4 | Shopfront | Formosa Bauhaus · "one more thing" (on a fitting mirror) | `formosa-bauhaus.md`, **new** |
 | 5 | Skyveil museum and theatre | Veilcore arcade cabinet | `/about` (no project file yet; see §8) |
 | 6 | Open-source shed | Eco Router | `eco-router.md` |
-| 7 | Prototype park | JourneyMate plinth | `journeymate.md` |
+| 7 | Journey park (*Prototype park* until 25 Dec 2026; the id is still `park`) | JourneyMate: the pavilion, with the lawn round it | `journeymate.md` |
 | 8 | Club Velvet | The club, with its bouncer and queue out front | `club-velvet.md` |
 | 9, 10 | Seoul Garden, D.W. Steakhouse | Two part-time jobs | `src/lib/world.ts` |
 | 11 | Park and ride (id `parkride`) | BrisPark | `brispark.md` |
@@ -135,7 +135,7 @@ geometry has to say the same thing the status badge says.
 | Shipped but confidential | Real building, **deliberately opaque**: shuttered, frosted, padlocked | StarLens, Finance Forms |
 | In progress | Scaffolding and a crane | Nothing at present (Formosa Bauhaus until 16 Nov 2026) |
 | Shipped and live, but a one-weekend build | Full building, lit, with the door held only by a rope; the people outside play the game's own rule (see §3, zone 8) | Club Velvet |
-| Interactive prototype | **Scale model on a plinth**, not a building | JourneyMate (and ParkEase, BrisPark's prototype, until 24 Dec 2026) |
+| Interactive prototype | **Never a building:** a scale model on a plinth, or open ground with nothing on it that has a door | JourneyMate, as a park since 25 Dec 2026 (a model on a plinth before that, as was ParkEase, BrisPark's prototype, until 24 Dec 2026) |
 | Concept | Blueprint table with a translucent wireframe and no walls | Nothing at present (BrisPulse until 26 Nov 2026) |
 
 Rules:
@@ -364,7 +364,9 @@ From Taipei the same button reads **Back to Brisbane**, and it also stays on scr
 > point of this one.
 > → Read the source on GitHub
 
-### 7 · Prototype park
+### 7 · Journey park
+
+(BrisPulse and BrisPark started here, and their cards are still listed here; they are stops 12 and 11 now.)
 
 > **BrisPulse** · Capstone · Concept & Design
 > Mapping tools optimise travel time and ignore how crowded a station exit feels. I scoped the system,
@@ -1602,4 +1604,30 @@ slate and teal building with a dark screen was from before it. Same footprint, z
 - **Measured** (production build, before → after): scene JS 345.6 → 348.1 kB, draw calls 90 / 98 (day / night, both
   unchanged), triangles 141,679 / 145,207 → **145,073 / 148,601** (limit 150,000, so about 1,400 are left), 60 frames a
   second on this Mac. The bus and air checks pass. The tour runs through at 390 × 844, 1024 × 768 and 1280 × 800.
+- **Not tested:** a real phone, and Safari.
+
+### Journey park: JourneyMate's stop is the park itself (25 Dec 2026)
+
+With BrisPark gone to a building of its own, the prototype park held one model on one plinth. Steven first thought of
+a building for JourneyMate, then asked for the island's only park to become JourneyMate's. That fits §4 better: it is
+still an interactive prototype, so it gets open ground and nothing with a door.
+
+- **The park is a trip** (`park.ts` has the layout, `scene/JourneyPark.tsx` the model). A trail starts at the pavilion,
+  passes three stops and leaves by the back path. The stops are the kinds of place the app suggests most: a sight (an
+  empty frame to look through), somewhere green (a pond) and somewhere to eat (a picnic table). Each has a map pin.
+- **From the app:** its colours (paper, ink navy, terracotta), its wordmark on the pavilion, its tick boxes on the
+  ground, and the trip page's suitcase, which goes round the trail and has a stop ticked as it leaves. The pavilion is
+  the rain plan. Under reduced motion, and in the poster, the suitcase waits at the second stop.
+- **What it leaves out, on purpose** (§4 rule 3): place names, times and prices.
+- **The zone's id is still `park`**, its number still 7, and the card's text is unchanged. The lawn grew from 13 × 10 m
+  to 18 × 12.1 m, the three trees moved to its edges, and the lamp moved to its south-east corner.
+- **A tap on the lawn opens the card in Global view** and walks there in Explore (`grounds` in `objects.ts`). Without
+  it only the pavilion could be tapped, and most of a park is grass.
+- **The trail is one of the footpaths** (`Ground.tsx`), so people walk on it and nothing is planted on it.
+- **Measured** (production build, before → after): scene JS 348.1 → 350.6 kB, draw calls 90 / 98 → **91 / 99** (day /
+  night, limit 100, so **one is left**), triangles 145,073 / 148,601 → **145,579 / 149,107** (limit 150,000, so about 900
+  are left), 60 frames a second on this Mac. The first version was over at night (150,763), so every footpath is now
+  sampled each 0.75 m instead of 0.5 m. The next thing built here has to save something first.
+- **Checked:** Steven can walk the whole trail and through the pavilion, and reach every object in Brisbane. The tour
+  runs through at 390 × 844, 1024 × 768 and 1280 × 800. The bus and air checks pass.
 - **Not tested:** a real phone, and Safari.

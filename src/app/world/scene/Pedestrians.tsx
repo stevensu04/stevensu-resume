@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, Matrix4, MeshBasicMaterial, MeshLambertMaterial, Quaternion, SphereGeometry, Vector3, type InstancedMesh } from "three";
-import { PATHS, PATH_Y } from "./Ground";
+import { PATHS, PATH_Y, pathHeight } from "./Ground";
 import { withWorldShader } from "./worldShader";
 
 /**
@@ -28,7 +28,7 @@ const ahead = new Vector3();
 const one = new Vector3(1, 1, 1);
 
 function makeWalkers(): Walker[] {
-    const curves = PATHS.map((p, i) => new CatmullRomCurve3(p.points.map(([x, z]) => new Vector3(x, PATH_Y + i * 0.002, z)), false, "centripetal"));
+    const curves = PATHS.map((p, i) => new CatmullRomCurve3(p.points.map(([x, z]) => new Vector3(x, pathHeight(i), z)), false, "centripetal"));
     return Array.from({ length: COUNT }, (_, i) => {
         const curve = curves[i % curves.length];
         const length = curve.getLength();
@@ -88,10 +88,11 @@ export default function Pedestrians({ still }: { still: boolean }) {
             at.z += (dx / len) * w.side;
             q.setFromAxisAngle(up, Math.atan2(dx, dz));
             const bob = still ? 0 : Math.abs(Math.sin(clock.current * 7 + i)) * 0.04;
-            m.compose(at.setY(at.y + bob), q, one);
+            const ground = at.y;
+            m.compose(at.setY(ground + bob), q, one);
             b.setMatrixAt(i, m);
             h.setMatrixAt(i, m);
-            m.compose(at.setY(0), q, one);
+            m.compose(at.setY(ground - PATH_Y), q, one);
             s.setMatrixAt(i, m);
         });
         b.instanceMatrix.needsUpdate = true;

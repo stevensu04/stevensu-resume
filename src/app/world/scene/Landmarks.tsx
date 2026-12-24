@@ -8,7 +8,6 @@ import {
     CanvasTexture,
     CircleGeometry,
     Color,
-    ConeGeometry,
     DoubleSide,
     ExtrudeGeometry,
     IcosahedronGeometry,
@@ -41,9 +40,6 @@ import { ESUN, STARLENS } from "../land";
  *   flower either side, and two flags out front as they fly on campus: the Australian flag in the
  *   place of honour (the viewer's left) and the Aboriginal flag beside it, free to reproduce since
  *   2022. Both flags keep their full colours in an unexplored zone.
- * - **The prototype park (§4: models on plinths):** JourneyMate's is a model bus stop under a map
- *   pin. (BrisPulse and BrisPark had a model here before they were live; each has a building now,
- *   see ControlCentre.tsx and ParkAndRide.tsx.)
  * - **The tennis fence:** dark green chain-link where the racquet leans (the easter egg), so it
  *   reads as a court, not a building site.
  * - **Skyveil:** Olie the owl on the cornice over the museum's door, turning her head now and then.
@@ -66,8 +62,6 @@ export const JACARANDAS = [
     { x: -11.5, z: -17, s: 1 },
     { x: 13.6, z: -19.5, s: 0.9 },
 ];
-const PLINTH_TOP = 1.1;
-const JOURNEYMATE = { x: -24.5, z: 24.5 };
 export const TENNIS_FENCE = { x: 15.6, minZ: -17, maxZ: -7, returnTo: 19, h: 2.6 };
 const SKYVEIL_ROOF = OLIE_PERCH;
 export const SCULPTURE = { x: -4.6, z: 29.1 };
@@ -112,28 +106,6 @@ function solarPanels(): BufferGeometry[] {
             }
         }
     return parts;
-}
-
-/** A toy car on a plinth: body, cabin, dark glass. Faces +z. */
-/** JourneyMate: a model street with a bus at the stop and a little shelter. The map pin floats above. */
-function journeyMate(): BufferGeometry[] {
-    const { x, z } = JOURNEYMATE;
-    const y = PLINTH_TOP;
-    return [
-        box(1.86, 0.03, 0.8, x, y + 0.015, z + 0.3, "#4b5161"),
-        box(1.86, 0.01, 0.04, x, y + 0.035, z + 0.3, "#e2b33c"),
-        box(1.86, 0.05, 0.4, x, y + 0.025, z - 0.3, "#cfcac0"),
-        // The bus, nose to +x.
-        box(1.1, 0.34, 0.32, x - 0.15, y + 0.22, z + 0.48, PALETTE.white),
-        box(1.0, 0.12, 0.33, x - 0.15, y + 0.28, z + 0.48, "#2a3446"),
-        box(0.04, 0.2, 0.28, x + 0.41, y + 0.24, z + 0.48, "#2a3446"),
-        box(1.1, 0.04, 0.33, x - 0.15, y + 0.11, z + 0.48, "#0f8fa0"),
-        // The stop: a shelter and its sign.
-        box(0.6, 0.04, 0.3, x + 0.1, y + 0.5, z - 0.32, PALETTE.slate),
-        box(0.6, 0.42, 0.02, x + 0.1, y + 0.29, z - 0.46, "#9fc4e8"),
-        box(0.03, 0.62, 0.03, x + 0.6, y + 0.36, z - 0.2, PALETTE.slate),
-        box(0.18, 0.14, 0.02, x + 0.6, y + 0.62, z - 0.19, "#3fbf6a"),
-    ];
 }
 
 function flagpoles(): BufferGeometry[] {
@@ -227,7 +199,6 @@ export default function Landmarks({ still }: { still: boolean }) {
                 ...flagpoles(),
                 ...tennisFence(),
                 ...fallenBlossom(),
-                ...journeyMate(),
                 ...galleryShell(GALLERY_OPEN),
                 ...sculpture(),
             ]),
@@ -251,37 +222,8 @@ export default function Landmarks({ still }: { still: boolean }) {
             <Flag still={still} pole={FLAGPOLES.australian} kind="australian" />
             <Flag still={still} pole={FLAGPOLES.aboriginal} kind="aboriginal" />
             <Olie still={still} />
-            <MapPin still={still} />
             {GALLERY_OPEN && <GalleryInterior />}
         </>
-    );
-}
-
-/** JourneyMate's map pin: a red drop with a white dot, bobbing over the model bus stop. */
-function MapPin({ still }: { still: boolean }) {
-    const pinRef = useRef<Group>(null);
-    const timeRef = useRef(0);
-    const geo = useMemo(
-        () =>
-            mergeParts([
-                paint(new IcosahedronGeometry(0.26, 1).translate(0, 0.3, 0), "#e5484d"),
-                paint(new ConeGeometry(0.2, 0.42, 12).rotateX(Math.PI).translate(0, 0.02, 0), "#e5484d"),
-                flat(new CircleGeometry(0.1, 16).translate(0, 0.32, 0.262), "#ffffff"),
-                flat(new CircleGeometry(0.1, 16).rotateY(Math.PI).translate(0, 0.32, -0.262), "#ffffff"),
-            ]),
-        [],
-    );
-    const mat = useMemo(() => withWorldShader(new MeshLambertMaterial({ vertexColors: true })), []);
-    useFrame((_, dt) => {
-        if (!pinRef.current || still) return;
-        timeRef.current += dt;
-        pinRef.current.position.y = PLINTH_TOP + 1.55 + Math.sin(timeRef.current * 2) * 0.1;
-        pinRef.current.rotation.y += dt * 0.8;
-    });
-    return (
-        <group ref={pinRef} userData={{ dynamic: true }} position={[JOURNEYMATE.x, PLINTH_TOP + 1.55, JOURNEYMATE.z]}>
-            <mesh geometry={geo} material={mat} raycast={() => null} />
-        </group>
     );
 }
 
