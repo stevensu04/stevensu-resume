@@ -1647,7 +1647,22 @@ the camera cleared a height that was written down for one row.
 - **Checked** (production build): every stop at 320 × 568, 344 × 882, 360 × 640, 360 × 740, 375 × 667, 390 × 844, 412 × 915,
   1024 × 768 and 1280 × 800; at 360 × 740 again with text a quarter larger, and again under reduced motion. Also a tap on a building
   outside the tour, the music's slider and Explore at 360 px.
-- **Known, not from this change:** on an upright tablet (768 × 1024) the panel is on the right but the camera frames for a
-  sheet at the bottom, so the building and its name are behind the panel at every stop. On a phone on its side
-  (740 × 360) the site's header covers four of the names.
+- **Known, not from this change:** on an upright tablet (768 × 1024) the building and its name were behind the panel at
+  every stop (fixed the same day, below). On a phone on its side (740 × 360) the site's header covers four of the names.
 - **Not tested:** a real phone, and Safari.
+
+### Stops are framed beside the panel on upright tablets (26 Dec 2026)
+
+From 640 px wide the panel is on the right, but the camera chose by the shape of the view, so on an upright tablet it
+framed each stop as if a phone's sheet were at the bottom. At 768 and 820 px wide every stop's name was behind the panel,
+and most of the building with it.
+
+- **The camera measures the panel** (`panelRef` in `CameraRig.tsx`): where its left edge is says whether it is beside the
+  view or a sheet, and the stop goes in the middle of what is left. On an upright tablet it also stands back, by how much
+  taller than wide that space is (`BACK.tall`), so the whole building fits.
+- **What moved:** nothing at 360 × 740, 390 × 844 and 1280 × 800, to the pixel. At 1024 × 768 the stops are about 30 px
+  further left, in the middle of the space beside the panel.
+- **Checked** (production build): every stop at 600 × 960 (a sheet), 640 × 900, 744 × 1133, 768 × 1024, 800 × 1280,
+  820 × 1180 and 1024 × 1366, and the four sizes above; at 768 × 1024 also under reduced motion, a tap on a building
+  outside the tour, the panel's own previous button, and going back to Global view with the panel open.
+- **Not tested:** a real tablet, and Safari.

@@ -25,6 +25,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
  * Escape closes it (Scene.tsx). Previous and next walk the locations in route order.
  */
 export function LocationPanel({
+    ref,
     location,
     cards,
     focusId,
@@ -36,6 +37,7 @@ export function LocationPanel({
     onGo,
     onClose,
 }: {
+    ref: RefObject<HTMLDivElement | null>;
     location: Location;
     cards: WorldCard[];
     focusId: string | null;
@@ -79,6 +81,7 @@ export function LocationPanel({
 
     return (
         <div
+            ref={ref}
             role="dialog"
             aria-labelledby={titleId}
             onKeyDown={trap}

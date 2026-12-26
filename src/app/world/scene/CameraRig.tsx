@@ -84,9 +84,14 @@ const HOME_FIT = { v: 98, wide: 127, tall: 111 };
 /**
  * A stop's name has to come below the controls at the top: over a tall screen, and on one too narrow for the building
  * to stand to the right of them (`narrow`, its width). Their height is measured, because they wrap on a narrow phone;
- * `name` is what the name itself needs under them, pixels. On a phone the camera also stands back.
+ * `name` is what the name itself needs under them, pixels.
  */
-const CLEAR = { name: 16, narrow: 1060, back: 1.25 };
+const CLEAR = { name: 16, narrow: 1060 };
+/**
+ * How far the camera stands back from a stop, times its usual distance: `sheet` over a phone's bottom sheet. Beside the
+ * panel, `tall` for each time the view is as high as what is left of its width, so a building fits an upright tablet too.
+ */
+const BACK = { sheet: 1.25, tall: 0.64 };
 /** The aim point stays over the islands. */
 const AIM_BOUNDS = { minX: -116, maxX: 56, minZ: -45, maxZ: 156, maxY: 12 };
 /** Global view has no fog; at eye level it starts 70 m out. */
@@ -125,6 +130,7 @@ export default function CameraRig({
     still,
     poster,
     panelOpen,
+    panelRef,
     topRef,
     viewAzimuthRef,
     apiRef,
@@ -151,6 +157,8 @@ export default function CameraRig({
     poster: boolean;
     /** The location panel is open: focus framing makes room for it. */
     panelOpen: boolean;
+    /** The panel itself: whether it is beside the view or a sheet below it, and the room it leaves, are measured. */
+    panelRef: RefObject<HTMLElement | null>;
     /** The controls over the top of the view, with their padding: a stop's name is framed below them. */
     topRef: RefObject<HTMLElement | null>;
     /** Written every frame: the azimuth the view faces, so walking is relative to it. */
@@ -264,18 +272,20 @@ export default function CameraRig({
         const f = framing(l);
         const polar = from.fov > 40 ? ISO_POLAR : Math.min(Math.max(from.polar, 0.78), 1.0);
         const cam = camera as PerspectiveCamera;
-        const wide = cam.aspect > 1.1;
-        const pose = { target: new Vector3(f.x, f.y, f.z), r: f.distance * (wide ? 1 : CLEAR.back), polar, az: from.az, fov: FOV };
-        // Make room for the panel: aim to one side (desktop, panel on the right) or below (phone sheet).
+        const { clientWidth: w, clientHeight: h } = gl.domElement;
+        // What is left of the panel: all but nothing when it is a sheet, which reaches from side to side.
+        const left = panelRef.current?.offsetLeft ?? w;
+        const beside = left > w / 5;
+        const pose = { target: new Vector3(f.x, f.y, f.z), r: f.distance * (beside ? Math.max(1, (BACK.tall * h) / left) : BACK.sheet), polar, az: from.az, fov: FOV };
+        // Make room for the panel: aim to one side (panel on the right) or below (phone sheet).
         if (live.current.panelOpen) {
             const tan = Math.tan(((FOV / 2) * Math.PI) / 180);
             const halfH = pose.r * tan;
             basis(pose);
-            if (wide) pose.target.addScaledVector(scratch.right, halfH * cam.aspect * 0.32);
+            if (beside) pose.target.addScaledVector(scratch.right, halfH * cam.aspect * Math.max(0.32, 1 - left / w));
             else pose.target.addScaledVector(scratch.up, -halfH * 0.38);
             // And for the controls: if its name would come up under them, everything moves down.
-            const { clientWidth: w, clientHeight: h } = gl.domElement;
-            if (!wide || w < CLEAR.narrow) {
+            if (!beside || w < CLEAR.narrow) {
                 const back = scratch.v.setFromSphericalCoords(1, pose.polar, pose.az);
                 const name = scratch.offset.set(...labelPoint(l)).sub(pose.target);
                 const near = pose.r - name.dot(back); // its distance, along the view

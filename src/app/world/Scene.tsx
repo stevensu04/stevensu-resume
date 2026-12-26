@@ -169,6 +169,7 @@ export default function Scene({
     const labels = useRef(new Map<string, HTMLElement>());
     const leaders = useRef<SVGPathElement>(null);
     const topControls = useRef<HTMLDivElement>(null);
+    const panel = useRef<HTMLDivElement>(null);
     // Which of the two places he is in (land.ts); the way across is offered by it.
     const [place, setPlace] = useState<Place>(() => placeOf(start.x));
     // The last press on the scene, and how far from where it began it has been, in pixels.
@@ -646,6 +647,7 @@ export default function Scene({
                     still={still}
                     poster={posterMode}
                     panelOpen={!!selectedLocation}
+                    panelRef={panel}
                     topRef={topControls}
                     viewAzimuthRef={viewAzimuth}
                     apiRef={rig}
@@ -916,6 +918,7 @@ export default function Scene({
                     {selectedLocation && (
                         <LocationPanel
                             key={selectedLocation.id}
+                            ref={panel}
                             location={selectedLocation}
                             cards={selectedLocation.cards.map((id) => cardById.get(id)!).filter(Boolean)}
                             focusId={focusCard}
