@@ -82,10 +82,11 @@ const HOME_AIM = { wide: new Vector3(-23, -1, 86), tall: new Vector3(-4, -1, 66)
 /** Half of what the home view must fit, metres: up and down, and across (wide screens, tall ones). */
 const HOME_FIT = { v: 98, wide: 127, tall: 111 };
 /**
- * A stop's name has to come below the controls at the top, pixels from the top of the view: over a tall screen, and on
- * one too narrow for the building to stand to the right of them (`narrow`, its width). On a phone it also stands back.
+ * A stop's name has to come below the controls at the top: over a tall screen, and on one too narrow for the building
+ * to stand to the right of them (`narrow`, its width). Their height is measured, because they wrap on a narrow phone;
+ * `name` is what the name itself needs under them, pixels. On a phone the camera also stands back.
  */
-const CLEAR = { tall: 172, wide: 128, narrow: 1060, back: 1.25 };
+const CLEAR = { name: 16, narrow: 1060, back: 1.25 };
 /** The aim point stays over the islands. */
 const AIM_BOUNDS = { minX: -116, maxX: 56, minZ: -45, maxZ: 156, maxY: 12 };
 /** Global view has no fog; at eye level it starts 70 m out. */
@@ -124,6 +125,7 @@ export default function CameraRig({
     still,
     poster,
     panelOpen,
+    topRef,
     viewAzimuthRef,
     apiRef,
     locations,
@@ -149,6 +151,8 @@ export default function CameraRig({
     poster: boolean;
     /** The location panel is open: focus framing makes room for it. */
     panelOpen: boolean;
+    /** The controls over the top of the view, with their padding: a stop's name is framed below them. */
+    topRef: RefObject<HTMLElement | null>;
     /** Written every frame: the azimuth the view faces, so walking is relative to it. */
     viewAzimuthRef: RefObject<number>;
     apiRef: RefObject<RigApi | null>;
@@ -275,7 +279,7 @@ export default function CameraRig({
                 const back = scratch.v.setFromSphericalCoords(1, pose.polar, pose.az);
                 const name = scratch.offset.set(...labelPoint(l)).sub(pose.target);
                 const near = pose.r - name.dot(back); // its distance, along the view
-                const over = name.dot(scratch.up) - (1 - (2 * (wide ? CLEAR.wide : CLEAR.tall)) / h) * near * tan;
+                const over = name.dot(scratch.up) - (1 - (2 * ((topRef.current?.offsetHeight ?? 0) + CLEAR.name)) / h) * near * tan;
                 if (over > 0) pose.target.addScaledVector(scratch.up, over);
                 // The aim has a ceiling (AIM_BOUNDS): slide it down the line of sight, which leaves the picture as it is.
                 const high = Math.max(0, pose.target.y - AIM_BOUNDS.maxY) / back.y;

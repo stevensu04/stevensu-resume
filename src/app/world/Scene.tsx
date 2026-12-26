@@ -168,6 +168,7 @@ export default function Scene({
     const rig = useRef<RigApi | null>(null);
     const labels = useRef(new Map<string, HTMLElement>());
     const leaders = useRef<SVGPathElement>(null);
+    const topControls = useRef<HTMLDivElement>(null);
     // Which of the two places he is in (land.ts); the way across is offered by it.
     const [place, setPlace] = useState<Place>(() => placeOf(start.x));
     // The last press on the scene, and how far from where it began it has been, in pixels.
@@ -645,6 +646,7 @@ export default function Scene({
                     still={still}
                     poster={posterMode}
                     panelOpen={!!selectedLocation}
+                    topRef={topControls}
                     viewAzimuthRef={viewAzimuth}
                     apiRef={rig}
                     locations={locations}
@@ -739,7 +741,7 @@ export default function Scene({
                     )}
 
                     {/* Top left: the mode, then the hint or the tour bar. Top right: links out and the view's buttons. */}
-                    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col-reverse items-start gap-2 p-4 sm:flex-row sm:justify-between">
+                    <div ref={topControls} className="pointer-events-none absolute inset-x-0 top-0 flex flex-col-reverse items-start gap-2 p-4 max-[343px]:px-2 sm:flex-row sm:justify-between">
                         <div className="flex flex-col items-start gap-2">
                             <ModeSwitcher mode={mode} onChange={switchMode} />
                             {mode === "explore" && <ViewSwitcher view={view} onChange={setView} />}
@@ -778,7 +780,7 @@ export default function Scene({
                                 </p>
                             )}
                         </div>
-                        {/* One row on a phone, close together so it fits; on a very narrow one the links go above the buttons. */}
+                        {/* One row on a phone, close together so it fits, down to 320 px wide; if it still doesn't (larger text), the links go above the buttons. */}
                         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1 self-end sm:flex-col sm:flex-nowrap sm:items-end sm:justify-start sm:gap-2 sm:self-auto">
                             <OutLinks />
                             <div className="relative flex gap-1 sm:gap-2">

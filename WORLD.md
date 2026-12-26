@@ -1576,8 +1576,8 @@ BrisPark went live, so §4 rule 5 applies to it as it did to BrisPulse: Steven a
 - **Measured** (production build, before → after): scene JS 343.1 → 345.6 kB, draw calls 89 / 97 → **90 / 98** (day /
   night, limit 100), triangles 141,125 / 144,651 → **141,679 / 145,207** (limit 150,000), about 60 frames a second on
   this Mac. The bus check and the air check pass. Every stop's name clears the controls at 390 × 844, 1024 × 768
-  and 1280 × 800. **At 360 px wide it doesn't, at any stop:** the buttons at the top wrap onto a second row there,
-  and `CLEAR.tall` in `CameraRig.tsx` doesn't allow for it.
+  and 1280 × 800. At 360 px wide it didn't, at any stop: the buttons at the top wrapped onto a second row there, and
+  the height the camera allowed for them was a constant. Fixed on 26 Dec 2026, below.
 - **Copy (25 Dec 2026):** the intro ends "A few of these aren't on my CV yet." It said "Everything here is on my
   CV except those two", but BrisPulse, JourneyMate and EventNow aren't on the CV either, and now BrisPark isn't.
 - **Not tested:** a real phone, and Safari.
@@ -1630,4 +1630,24 @@ still an interactive prototype, so it gets open ground and nothing with a door.
   sampled each 0.75 m instead of 0.5 m. The next thing built here has to save something first.
 - **Checked:** Steven can walk the whole trail and through the pavilion, and reach every object in Brisbane. The tour
   runs through at 390 × 844, 1024 × 768 and 1280 × 800. The bus and air checks pass.
+- **Not tested:** a real phone, and Safari.
+
+### Stop numbers clear the controls on small phones (26 Dec 2026)
+
+On a phone 360 px wide the tour bar covered the number over the building at every stop (a phone shows only the number;
+the name is in the panel). CV, Projects and the five round buttons need 334 px and had 328, so they took two rows, and
+the camera cleared a height that was written down for one row.
+
+- **One row again, down to 320 px:** under 374 px wide the two links have less padding, and under 343 px the row sits
+  closer to the edges. The view gets those 32 px back: on a 360 × 640 phone, a third of the space between the tour
+  bar and the panel.
+- **The camera measures the controls** (`topRef` in `CameraRig.tsx`) instead of trusting a constant, so with larger text,
+  where they still wrap, the number stays clear too. At 375 × 667, 390 × 844, 1024 × 768 and 1280 × 800 that comes to
+  the same 172 and 128 px as before.
+- **Checked** (production build): every stop at 320 × 568, 344 × 882, 360 × 640, 360 × 740, 375 × 667, 390 × 844, 412 × 915,
+  1024 × 768 and 1280 × 800; at 360 × 740 again with text a quarter larger, and again under reduced motion. Also a tap on a building
+  outside the tour, the music's slider and Explore at 360 px.
+- **Known, not from this change:** on an upright tablet (768 × 1024) the panel is on the right but the camera frames for a
+  sheet at the bottom, so the building and its name are behind the panel at every stop. On a phone on its side
+  (740 × 360) the site's header covers four of the names.
 - **Not tested:** a real phone, and Safari.

@@ -414,7 +414,8 @@ export function Counter({ explored, total }: { explored: number; total: number }
 
 /** Top right, always (§2): never behind a menu. */
 export function OutLinks() {
-    const link = `${chip} hover:text-blue-600 ${focusRing}`;
+    // Narrower on a small phone, so that they and the round buttons share a row (Scene.tsx).
+    const link = `${chip} max-[374px]:px-2 hover:text-blue-600 ${focusRing}`;
     return (
         <div className="flex gap-1 sm:gap-2">
             <a href={site.cv} className={link}>
